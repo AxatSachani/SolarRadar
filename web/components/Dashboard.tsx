@@ -19,6 +19,7 @@ import { ClearSkies } from "./ClearSkies";
 import { CmeTracker } from "./CmeTracker";
 import { FieldPanel } from "./FieldPanel";
 import { ForecastPanel } from "./ForecastPanel";
+import { MonthPlanner } from "./MonthPlanner";
 import { NightPlanner } from "./NightPlanner";
 import { NowSpots } from "./NowSpots";
 import { SkyPanel } from "./SkyPanel";
@@ -233,6 +234,11 @@ export function Dashboard({
           {place && (
             <div style={{ marginTop: 16 }}>
               <ClearSkies place={place} onPick={choose} />
+            </div>
+          )}
+          {place && (
+            <div style={{ marginTop: 16 }}>
+              <MonthPlanner lat={place.lat} lon={place.lon} label={place.label} />
             </div>
           )}
           {place && outlook.error && !outlook.data && <p className="unavailable">The outlook couldn&apos;t be loaded. Retrying.</p>}

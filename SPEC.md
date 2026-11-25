@@ -88,6 +88,7 @@ say "as of …". Missing data is `null` — never zero, never a guess.
 | `/v1/aurora/history?hours=1..12&step=5..60` | 2 min | OVATION runs recorded by SolarRadar (compact cells ≥ 5%), for the map replay; missed runs are gaps |
 | `/v1/sky/nearby?lat=&lon=` | 60 s, rate-limited | 13 points (the cell, ~110 km ring, ~220 km cross): distance/compass, cloud now and mean over tonight's dark window (Open-Meteo, one multi-location call), live verdict, Kp needed; `best` = clearest point ≥ 20 pp better than here, else null |
 | `/v1/kp/verification?days=1..60` | 5 min | per 3-h bin: NOAA's prediction seen 21–27 h and 0–6 h ahead, observed Kp; skill (MAE, bias, % within 1 Kp, storm hits/false alarms) per lead (D-020) |
+| `/v1/aurora/month?lat=&lon=` | 30 min, rate-limited | each remaining day of NOAA's 27-day outlook: largest Kp, this place's dark hours, Moon illumination and moon-up hours while dark, level vs Kp needed, ranking score |
 | `/v1/push/key` | 1 h | `{enabled, publicKey}` (VAPID, base64url) |
 | `POST /v1/push/subscribe` | — | JSON `{endpoint, keys{p256dh,auth}, lat, lon, level: low|possible|likely, label}` → 201; known push services only (D-017) |
 | `POST /v1/push/unsubscribe` | — | `{endpoint}` → 200 (idempotent) |
@@ -137,6 +138,7 @@ vs. verdicts) and log the change in DECISIONS.md.
 | 9 | Dashboard v2 (D-015) + volumetric sky view (D-016) | ✅ 2026-11-26 |
 | 10 | Aurora replay (recorded OVATION runs), "happening now" places, storm-mode refresh | ✅ 2026-11-26 |
 | 11 | Clearer skies within a drive (`/v1/sky/nearby`, D-019) | ✅ 2026-11-26 |
+| 14 | "Already on its way" (time-shifted L1 wind), 4-week trip planner per place, skip links, production image fixes (D-021) | ✅ 2026-11-26 |
 | 13 | NOAA Kp forecast skill tracking (D-020), NOAA R/S/G "levels now" with impacts | ✅ 2026-11-26 |
 | 12 | Storm mode: CDN rules, capped page staleness, cacheable share images, measured origin capacity (docs/storm-mode.md) | ✅ 2026-11-26 |
 

@@ -156,3 +156,30 @@ func TestOutlookOnRealForecast(t *testing.T) {
 		t.Errorf("midnight sun: %+v", sum.Nights)
 	}
 }
+
+func TestBuildMonth(t *testing.T) {
+	now := time.Date(2026, 11, 25, 12, 0, 0, 0, time.UTC)
+	days := []struct {
+		Date  string
+		MaxKp float64
+	}{{"2026-11-27", 5}, {"2026-12-09", 5}, {"2026-12-10", 2}}
+	m := BuildMonth(days, 56, -3, now) // Edinburgh: needs ~Kp 4.3
+	if len(m) != 3 || m[0].Level != OutPossible || m[2].Level != OutUnlikely {
+		t.Fatalf("levels: %+v", m)
+	}
+	// Dec 9 is new moon, Nov 27 near full: same Kp, so the dark-moon night scores higher.
+	if m[1].MoonIllum > 0.05 || m[0].MoonIllum < 0.7 || m[1].Score <= m[0].Score {
+		t.Errorf("moon ranking: %+v vs %+v", m[0], m[1])
+	}
+	if m[0].DarkHours < 10 || m[0].DarkHours > 16 {
+		t.Errorf("Edinburgh late-Nov darkness %v h", m[0].DarkHours)
+	}
+	// Midnight sun: no darkness → daylight, score 0.
+	j := BuildMonth([]struct {
+		Date  string
+		MaxKp float64
+	}{{"2026-06-21", 7}}, 70, 19, time.Date(2026, 6, 20, 0, 0, 0, 0, time.UTC))
+	if j[0].Level != OutDaylight || j[0].Score != 0 {
+		t.Errorf("midnight sun: %+v", j[0])
+	}
+}

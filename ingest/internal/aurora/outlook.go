@@ -253,3 +253,51 @@ func NextDark(now time.Time, lat, lon float64, within time.Duration) (*time.Time
 	}
 	return nil, nil
 }
+
+// MonthNight is one night of the long-range planner: NOAA's 27-day outlook
+// (largest Kp per UTC day) against this place's darkness, Moon and Kp needed.
+type MonthNight struct {
+	Date        string       `json:"date"` // local solar date of the evening
+	MaxKp       float64      `json:"maxKp"`
+	DarkHours   float64      `json:"darkHours"`
+	MoonIllum   float64      `json:"moonIllumination"`
+	MoonUpHours float64      `json:"moonUpHours"` // during darkness
+	Level       OutlookLevel `json:"level"`       // Kp vs needed, or daylight
+	Score       float64      `json:"score"`       // 0–1, for ranking (documented below)
+}
+
+// BuildMonth evaluates each outlook day. Score = level weight × darkness
+// (hours/12, ≤1) × moon factor (1 − 0.6 × illumination × share of darkness
+// with the Moon up). A ranking aid for trip planning, labeled as such.
+func BuildMonth(days []struct {
+	Date  string
+	MaxKp float64
+}, lat, lon int, now time.Time) []MonthNight {
+	gm := GeomagneticLatitude(float64(lat), float64(lon))
+	need, ok := KpNeeded(gm)
+	weight := map[OutlookLevel]float64{OutGood: 1, OutPossible: 0.75, OutCamera: 0.4, OutUnlikely: 0.1, OutDaylight: 0}
+	var out []MonthNight
+	for _, d := range days {
+		ds, de, mins, moonUp := nightDarkness(d.Date, float64(lat), float64(lon), now)
+		n := MonthNight{Date: d.Date, MaxKp: d.MaxKp, DarkHours: math.Round(float64(mins)/60*10) / 10, MoonUpHours: math.Round(float64(moonUp)/60*10) / 10}
+		ref := now
+		if ds != nil {
+			ref = ds.Add(de.Sub(*ds) / 2)
+		} else if t, err := time.ParseInLocation("2006-01-02", d.Date, time.UTC); err == nil {
+			ref = t.Add(24*time.Hour - time.Duration(float64(lon)/15*float64(time.Hour)))
+		}
+		n.MoonIllum = MoonAt(ref, float64(lat), float64(lon)).Illumination
+		if mins == 0 {
+			n.Level = OutDaylight
+		} else {
+			n.Level = LevelFor(d.MaxKp, need, ok)
+		}
+		moonShare := 0.0
+		if mins > 0 {
+			moonShare = float64(moonUp) / float64(mins)
+		}
+		n.Score = math.Round(weight[n.Level]*math.Min(1, n.DarkHours/12)*(1-0.6*n.MoonIllum*moonShare)*100) / 100
+		out = append(out, n)
+	}
+	return out
+}

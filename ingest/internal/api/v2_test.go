@@ -137,3 +137,22 @@ func TestDistBearing(t *testing.T) {
 		t.Errorf("east: %v", b)
 	}
 }
+
+func TestAuroraMonth(t *testing.T) {
+	h := newTestServer(t)
+	var out struct {
+		KpNeeded float64 `json:"kpNeeded"`
+		Nights   []struct {
+			Date  string  `json:"date"`
+			MaxKp float64 `json:"maxKp"`
+			Level string  `json:"level"`
+		} `json:"nights"`
+	}
+	if rec := get(t, h, "/v1/aurora/month?lat=56&lon=-3", &out); rec.Code != 200 {
+		t.Fatalf("code %d", rec.Code)
+	}
+	// Fixture outlook issued Nov 23 with 27 days; fixtureNow is Nov 25 → 25 days remain.
+	if len(out.Nights) != 25 || out.Nights[0].Date != "2026-11-25" || out.Nights[2].MaxKp != 5 {
+		t.Errorf("nights = %d first %+v", len(out.Nights), out.Nights[:3])
+	}
+}

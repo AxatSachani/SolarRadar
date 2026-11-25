@@ -42,6 +42,7 @@ func (s *Server) routesV2(mux *http.ServeMux, rl *rateLimiter) {
 	mux.Handle("GET /v1/places/search", rl.wrap(http.HandlerFunc(s.placeSearch)))
 	mux.HandleFunc("GET /v1/aurora/history", s.auroraHistory)
 	mux.HandleFunc("GET /v1/kp/verification", s.kpVerification)
+	mux.Handle("GET /v1/aurora/month", rl.wrap(http.HandlerFunc(s.auroraMonth)))
 	mux.Handle("GET /v1/sky/nearby", rl.wrap(http.HandlerFunc(s.skyNearby)))
 }
 
@@ -781,4 +782,45 @@ func (s *Server) kpVerification(w http.ResponseWriter, r *http.Request) {
 		Days     int  `json:"days"`
 		verify.Report
 	}{true, days, rep})
+}
+
+// ---------- /v1/aurora/month: 27-day trip planner ----------
+
+func (s *Server) auroraMonth(w http.ResponseWriter, r *http.Request) {
+	lat, lon, ok := latLon(w, r)
+	if !ok {
+		return
+	}
+	var out struct {
+		feedView
+		Issued    *time.Time          `json:"issued"`
+		Lat       int                 `json:"lat"`
+		Lon       int                 `json:"lon"`
+		KpNeeded  float64             `json:"kpNeeded"`
+		Reachable bool                `json:"reachable"`
+		Nights    []aurora.MonthNight `json:"nights"`
+	}
+	out.Lat, out.Lon, out.Nights = lat, lon, []aurora.MonthNight{}
+	out.KpNeeded, out.Reachable = aurora.KpNeeded(aurora.GeomagneticLatitude(float64(lat), float64(lon)))
+	var res *parse.Result
+	out.feedView, res = s.view("outlook27")
+	if res != nil {
+		o := res.Data.(parse.Outlook27)
+		out.Issued = ptr(o.Issued)
+		today := s.Now().Format("2006-01-02")
+		var days []struct {
+			Date  string
+			MaxKp float64
+		}
+		for _, d := range o.Days {
+			if d.Date >= today {
+				days = append(days, struct {
+					Date  string
+					MaxKp float64
+				}{d.Date, d.MaxKp})
+			}
+		}
+		out.Nights = aurora.BuildMonth(days, lat, lon, s.Now())
+	}
+	writeJSON(w, 200, cacheHour, out)
 }

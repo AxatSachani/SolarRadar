@@ -1600,3 +1600,35 @@ code {
 main:focus {
   outline: none;
 }
+
+/* month planner cells */
+.cal .mday {
+  min-height: 70px;
+}
+
+.cal .mday .m {
+  font-size: 10px;
+  color: var(--text-3);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.cal .mday.lvl-good .k,
+.cal .mday.lvl-possible .k {
+  color: var(--aurora);
+}
+
+.cal .mday.lvl-camera .k {
+  color: var(--warn);
+}
+
+.cal .mday.top {
+  border-color: var(--aurora);
+  background: color-mix(in srgb, var(--aurora) 7%, var(--panel));
+}
+
+.cal .rank {
+  margin-left: 4px;
+  color: var(--aurora);
+}
