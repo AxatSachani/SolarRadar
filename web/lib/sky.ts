@@ -156,3 +156,20 @@ export function renderAurora(
   }
   return out;
 }
+
+const COMPASS16 = ["N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW"];
+
+/** Nearest 1° OVATION cell with probability ≥ minProb, by great-circle
+ *  distance from (lat, lon); null if none in the hemisphere's grid. */
+export function nearestAurora(grid: Uint8Array, lat: number, lon: number, minProb: number) {
+  let best: { km: number; bearing: number; lat: number; lon: number; prob: number } | null = null;
+  for (let lo = 0; lo < 360; lo++) {
+    for (let la = -90; la <= 90; la++) {
+      const p = probAt(grid, lo, la);
+      if (p < minProb) continue;
+      const { km, bearing } = distanceBearing(lat, lon, la, lo > 180 ? lo - 360 : lo);
+      if (!best || km < best.km) best = { km, bearing, lat: la, lon: lo > 180 ? lo - 360 : lo, prob: p };
+    }
+  }
+  return best && { ...best, compass: COMPASS16[Math.round(best.bearing / 22.5) % 16] };
+}

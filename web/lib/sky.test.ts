@@ -89,3 +89,16 @@ test("intensity is a probability mean, not a sum", () => {
   const img = renderAurora(g, 70, 25, 0, 150, 50, 10, 10);
   for (let i = 0; i < img.length; i += 2) assert.ok(img[i] >= 0.099 && img[i] <= 0.201, `pixel ${i}: ${img[i]}`);
 });
+
+import { nearestAurora } from "./sky.ts";
+
+test("nearest aurora cell", () => {
+  const g = new Uint8Array(CELLS);
+  g[25 * LATS + 70 + 90] = 40; // 70°N 25°E
+  g[25 * LATS + 75 + 90] = 80; // farther north, stronger
+  const n = nearestAurora(g, 60, 25, 10)!;
+  assert.equal(n.lat, 70);
+  assert.ok(Math.abs(n.km - 1112) < 3 && n.compass === "N");
+  assert.equal(nearestAurora(g, 60, 25, 50)!.lat, 75);
+  assert.equal(nearestAurora(new Uint8Array(CELLS), 60, 25, 10), null);
+});

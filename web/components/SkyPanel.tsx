@@ -10,6 +10,7 @@ import { WatchMode } from "./WatchMode";
 import { SkyView } from "./SkyView";
 import { MoonIcon } from "./ui";
 import { cameraAdvice } from "@/lib/camera";
+import { nearestAurora } from "@/lib/sky";
 import { briefing } from "@/lib/briefing";
 
 const LEVEL_WORD: Record<string, string> = {
@@ -64,6 +65,10 @@ export function SkyPanel({
     const t = now.getTime();
     return hrs.find((h) => t >= Date.parse(h.time) && t < Date.parse(h.time) + 3600_000) ?? null;
   })();
+
+  // How far the aurora is right now (model cells, not a guess).
+  const near10 = cells ? nearestAurora(cells, place.lat, place.lon, 10) : null;
+  const near30 = cells ? nearestAurora(cells, place.lat, place.lon, 30) : null;
 
   const need = local?.kpNeeded ?? outlook?.kpNeeded ?? null;
   const reachable = local?.reachable ?? outlook?.reachable ?? true;
@@ -189,6 +194,21 @@ export function SkyPanel({
         </div>
 
         <div className="fact">
+          <span className="label">Nearest aurora now</span>
+          {near10 ? (
+            <>
+              <span className="v">{near10.km < 60 ? "Overhead" : `~${Math.round(near10.km / 10) * 10} km ${near10.compass}`}</span>
+              <span className="m">
+                nearest model cell ≥ 10% ({near10.prob}%, {Math.abs(near10.lat)}°{near10.lat >= 0 ? "N" : "S"})
+                {near30 && near30 !== near10 ? ` · ≥ 30%: ~${Math.round(near30.km / 10) * 10} km ${near30.compass}` : ""}
+              </span>
+            </>
+          ) : (
+            <span className="m">{cells ? "No cell reaches 10% anywhere right now" : "Loading the model…"}</span>
+          )}
+        </div>
+
+        <div className="fact" style={{ gridColumn: "1 / -1", borderRight: 0 }}>
           <span className="label">Cloud cover now</span>
           {cloudNow ? (
             <>
