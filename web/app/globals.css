@@ -1704,3 +1704,14 @@ main:focus {
   flex-wrap: wrap;
   margin-top: 10px;
 }
+
+.chip-x {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  padding: 0 0 0 4px;
+  line-height: 1;
+}

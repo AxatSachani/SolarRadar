@@ -90,8 +90,8 @@ say "as of …". Missing data is `null` — never zero, never a guess.
 | `/v1/kp/verification?days=1..60` | 5 min | per 3-h bin: NOAA's prediction seen 21–27 h and 0–6 h ahead, observed Kp; skill (MAE, bias, % within 1 Kp, storm hits/false alarms) per lead (D-020) |
 | `/v1/aurora/month?lat=&lon=` | 30 min, rate-limited | each remaining day of NOAA's 27-day outlook: largest Kp, this place's dark hours, Moon illumination and moon-up hours while dark, level vs Kp needed, ranking score |
 | `/v1/push/key` | 1 h | `{enabled, publicKey}` (VAPID, base64url) |
-| `POST /v1/push/subscribe` | — | JSON `{endpoint, keys{p256dh,auth}, lat, lon, level: low|possible|likely, label}` → 201; known push services only (D-017) |
-| `POST /v1/push/unsubscribe` | — | `{endpoint}` → 200 (idempotent) |
+| `POST /v1/push/subscribe` | — | JSON `{endpoint, keys{p256dh,auth}, lat, lon, level: low|possible|likely, label}` → 201; known push services only (D-017); up to 5 places per endpoint, 409 beyond (D-025) |
+| `POST /v1/push/unsubscribe` | — | `{endpoint, lat?, lon?}` → 200 (idempotent); with lat/lon removes one place, without removes all (D-025) |
 | `POST /v1/push/test` | — | `{endpoint}` → sends a confirmation; 1/min |
 
 Behind Caddy these are served at `/api/...` (e.g. `/api/v1/now`).

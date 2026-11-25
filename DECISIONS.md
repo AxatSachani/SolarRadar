@@ -367,3 +367,13 @@ A review of the push and on-demand code found storm-night failure modes:
 - On-demand clouds use `timeformat=unixtime` (absolute times; a DST change
   inside the 78 h window can't shift hours); an all-invalid neighbourhood
   response is an error (cached 1 min), never an empty "ok" for 1 h.
+
+## D-025 · Up to 5 alert places per browser (2026-11-26)
+
+Subscriptions are keyed by endpoint + place (lat/lon), so one browser can
+watch home, a cabin and a trip destination (max 5). Each place has its own
+repeat window and notification tag (one place's alert doesn't replace
+another's); storm-watch notices go once per browser; a 404/410 from the push
+service removes every place of that browser; key rotation updates all of a
+browser's places. Unsubscribe takes an optional lat/lon (one place) or none
+(all). Existing single-place stores load unchanged.

@@ -3,24 +3,42 @@
 import { useEffect, useState } from "react";
 import type { Place } from "@/lib/types";
 
-// "Tell me when aurora may be visible here" — Web Push (D-017). We store only
-// the push endpoint/keys, this place rounded to 1°, and the chosen threshold.
+// "Tell me when aurora may be visible here" — Web Push (D-017, D-024), for up
+// to 5 places per browser (home, cabin, trip). We store only the push
+// endpoint/keys, each place rounded to 1°, and the chosen threshold.
 
-type Saved = { endpoint: string; lat: number; lon: number; level: string; label: string };
-type State = "loading" | "unsupported" | "ios-install" | "denied" | "off" | "on" | "busy";
+type AlertPlace = { lat: number; lon: number; label: string; level: string };
+type Saved = { endpoint: string; places: AlertPlace[] };
+type State = "loading" | "unsupported" | "ios-install" | "denied" | "ready" | "busy";
 
 const LEVELS = [
   { v: "low", t: "Any chance (incl. camera-only)" },
   { v: "possible", t: "Possible or better" },
   { v: "likely", t: "Only when likely" },
 ];
+const MAX_PLACES = 5;
 
 function loadSaved(): Saved | null {
   try {
     const v = localStorage.getItem("sr.push");
-    return v ? (JSON.parse(v) as Saved) : null;
+    if (!v) return null;
+    const o = JSON.parse(v);
+    // Migrate the earlier single-place format.
+    if (o && typeof o.endpoint === "string" && !Array.isArray(o.places)) {
+      return { endpoint: o.endpoint, places: [{ lat: o.lat, lon: o.lon, label: o.label, level: o.level }] };
+    }
+    return o as Saved;
   } catch {
     return null;
+  }
+}
+
+function store(s: Saved | null) {
+  try {
+    if (s && s.places.length) localStorage.setItem("sr.push", JSON.stringify(s));
+    else localStorage.removeItem("sr.push");
+  } catch {
+    /* storage blocked: alerts still work, the list just won't persist here */
   }
 }
 
@@ -37,6 +55,8 @@ async function post(path: string, body: unknown) {
   if (!r.ok) throw new Error((await r.json().catch(() => ({})))?.error ?? `HTTP ${r.status}`);
 }
 
+const short = (l: string) => l.split("(")[0].split(",")[0].trim();
+
 export function AlertButton({ place }: { place: Place }) {
   const [state, setState] = useState<State>("loading");
   const [saved, setSaved] = useState<Saved | null>(null);
@@ -47,65 +67,65 @@ export function AlertButton({ place }: { place: Place }) {
     const ok = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
     const ios = /iPad|iPhone|iPod/.test(navigator.userAgent);
     const standalone = window.matchMedia("(display-mode: standalone)").matches;
-    if (!ok) {
-      setState(ios && !standalone ? "ios-install" : "unsupported");
-      return;
-    }
-    if (Notification.permission === "denied") {
-      setState("denied");
-      return;
-    }
-    const s = loadSaved();
-    setSaved(s);
-    if (s) setLevel(s.level);
-    setState(s ? "on" : "off");
+    if (!ok) return setState(ios && !standalone ? "ios-install" : "unsupported");
+    if (Notification.permission === "denied") return setState("denied");
+    setSaved(loadSaved());
+    setState("ready");
   }, []);
 
-  const here = saved && saved.lat === place.lat && saved.lon === place.lon;
+  const places = saved?.places ?? [];
+  const here = places.find((p) => p.lat === place.lat && p.lon === place.lon);
 
-  const enable = async () => {
+  const add = async () => {
     setState("busy");
     setMsg(null);
     try {
       const keyRes = await fetch("/api/v1/push/key");
       const key = (await keyRes.json()) as { enabled: boolean; publicKey?: string };
-      if (!key.enabled || !key.publicKey) throw new Error("Alerts aren't enabled on this server.");
+      if (!key.enabled || !key.publicKey) throw new Error("alerts aren't enabled on this server");
       const reg = await navigator.serviceWorker.register("/sw.js");
       const perm = await Notification.requestPermission();
       if (perm !== "granted") {
-        setState(perm === "denied" ? "denied" : "off");
+        setState(perm === "denied" ? "denied" : "ready");
         return;
       }
       const sub =
         (await reg.pushManager.getSubscription()) ??
         (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(key.publicKey) }));
       const j = sub.toJSON();
-      await post("subscribe", { endpoint: j.endpoint, keys: j.keys, expirationTime: j.expirationTime ?? null, lat: place.lat, lon: place.lon, level, label: place.label.split("(")[0].trim() });
-      const s = { endpoint: j.endpoint!, lat: place.lat, lon: place.lon, level, label: place.label };
-      localStorage.setItem("sr.push", JSON.stringify(s));
-      setSaved(s);
-      setState("on");
-      setMsg("Alerts are on. Send a test to check they arrive.");
+      const label = short(place.label);
+      await post("subscribe", { endpoint: j.endpoint, keys: j.keys, expirationTime: j.expirationTime ?? null, lat: place.lat, lon: place.lon, level, label });
+      const next: Saved = {
+        endpoint: j.endpoint!,
+        places: [...places.filter((p) => !(p.lat === place.lat && p.lon === place.lon)), { lat: place.lat, lon: place.lon, label, level }],
+      };
+      store(next);
+      setSaved(next);
+      setMsg(`Alerts on for ${label}. Send a test to check they arrive.`);
     } catch (e) {
-      setState(saved ? "on" : "off");
       setMsg(`Couldn't turn on alerts: ${(e as Error).message}`);
     }
+    setState("ready");
   };
 
-  const disable = async () => {
+  const remove = async (p: AlertPlace | null) => {
     if (!saved) return;
     setState("busy");
     try {
-      await post("unsubscribe", { endpoint: saved.endpoint });
-      const reg = await navigator.serviceWorker.getRegistration();
-      await (await reg?.pushManager.getSubscription())?.unsubscribe();
-    } catch {
-      /* server copy is removed by the endpoint anyway once the browser drops it */
+      await post("unsubscribe", p ? { endpoint: saved.endpoint, lat: p.lat, lon: p.lon } : { endpoint: saved.endpoint });
+      const left = p ? places.filter((x) => x !== p) : [];
+      if (!left.length) {
+        const reg = await navigator.serviceWorker.getRegistration();
+        await (await reg?.pushManager.getSubscription())?.unsubscribe();
+      }
+      const next = left.length ? { endpoint: saved.endpoint, places: left } : null;
+      store(next);
+      setSaved(next);
+      setMsg(p ? `Stopped alerts for ${p.label}.` : "All alerts are off. We deleted your subscription.");
+    } catch (e) {
+      setMsg(`Couldn't update alerts: ${(e as Error).message}`);
     }
-    localStorage.removeItem("sr.push");
-    setSaved(null);
-    setState("off");
-    setMsg("Alerts are off. We deleted your subscription.");
+    setState("ready");
   };
 
   const test = async () => {
@@ -132,51 +152,60 @@ export function AlertButton({ place }: { place: Place }) {
 
   return (
     <div className="alertbox">
-      {state === "on" && saved ? (
-        <>
-          <p className="small">
-            <span className="chip aurora">● Alerts on</span>{" "}
-            {here ? "for this place" : `for ${saved.label}`} · {LEVELS.find((l) => l.v === saved.level)?.t.toLowerCase()}
-          </p>
-          <div className="place-line" style={{ marginTop: 8 }}>
-            {!here && (
-              <button className="button" type="button" onClick={enable}>
-                Move alerts here
+      {places.length > 0 && (
+        <div className="place-line" style={{ marginTop: 0, marginBottom: 8 }}>
+          <span className="chip aurora">● Alerts on</span>
+          {places.map((p) => (
+            <span key={`${p.lat},${p.lon}`} className="chip" title={LEVELS.find((l) => l.v === p.level)?.t}>
+              {p.label}
+              <button type="button" className="chip-x" aria-label={`Stop alerts for ${p.label}`} onClick={() => remove(p)} disabled={state === "busy"}>
+                ×
               </button>
-            )}
+            </span>
+          ))}
+        </div>
+      )}
+      <div className="place-line" style={{ marginTop: 0 }}>
+        {(!here && places.length < MAX_PLACES) || here ? (
+          <>
+            <label className="visually-hidden" htmlFor="alert-level">
+              Alert threshold
+            </label>
+            <select id="alert-level" className="select" value={here?.level ?? level} onChange={(e) => setLevel(e.target.value)} disabled={!!here}>
+              {LEVELS.map((l) => (
+                <option key={l.v} value={l.v}>
+                  {l.t}
+                </option>
+              ))}
+            </select>
+          </>
+        ) : null}
+        {!here && places.length < MAX_PLACES && (
+          <button className={`button ${places.length ? "" : "primary"}`} type="button" onClick={add} disabled={state === "busy"}>
+            {state === "busy" ? "Working…" : places.length ? `+ Add ${short(place.label)}` : "🔔 Alert me"}
+          </button>
+        )}
+        {!here && places.length >= MAX_PLACES && <span className="small faint">Up to {MAX_PLACES} places per device.</span>}
+        {places.length > 0 && (
+          <>
             <button className="button" type="button" onClick={test}>
               Send a test
             </button>
-            <button className="button ghost" type="button" onClick={disable}>
-              Turn off
+            <button className="button ghost" type="button" onClick={() => remove(null)} disabled={state === "busy"}>
+              Turn off all
             </button>
-          </div>
-        </>
-      ) : (
-        <div className="place-line" style={{ marginTop: 0 }}>
-          <label className="visually-hidden" htmlFor="alert-level">
-            Alert threshold
-          </label>
-          <select id="alert-level" className="select" value={level} onChange={(e) => setLevel(e.target.value)}>
-            {LEVELS.map((l) => (
-              <option key={l.v} value={l.v}>
-                {l.t}
-              </option>
-            ))}
-          </select>
-          <button className="button primary" type="button" onClick={enable} disabled={state === "busy"}>
-            {state === "busy" ? "Working…" : "🔔 Alert me"}
-          </button>
-        </div>
-      )}
+          </>
+        )}
+      </div>
       {msg && (
         <p className="small muted" role="status" style={{ marginTop: 8 }}>
           {msg}
         </p>
       )}
       <p className="provenance" style={{ marginTop: 6 }}>
-        Checked every 5 minutes against NOAA&apos;s model, only when your sky is dark; at most one alert per 6 hours unless it gets
-        stronger. Plus one advance notice when NOAA issues a storm watch strong enough to reach your place. We store your browser&apos;s push address, this place rounded to ~100 km, and your threshold — nothing else.
+        Checked every 5 minutes against NOAA&apos;s model, only when the sky there is dark; at most one alert per place per 6 hours
+        unless it gets stronger. Plus one advance notice when NOAA issues a storm watch strong enough to reach you. We store your
+        browser&apos;s push address, each place rounded to ~100 km, and your threshold — nothing else.
       </p>
     </div>
   );

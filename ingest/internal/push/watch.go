@@ -101,14 +101,19 @@ func (s *Service) EvaluateWatches(ctx context.Context) int {
 		if w.Peak != "" {
 			when = "for " + w.Peak
 		}
+		// One notice per browser even if several of its places qualify.
 		s.mu.Lock()
-		var targets []Subscription
+		byEndpoint := map[string]Subscription{}
 		for _, sub := range s.subs {
-			if thresholdMet(*sub, kp) {
-				targets = append(targets, *sub)
+			if _, done := byEndpoint[sub.Endpoint]; !done && thresholdMet(*sub, kp) {
+				byEndpoint[sub.Endpoint] = *sub
 			}
 		}
 		s.mu.Unlock()
+		targets := make([]Subscription, 0, len(byEndpoint))
+		for _, sub := range byEndpoint {
+			targets = append(targets, sub)
+		}
 		batch := make([]delivery, 0, len(targets))
 		for _, sub := range targets {
 			msg, _ := json.Marshal(Message{

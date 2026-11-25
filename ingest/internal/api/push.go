@@ -82,6 +82,8 @@ func (s *Server) pushSubscribe(w http.ResponseWriter, r *http.Request) {
 	switch {
 	case errors.Is(err, push.ErrInvalid):
 		writeError(w, http.StatusBadRequest, "invalid subscription")
+	case errors.Is(err, push.ErrPlaces):
+		writeError(w, http.StatusConflict, "this browser already has the maximum of 5 alert places")
 	case errors.Is(err, push.ErrFull):
 		writeError(w, http.StatusServiceUnavailable, "alert capacity reached, try later")
 	case err != nil:
@@ -93,7 +95,9 @@ func (s *Server) pushSubscribe(w http.ResponseWriter, r *http.Request) {
 }
 
 type endpointReq struct {
-	Endpoint string `json:"endpoint"`
+	Endpoint string   `json:"endpoint"`
+	Lat      *float64 `json:"lat"` // unsubscribe: optional, one place
+	Lon      *float64 `json:"lon"`
 }
 
 func (s *Server) pushUnsubscribe(w http.ResponseWriter, r *http.Request) {
@@ -104,7 +108,17 @@ func (s *Server) pushUnsubscribe(w http.ResponseWriter, r *http.Request) {
 		}
 		return
 	}
-	if err := s.Push.Unsubscribe(req.Endpoint); err != nil && !errors.Is(err, push.ErrUnknown) {
+	var lat, lon *int
+	if req.Lat != nil && req.Lon != nil {
+		la, ok1 := parseCoord(ftoa(*req.Lat), -90, 90)
+		lo, ok2 := parseCoord(ftoa(*req.Lon), -180, 180)
+		if !ok1 || !ok2 {
+			writeError(w, http.StatusBadRequest, "bad location")
+			return
+		}
+		lat, lon = &la, &lo
+	}
+	if err := s.Push.Unsubscribe(req.Endpoint, lat, lon); err != nil && !errors.Is(err, push.ErrUnknown) {
 		writeError(w, http.StatusInternalServerError, "could not save")
 		return
 	}

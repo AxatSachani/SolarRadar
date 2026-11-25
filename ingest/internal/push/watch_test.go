@@ -56,3 +56,19 @@ func TestWatchTargetsAndSendsOnce(t *testing.T) {
 		t.Errorf("stale watch sent")
 	}
 }
+
+func TestWatchOncePerBrowser(t *testing.T) {
+	s, f, clock := newTestService(t, 0)
+	b, _ := os.ReadFile("../parse/testdata/alerts.json")
+	r, _ := parse.ParseAlerts(b)
+	*clock = r.Data.(parse.Alerts).Items[0].Issued.Add(time.Hour)
+	s.Hub.State("alerts").Set(r, *clock)
+	a := validSub(t)
+	s.Subscribe(a)
+	a2 := a
+	a2.Lat, a2.Lon = 66, -150 // second qualifying place, same browser
+	s.Subscribe(a2)
+	if n := s.EvaluateWatches(context.Background()); n != 1 || len(f.msgs) != 1 {
+		t.Errorf("watch sent %d times to one browser", len(f.msgs))
+	}
+}

@@ -49,6 +49,7 @@ var rank = map[string]int{"low": 1, "possible": 2, "likely": 3}
 var allowedHosts = []string{"fcm.googleapis.com", "updates.push.services.mozilla.com", "push.services.mozilla.com", "web.push.apple.com", ".notify.windows.com"}
 
 const (
+	MaxPlaces        = 5 // alert places per browser (home, cabin, trip…)
 	MaxSubscriptions = 200_000
 	RepeatAfter      = 6 * time.Hour
 	EscalateAfter    = time.Hour
@@ -60,7 +61,22 @@ var (
 	ErrFull    = errors.New("subscription limit reached")
 	ErrUnknown = errors.New("unknown subscription")
 	ErrTooSoon = errors.New("test sent recently")
+	ErrPlaces  = errors.New("too many places for this browser")
 )
+
+// subKey: one subscription per browser endpoint AND place.
+func subKey(endpoint string, lat, lon int) string { return fmt.Sprintf("%s|%d|%d", endpoint, lat, lon) }
+
+func (s *Service) deleteEndpointLocked(endpoint string) int {
+	n := 0
+	for k, x := range s.subs {
+		if x.Endpoint == endpoint {
+			delete(s.subs, k)
+			n++
+		}
+	}
+	return n
+}
 
 type Service struct {
 	Hub    *feeds.Hub
@@ -104,7 +120,7 @@ func NewService(dir string, hub *feeds.Hub, log *slog.Logger, site, envKey strin
 		}
 		for _, x := range list {
 			if x != nil && x.Endpoint != "" {
-				s.subs[x.Endpoint] = x
+				s.subs[subKey(x.Endpoint, x.Lat, x.Lon)] = x
 			}
 		}
 	}
@@ -201,30 +217,50 @@ func (s *Service) Subscribe(in Subscription) error {
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if old, ok := s.subs[in.Endpoint]; ok {
+	key := subKey(in.Endpoint, in.Lat, in.Lon)
+	places := 0
+	for _, x := range s.subs {
+		if x.Endpoint == in.Endpoint {
+			places++
+			// Browsers may rotate keys: keep every place of this endpoint current.
+			x.P256dh, x.Auth = in.P256dh, in.Auth
+		}
+	}
+	if old, ok := s.subs[key]; ok {
 		in.Created, in.LastTest = old.Created, old.LastTest
-		// Same place and threshold: keep the repeat window. A new place or
-		// level starts fresh, so the user isn't silenced for up to 6 h.
-		if old.Lat == in.Lat && old.Lon == in.Lon && old.Level == in.Level {
+		// Same threshold: keep the repeat window; a new level starts fresh.
+		if old.Level == in.Level {
 			in.LastAlert, in.LastLevel = old.LastAlert, old.LastLevel
 		}
 	} else {
+		if places >= MaxPlaces {
+			return ErrPlaces
+		}
 		if len(s.subs) >= MaxSubscriptions {
 			return ErrFull
 		}
 		in.Created = s.Now()
 	}
-	s.subs[in.Endpoint] = &in
+	s.subs[key] = &in
 	return s.saveLocked()
 }
 
-func (s *Service) Unsubscribe(endpoint string) error {
+// Unsubscribe removes one place (lat/lon given) or every place of a browser.
+func (s *Service) Unsubscribe(endpoint string, lat, lon *int) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if _, ok := s.subs[endpoint]; !ok {
+	n := 0
+	if lat != nil && lon != nil {
+		if _, ok := s.subs[subKey(endpoint, *lat, *lon)]; ok {
+			delete(s.subs, subKey(endpoint, *lat, *lon))
+			n = 1
+		}
+	} else {
+		n = s.deleteEndpointLocked(endpoint)
+	}
+	if n == 0 {
 		return ErrUnknown
 	}
-	delete(s.subs, endpoint)
 	return s.saveLocked()
 }
 
@@ -268,8 +304,17 @@ type Message struct {
 // Test sends a confirmation notification (at most once a minute per subscription).
 func (s *Service) Test(ctx context.Context, endpoint string) error {
 	s.mu.Lock()
-	sub, ok := s.subs[endpoint]
-	if !ok {
+	var sub *Subscription
+	places := 0
+	for _, x := range s.subs {
+		if x.Endpoint == endpoint {
+			places++
+			if sub == nil || x.Created.Before(sub.Created) {
+				sub = x
+			}
+		}
+	}
+	if sub == nil {
 		s.mu.Unlock()
 		return ErrUnknown
 	}
@@ -280,10 +325,14 @@ func (s *Service) Test(ctx context.Context, endpoint string) error {
 	sub.LastTest = s.Now()
 	cp := *sub
 	s.mu.Unlock()
-	msg := Message{Title: "SolarRadar alerts are on", Body: fmt.Sprintf("We'll tell you when aurora is %s or better%s.", cp.Level, where(cp)), URL: s.link(cp), Tag: "test"}
+	body := fmt.Sprintf("We'll tell you when aurora is %s or better%s.", cp.Level, where(cp))
+	if places > 1 {
+		body = fmt.Sprintf("Alerts are on for %d places on this device.", places)
+	}
+	msg := Message{Title: "SolarRadar alerts are on", Body: body, URL: s.link(cp), Tag: "test"}
 	b, _ := json.Marshal(msg)
 	code, err := s.send(ctx, &cp, b)
-	s.afterSend(cp.Endpoint, code, err, "", time.Time{})
+	s.afterSend(subKey(cp.Endpoint, cp.Lat, cp.Lon), code, err, "", time.Time{})
 	s.flush()
 	return err
 }
@@ -365,7 +414,8 @@ func (s *Service) Evaluate(ctx context.Context) int {
 		title := map[string]string{"likely": "Aurora likely now", "possible": "Aurora possible now", "low": "Small aurora chance now"}[lv] + where(*sub)
 		body := fmt.Sprintf("NOAA's model: %d%% overhead, up to %d%% toward the %s horizon. The sky is dark.%s",
 			v.Overhead, v.Horizon, map[string]string{"north": "northern", "south": "southern"}[v.Hemisphere], kp)
-		msg, _ := json.Marshal(Message{Title: title, Body: body, URL: s.link(*sub), Tag: "aurora"})
+		// Per-place tag: an alert for the cabin doesn't replace one for home.
+		msg, _ := json.Marshal(Message{Title: title, Body: body, URL: s.link(*sub), Tag: fmt.Sprintf("aurora-%d-%d", sub.Lat, sub.Lon)})
 		jobs = append(jobs, job{*sub, msg, lv})
 	}
 	s.mu.Unlock()
@@ -408,7 +458,7 @@ func (s *Service) sendAll(ctx context.Context, batch []delivery, at time.Time) i
 			defer wg.Done()
 			for d := range jobs {
 				code, err := s.send(ctx, &d.sub, d.msg)
-				ok, throttled := s.afterSend(d.sub.Endpoint, code, err, d.level, at)
+				ok, throttled := s.afterSend(subKey(d.sub.Endpoint, d.sub.Lat, d.sub.Lon), code, err, d.level, at)
 				if ok {
 					mu.Lock()
 					sent++
@@ -440,10 +490,10 @@ feed:
 //   - 400/403/413: our request was rejected → count; delete after 3.
 //   - 429, 5xx, network or context errors: transient → never counted, so an
 //     outage on either side can't wipe subscribers; they stay due.
-func (s *Service) afterSend(endpoint string, code int, err error, level string, at time.Time) (ok, throttled bool) {
+func (s *Service) afterSend(key string, code int, err error, level string, at time.Time) (ok, throttled bool) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	sub, exists := s.subs[endpoint]
+	sub, exists := s.subs[key]
 	if !exists {
 		return false, code == http.StatusTooManyRequests
 	}
@@ -456,12 +506,12 @@ func (s *Service) afterSend(endpoint string, code int, err error, level string, 
 		s.dirty = true
 		return true, false
 	case code == http.StatusNotFound || code == http.StatusGone:
-		delete(s.subs, endpoint)
+		s.deleteEndpointLocked(sub.Endpoint) // the browser is gone: all its places
 		s.dirty = true
 	case code == http.StatusBadRequest || code == http.StatusForbidden || code == http.StatusRequestEntityTooLarge:
 		sub.Failures++
 		if sub.Failures >= 3 {
-			delete(s.subs, endpoint)
+			delete(s.subs, key)
 		}
 		s.dirty = true
 	case code == http.StatusTooManyRequests:

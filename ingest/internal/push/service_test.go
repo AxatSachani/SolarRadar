@@ -151,7 +151,7 @@ func TestGoneSubscriptionIsDeletedAndStorePersists(t *testing.T) {
 	if fi, _ := os.Stat(filepath.Join(dir, "vapid.key")); fi == nil || fi.Mode().Perm() != 0o600 {
 		t.Errorf("VAPID key file must be 0600")
 	}
-	if s2.Unsubscribe(sub.Endpoint) != nil || s2.Unsubscribe(sub.Endpoint) != ErrUnknown {
+	if s2.Unsubscribe(sub.Endpoint, nil, nil) != nil || s2.Unsubscribe(sub.Endpoint, nil, nil) != ErrUnknown {
 		t.Errorf("unsubscribe")
 	}
 }
@@ -272,5 +272,42 @@ func TestKpOnlyWhenFreshAndTimestamped(t *testing.T) {
 	s2.Evaluate(context.Background())
 	if len(f2.msgs) != 1 || strings.Contains(f2.msgs[0].Body, "Kp") {
 		t.Errorf("stale Kp leaked into the alert: %+v", f2.msgs)
+	}
+}
+
+func TestMultiplePlacesPerBrowser(t *testing.T) {
+	s, f, _ := newTestService(t, 60)
+	home := validSub(t) // Fairbanks 65,-148: active
+	s.Subscribe(home)
+	cabin := home
+	cabin.Lat, cabin.Lon, cabin.Label = 64, -147, "Cabin"
+	s.Hub.State("ovation").Get().Data.(parse.Ovation).Grid[parse.OvationIndex(-147, 64)] = 60
+	if err := s.Subscribe(cabin); err != nil || s.Count() != 2 {
+		t.Fatalf("second place: %v count %d", err, s.Count())
+	}
+	// Both places alert, with different tags (one doesn't replace the other).
+	if n := s.Evaluate(context.Background()); n != 2 || f.msgs[0].Tag == f.msgs[1].Tag {
+		t.Fatalf("sent %d tags %q %q", n, f.msgs[0].Tag, f.msgs[1].Tag)
+	}
+	// Limit per browser.
+	for i := 0; i < 3; i++ {
+		p := home
+		p.Lat = 50 + i
+		s.Subscribe(p)
+	}
+	extra := home
+	extra.Lat = 40
+	if err := s.Subscribe(extra); err != ErrPlaces {
+		t.Errorf("6th place: %v, want ErrPlaces", err)
+	}
+	// Remove one place, then the browser vanishes (410): all its places go.
+	la, lo := 64, -147
+	if s.Unsubscribe(home.Endpoint, &la, &lo) != nil || s.Count() != 4 {
+		t.Fatalf("remove one: count %d", s.Count())
+	}
+	s.send = func(context.Context, *Subscription, []byte) (int, error) { return 410, nil }
+	s.Test(context.Background(), home.Endpoint)
+	if s.Count() != 0 {
+		t.Errorf("410 left %d places of a gone browser", s.Count())
 	}
 }
