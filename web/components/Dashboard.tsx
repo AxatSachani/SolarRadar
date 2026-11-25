@@ -21,6 +21,8 @@ import {
   speedLabel,
 } from "@/lib/format";
 import { PLACES } from "@/lib/places";
+import { AsOf } from "./AsOf";
+import { AuroraMap } from "./AuroraMap";
 import { HorizonSky } from "./HorizonSky";
 import { KpChart } from "./KpChart";
 import { WindChart } from "./WindChart";
@@ -79,42 +81,6 @@ function useVisiblePolling(fn: () => void, ms: number) {
       document.removeEventListener("visibilitychange", onVis);
     };
   }, [fn, ms]);
-}
-
-// ---------- provenance line, used under every value (§2.3) ----------
-
-function AsOf({
-  time,
-  status,
-  now,
-  prefix = "as of",
-  source,
-}: {
-  time: string | null | undefined;
-  status: FeedStatus;
-  now: Date | null;
-  prefix?: string;
-  source?: string;
-}) {
-  if (status === "down" || !time) {
-    return <span className="asof down">⚠ Unavailable: no recent data from the source</span>;
-  }
-  const rel = now ? ` (${relativeTime(time, now)})` : "";
-  if (status === "stale") {
-    return (
-      <span className="asof stale">
-        ⚠ Out of date: last reading {formatUTC(time, now ?? undefined)}
-        {rel}
-      </span>
-    );
-  }
-  return (
-    <span className="asof">
-      {prefix} {formatUTC(time, now ?? undefined)}
-      {rel}
-      {source ? `, ${source}` : ""}
-    </span>
-  );
 }
 
 // ---------- the dashboard ----------
@@ -215,6 +181,13 @@ export function Dashboard({
     );
   };
 
+  // A tap on the map answers in the hero, so bring the verdict into view.
+  const pickFromMap = (p: Place) => {
+    setPlace(p);
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    document.getElementById("verdict-heading")?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "center" });
+  };
+
   const verdict = point?.verdict ?? null;
 
   // A storm watch worth surfacing: NOAA forecasts G1+ in the next days, or a
@@ -244,6 +217,12 @@ export function Dashboard({
             place of real measurements, so there is nothing to display until the connection recovers. This page retries
             every minute.
           </p>
+          {process.env.NODE_ENV === "development" && (
+            <p className="notice" style={{ padding: 0 }}>
+              Developer note: the Go data service isn&apos;t answering on port 8080. Start it with{" "}
+              <code>make ingest</code> (or <code>make dev</code> for both services) and this page recovers within a minute.
+            </p>
+          )}
         </div>
       </main>
     );
@@ -344,6 +323,8 @@ export function Dashboard({
       )}
 
       <div className="layout">
+        <AuroraMap place={place} onPick={pickFromMap} theme={theme} now={now} />
+
         <section className="section" aria-labelledby="cond-h">
           <h2 id="cond-h">Conditions now</h2>
           <p className="lede">What NOAA is measuring between the Sun and Earth, and what it means for aurora.</p>
@@ -588,6 +569,8 @@ function Footer({ data }: { data: NowResponse }) {
     { id: "mag", status: data.solarWind.mag.status },
     { id: "xrays", status: data.xray.status },
     { id: "flares", status: data.xray.flaresFeed.status },
+    // Older API builds lack this field; show nothing rather than guess.
+    ...(data.aurora ? [{ id: "ovation", status: data.aurora.status }] : []),
     { id: "scales", status: data.scales.status },
     { id: "alerts", status: data.alerts.status },
   ];

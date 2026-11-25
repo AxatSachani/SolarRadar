@@ -137,3 +137,37 @@ reading a phone outdoors in the dark.
 Red-on-black preserves dark adaptation. Text `#ff5555` (6.6:1) and muted
 `#d43f3f` (4.6:1) on black, so the mode stays within §2.7. Icons use
 `currentColor` so nothing non-red appears in that mode.
+
+## D-011 · Aurora map: canvas, polar projection, raw 1° cells (2026-11-26)
+
+**Decision.** The map (slice 7) is a hand-written `<canvas>` renderer
+(`web/components/AuroraMap.tsx`, math in `web/lib/auroraMap.ts`), no map library
+or tile server. Azimuthal-equidistant polar view per hemisphere, edge at 30°,
+rotated so the chosen place (else local midnight) sits at the bottom: standing
+there and facing the pole matches the real sky.
+
+- **No smoothing or interpolation.** Each 1° OVATION cell is drawn as-is, in four
+  bands whose edges ARE the verdict thresholds (5/10/20/50%), each named in a
+  text legend (§2.1, §2.7).
+- **View line** = per longitude, the most equatorward whole degree where our
+  verdict (D-005) would give at least "low" with a dark sky. It is computed by a
+  line-for-line TS port of the Go activity logic, pinned by a test against
+  golden values printed from Go on the real fixture, so the map cannot disagree
+  with the headline verdict.
+- **Day/night** shading uses a TS port of `aurora.SunElevation` (same golden test)
+  at the model's forecast time, with the verdict's sky thresholds.
+- Coastlines: Natural Earth 1:110m, vendored (SOURCES.md). Loaded lazily with the
+  grid only when the map nears the viewport (3G users who never scroll pay nothing).
+- A text summary (peak cell, view line reach on the dark side) is the canvas's
+  accessible name and is also shown visibly.
+
+**Why not Leaflet/MapLibre/D3-geo.** One fixed projection and a 65k-cell grid
+don't need them; zero new runtime dependencies (D-009 stays at four), and no
+tile/token service (CLAUDE.md §4).
+
+**Cost.** Two hand-ported algorithms (Go↔TS). Mitigated by the golden tests.
+**Revisit trigger:** we need pan/zoom, an equirectangular "world" view, or a
+second map type → adopt d3-geo (projections only) rather than growing this.
+Per-frame cost (~0.4 M pixel inversions at 640 px) is fine on mid-range phones;
+if animation (e.g. a model time-lapse) is added, precompute per-pixel cell
+indices once per projection.

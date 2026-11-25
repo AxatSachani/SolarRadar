@@ -5,17 +5,23 @@ import type { NextConfig } from "next";
 // proxy (deploy/Caddyfile) routes /api/* straight to Go and Node never sees it.
 const INGEST_URL = process.env.INGEST_URL ?? "http://localhost:8080";
 
+const isDev = process.env.NODE_ENV === "development";
+
+// Per Next.js's CSP guide: React needs eval() in DEVELOPMENT for debugging
+// features (it never uses it in production), so 'unsafe-eval' is dev-only.
 const csp = [
   "default-src 'self'",
   "img-src 'self' data:",
   "style-src 'self' 'unsafe-inline'",
   // Next.js injects inline bootstrap scripts; tighten with nonces later.
-  "script-src 'self' 'unsafe-inline'",
+  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,
   "connect-src 'self'",
   "font-src 'self'",
+  "object-src 'none'",
   "frame-ancestors 'none'",
   "base-uri 'self'",
   "form-action 'self'",
+  ...(isDev ? [] : ["upgrade-insecure-requests"]),
 ].join("; ");
 
 const config: NextConfig = {
@@ -27,6 +33,11 @@ const config: NextConfig = {
   },
   async headers() {
     return [
+      // Versioned static geography (v1 -> v2 on any change): cache forever.
+      {
+        source: "/geo/:path*",
+        headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
+      },
       {
         source: "/:path*",
         headers: [

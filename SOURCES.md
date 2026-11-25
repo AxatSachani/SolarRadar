@@ -15,6 +15,7 @@ the same change (CLAUDE.md §2.5). Every URL below was fetched and inspected on
 |---|---|---|
 | NOAA SWPC | US federal government work — public domain in the US | "Data: NOAA Space Weather Prediction Center" |
 | NASA SDO | NASA imagery is generally not copyrighted; NASA asks for credit | "Images courtesy of NASA/SDO and the AIA, EVE, and HMI science teams" |
+| Natural Earth | Public domain (no attribution required; we credit it anyway) | "Coastlines: Natural Earth" (under the aurora map) |
 
 Neither provider endorses SolarRadar; we must not imply that they do (no
 NOAA/NASA logos as branding).
@@ -37,6 +38,12 @@ own timestamp, not fetch time) beyond which the UI shows a staleness warning.
 | `scales` | `https://services.swpc.noaa.gov/products/noaa-scales.json` | 5 min | 1 h | Object keyed `"-1"` (yesterday), `"0"` (now), `"1".."3"` (forecast days). Values are **strings** (`"0"`) or null. |
 | `alerts` | `https://services.swpc.noaa.gov/products/alerts.json` | 5 min | 6 h | Newest first. `{product_id, issue_datetime, message}`; `issue_datetime` like `2026-11-25 08:33:12.430` (UTC, space separator). Message is CRLF/LF-mixed free text. |
 | `sun` | `https://sdo.gsfc.nasa.gov/assets/img/latest/latest_1024_{0193,0171,0304,HMIIC}.jpg` | 15 min | 2 h | JPEG ~130–230 KB. Upstream sends `no-cache` + `Last-Modified`; we use `Last-Modified` as the image timestamp and serve our cached copy to users. |
+
+### Static geography (vendored, not polled)
+
+| Asset | Source | Served as | Notes |
+|---|---|---|---|
+| Land polygons, 1:110m | `https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_110m_land.geojson` (Natural Earth's official repo, tag v5.1.2; sha256 `9e0729ee…2835d9`, fetched 2026-11-26) | `web/public/geo/land-110m.v1.json` | Packed by `scripts/build-land.mjs` to integer tenths of a degree (~47 KB, ~19 KB gzip). Fetched once by a maintainer, committed, served from our own origin with an immutable cache. Not a runtime feed: the browser and the ingest service never contact Natural Earth. Bump `v1` on any change. |
 
 ### Not used (and why)
 

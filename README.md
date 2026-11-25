@@ -25,6 +25,15 @@ Data: NOAA Space Weather Prediction Center. Images: NASA/SDO and the AIA, EVE,
 and HMI science teams. SolarRadar is independent and not endorsed by either.
 Details in [SOURCES.md](SOURCES.md).
 
+## Live aurora map
+
+A polar map of NOAA's OVATION aurora model, one 1° cell per block, never
+smoothed. Daylight is shaded (aurora can't be seen there), a dashed **view
+line** marks how far from the pole our verdict gives at least a low chance, and
+the map turns so your location sits at the bottom, facing the pole the way you'd
+face the sky. Tap anywhere to get the verdict for that spot. Coastlines from
+Natural Earth, served by us; no map service, no tokens.
+
 ## Night-vision mode
 
 One tap turns the whole page red on black, the way aurora chasers use red
@@ -38,10 +47,10 @@ trackers, fonts self-hosted. See [/privacy](web/app/privacy/page.tsx).
 
 ## Run it locally
 
-Needs Go 1.22+ and Node 20.9+.
+Needs Go 1.22+ and Node 22.6+ (`brew install go node`). `make dev` checks both, and the ports, before starting.
 
 ```sh
-make dev          # API on :8080, site on http://localhost:3000
+make dev          # API on :8080, site on http://localhost:3003 (WEB_PORT=xxxx to change)
 make test         # Go + TypeScript tests
 ```
 

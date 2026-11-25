@@ -1,15 +1,21 @@
-.PHONY: dev ingest web test test-go test-web build fixtures-check
+WEB_PORT ?= 3003
 
-# Run both services locally (needs Go 1.22+ and Node 20.9+).
-dev:
-	@echo "API on :8080, site on http://localhost:3000"
+.PHONY: dev check ingest web test test-go test-web build
+
+# Run both services locally. Needs Go 1.22+ and Node 22.6+.
+dev: check
+	@echo "API on :8080, site on http://localhost:$(WEB_PORT)"
 	@$(MAKE) -j2 ingest web
+
+# Fail fast with a clear message instead of a half-running app (scripts/check.mjs).
+check:
+	@node scripts/check.mjs $(WEB_PORT)
 
 ingest:
 	cd ingest && DATA_DIR=./data LOG_LEVEL=info go run ./cmd/solarradar
 
 web:
-	cd web && npm install --no-audit --no-fund && INGEST_URL=http://localhost:8080 npm run dev
+	cd web && npm install --no-audit --no-fund && INGEST_URL=http://localhost:8080 PORT=$(WEB_PORT) npm run dev
 
 test: test-go test-web
 

@@ -184,6 +184,7 @@ type nowResponse struct {
 	Xray        xrayNow      `json:"xray"`
 	Scales      scalesNow    `json:"scales"`
 	Alerts      alertsNow    `json:"alerts"`
+	Aurora      feedView     `json:"aurora"` // OVATION model health (verdict + map)
 	Sun         []sunNow     `json:"sun"`
 	Attribution []string     `json:"attribution"`
 }
@@ -198,6 +199,7 @@ func ptr[T any](v T) *T { return &v }
 func (s *Server) buildNow() nowResponse {
 	now := s.Now()
 	out := nowResponse{GeneratedAt: now, Attribution: attribution}
+	out.Aurora, _ = s.view("ovation")
 
 	var r *parse.Result
 	out.Kp.feedView, r = s.view("kp_3h")

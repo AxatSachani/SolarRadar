@@ -81,6 +81,7 @@ export interface NowResponse {
   };
   scales: FeedView & { days: ScaleDay[] | null };
   alerts: FeedView & { items: Alert[] };
+  aurora: FeedView; // OVATION model health
   sun: SunNow[];
   attribution: string[];
 }
@@ -128,6 +129,17 @@ export interface Verdict {
   observationTime: string;
   forecastTime: string;
   computedAt: string;
+}
+
+/** /v1/aurora/grid. `data` is base64 of 65,160 bytes (probability 0–100),
+ *  index = lon*181 + (lat+90), lon 0..359 east. Empty when the feed is down. */
+export interface AuroraGridResponse extends FeedView {
+  observationTime: string | null;
+  forecastTime: string | null;
+  lons: number;
+  lats: number;
+  layout: string;
+  data: string;
 }
 
 export interface AuroraPointResponse extends FeedView {

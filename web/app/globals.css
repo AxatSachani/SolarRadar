@@ -488,6 +488,82 @@ a {
   }
 }
 
+/* ---------- aurora map (slice 7) ---------- */
+
+.map-wrap {
+  display: flex;
+  justify-content: center;
+}
+
+.map-canvas {
+  max-width: 100%;
+  touch-action: manipulation;
+  cursor: crosshair;
+}
+
+.map-readout {
+  min-height: 2.6em;
+  margin: 8px 0 0;
+  font-size: var(--step--1);
+  color: var(--text);
+}
+
+.map-summary {
+  margin: 4px 0 12px;
+  max-width: var(--measure);
+}
+
+.legend {
+  list-style: none;
+  margin: 0 0 12px;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+  font-size: var(--step--1);
+  color: var(--muted);
+}
+
+.legend strong {
+  color: var(--text);
+  font-weight: 700;
+  margin-right: 4px;
+}
+
+.swatch {
+  display: inline-block;
+  width: 22px;
+  height: 12px;
+  margin-right: 8px;
+  vertical-align: -1px;
+  border-radius: 3px;
+  background: var(--aurora);
+}
+
+.swatch.band-0 { background: var(--aurora-high); }
+.swatch.band-1 { opacity: 0.9; }
+.swatch.band-2 { opacity: 0.62; }
+.swatch.band-3 { opacity: 0.34; }
+
+.swatch.line {
+  background: none;
+  height: 0;
+  border-top: 2px dashed var(--text);
+  vertical-align: 3px;
+  border-radius: 0;
+}
+
+.swatch.day {
+  background: var(--day-wash);
+  opacity: 0.6;
+}
+
+.map-section .provenance {
+  font-size: var(--step--1);
+  color: var(--muted);
+  margin: 4px 0;
+  max-width: var(--measure);
+}
+
 /* ---------- wider screens ---------- */
 
 @media (min-width: 900px) {
@@ -505,5 +581,9 @@ a {
 
   .sun {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .map-section {
+    grid-column: 1 / -1;
   }
 }

@@ -96,10 +96,13 @@ func TestNowEndToEndFromRealFixtures(t *testing.T) {
 	if len(now.Attribution) == 0 {
 		t.Errorf("attribution missing")
 	}
+	if now.Aurora.DataTime == nil {
+		t.Errorf("aurora model health missing from /v1/now: %+v", now.Aurora)
+	}
 }
 
 func TestMissingFeedIsNullAndDownNeverFabricated(t *testing.T) {
-	h := newTestServer(t, "wind", "kp_3h")
+	h := newTestServer(t, "wind", "kp_3h", "ovation")
 	var now nowResponse
 	get(t, h, "/v1/now", &now)
 	if now.SolarWind.Speed != nil || now.SolarWind.Plasma.Status != feeds.Down {
@@ -107,6 +110,9 @@ func TestMissingFeedIsNullAndDownNeverFabricated(t *testing.T) {
 	}
 	if now.Kp.Latest != nil || now.Kp.Status != feeds.Down {
 		t.Errorf("missing kp feed must yield null + down, got %+v", now.Kp)
+	}
+	if now.Aurora.Status != feeds.Down || now.Aurora.DataTime != nil {
+		t.Errorf("missing ovation feed must report down with no time, got %+v", now.Aurora)
 	}
 	// Mag is still present and must still be reported.
 	if now.SolarWind.BzGSM == nil {
