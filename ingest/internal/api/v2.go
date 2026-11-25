@@ -22,6 +22,7 @@ import (
 	"solarradar/ingest/internal/ondemand"
 	"solarradar/ingest/internal/parse"
 	"solarradar/ingest/internal/physics"
+	"solarradar/ingest/internal/verify"
 )
 
 const cacheHour = "public, max-age=600, s-maxage=1800, stale-while-revalidate=3600"
@@ -40,6 +41,7 @@ func (s *Server) routesV2(mux *http.ServeMux, rl *rateLimiter) {
 	mux.Handle("GET /v1/aurora/outlook", rl.wrap(http.HandlerFunc(s.auroraOutlook)))
 	mux.Handle("GET /v1/places/search", rl.wrap(http.HandlerFunc(s.placeSearch)))
 	mux.HandleFunc("GET /v1/aurora/history", s.auroraHistory)
+	mux.HandleFunc("GET /v1/kp/verification", s.kpVerification)
 	mux.Handle("GET /v1/sky/nearby", rl.wrap(http.HandlerFunc(s.skyNearby)))
 }
 
@@ -760,4 +762,23 @@ func (s *Server) skyNearby(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	writeJSON(w, 200, cacheSeries, out)
+}
+
+// ---------- /v1/kp/verification ----------
+
+func (s *Server) kpVerification(w http.ResponseWriter, r *http.Request) {
+	days := 14
+	if v, err := strconv.Atoi(r.URL.Query().Get("days")); err == nil && v >= 1 && v <= 60 {
+		days = v
+	}
+	if s.Verify == nil {
+		writeJSON(w, 200, cacheSlow, map[string]any{"tracking": false, "bins": []any{}})
+		return
+	}
+	rep := s.Verify.Report(days)
+	writeJSON(w, 200, cacheSlow, struct {
+		Tracking bool `json:"tracking"`
+		Days     int  `json:"days"`
+		verify.Report
+	}{true, days, rep})
 }

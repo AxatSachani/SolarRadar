@@ -306,3 +306,14 @@ recommended only if ≥ 20 percentage points clearer (tie → lower Kp needed);
 points without a forecast never win. Shown as a suggestion with a safety note,
 never as a promise. **Revisit:** if users ask for longer drives → add a 330 km
 ring (costs 4–8 more locations per call).
+
+## D-020 · Track NOAA's Kp forecast skill (2026-11-26)
+
+NOAA's Kp forecast product overwrites past predictions with observations, so
+its accuracy is invisible to users. `internal/verify` records, every 10 min,
+NOAA's "predicted" Kp for bins 21–27 h ahead (keeping the one nearest 24 h) and
+0–6 h ahead (nearest 3 h), then attaches NOAA's observed Kp when published.
+Skill per lead: mean absolute error, bias, share within 1 Kp, storm (Kp ≥ 5)
+hits and false alarms. 60 days kept in `DATA_DIR/kp_verification.json`. Only
+predictions we actually saw are stored; bins we missed are absent, not inferred.
+Shown as "tracked by SolarRadar since …" so the sample size is always visible.

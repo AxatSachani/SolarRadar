@@ -33,6 +33,7 @@ import (
 	"solarradar/ingest/internal/ondemand"
 	"solarradar/ingest/internal/push"
 	"solarradar/ingest/internal/store"
+	"solarradar/ingest/internal/verify"
 )
 
 // version is set at build time: -ldflags "-X main.version=..."
@@ -81,6 +82,8 @@ func main() {
 
 	hist := history.New(hub, filepath.Join(env("DATA_DIR", "./data"), "history_ovation.json"))
 	go hist.Run(ctx)
+	ver := verify.New(hub, filepath.Join(env("DATA_DIR", "./data"), "kp_verification.json"))
+	go ver.Run(ctx)
 
 	var origins []string
 	for _, o := range strings.Split(env("ALLOWED_ORIGINS", ""), ",") {
@@ -93,7 +96,7 @@ func main() {
 		Handler: (&api.Server{
 			Hub: hub, Log: log, AllowedOrigins: origins,
 			TrustProxy: env("TRUST_PROXY", "") == "1", Version: version,
-			Weather: ondemand.New(ua), Images: ondemand.NewNOAA(ua), Push: pushSvc, History: hist,
+			Weather: ondemand.New(ua), Images: ondemand.NewNOAA(ua), Push: pushSvc, History: hist, Verify: ver,
 		}).Handler(),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       10 * time.Second,

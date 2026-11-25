@@ -20,6 +20,7 @@ import (
 	"solarradar/ingest/internal/parse"
 	"solarradar/ingest/internal/physics"
 	"solarradar/ingest/internal/push"
+	"solarradar/ingest/internal/verify"
 )
 
 type Server struct {
@@ -33,6 +34,7 @@ type Server struct {
 	Images         *ondemand.Client  // NOAA image frames (nil = unavailable)
 	Push           *push.Service     // web push alerts (nil = disabled)
 	History        *history.Recorder // OVATION replay (nil = unavailable)
+	Verify         *verify.Tracker   // NOAA Kp forecast skill (nil = unavailable)
 }
 
 // Handler builds the full routed handler.

@@ -5,6 +5,7 @@ import type { DiscussionResponse, Now, Outlook27Response } from "@/lib/types";
 import { formatUTC, gScale, relativeTime } from "@/lib/format";
 import { IMPACTS, rScale } from "@/lib/scales";
 import { useResource } from "@/lib/useResource";
+import { ForecastSkill } from "./ForecastSkill";
 
 const G_WORD = ["none", "minor", "moderate", "strong", "severe", "extreme"];
 
@@ -128,6 +129,8 @@ export function ForecastPanel({ data, now }: { data: Now; now: Date | null }) {
           )}
         </div>
       </div>
+
+      <ForecastSkill now={now} />
 
       <div className="panel">
         <div className="panel-head">
