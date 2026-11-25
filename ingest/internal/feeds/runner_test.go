@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -139,5 +140,17 @@ func TestPersistedRestartDoesNotLookFresher(t *testing.T) {
 	h := st2.Health(restart)
 	if h.Status != Stale || h.LastSuccess == nil || !h.LastSuccess.Equal(fetched) {
 		t.Errorf("after restart: %+v (want stale with original fetch time)", h)
+	}
+}
+
+func TestHealthExposesSourceWithoutSecrets(t *testing.T) {
+	for _, f := range RegistryWith("SECRET-KEY-123") {
+		h := NewHub([]Feed{f}).State(f.ID).Health(time.Now())
+		if h.Source == "" || h.Cadence <= 0 {
+			t.Errorf("%s: source/cadence missing", f.ID)
+		}
+		if strings.Contains(h.Source, "SECRET") || strings.Contains(h.Source, "api_key") {
+			t.Errorf("%s: secret in public source URL: %s", f.ID, h.Source)
+		}
 	}
 }

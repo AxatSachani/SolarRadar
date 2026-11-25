@@ -46,6 +46,8 @@ type Health struct {
 	LastError   string     `json:"lastError,omitempty"`
 	Rejected    int        `json:"rejectedRows"`
 	StaleAfter  int64      `json:"staleAfterSeconds"`
+	Cadence     int64      `json:"cadenceSeconds"`
+	Source      string     `json:"source"` // public upstream URL (no secrets: keys go in headers)
 }
 
 // Get returns the last good result (nil if none) — callers must treat nil as
@@ -77,7 +79,8 @@ func (s *State) ageLocked(now time.Time) (time.Duration, bool) {
 func (s *State) Health(now time.Time) Health {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
-	h := Health{ID: s.Feed.ID, Failures: s.failures, LastError: s.lastError, StaleAfter: int64(s.Feed.StaleAfter.Seconds())}
+	h := Health{ID: s.Feed.ID, Failures: s.failures, LastError: s.lastError, StaleAfter: int64(s.Feed.StaleAfter.Seconds()),
+		Cadence: int64(s.Feed.Cadence.Seconds()), Source: s.Feed.URL}
 	if !s.lastSuccess.IsZero() {
 		t := s.lastSuccess
 		h.LastSuccess = &t
