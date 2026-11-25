@@ -21,7 +21,9 @@ import {
   type Projection,
 } from "@/lib/auroraMap";
 import { AsOf } from "./AsOf";
-import { GlobeView } from "./GlobeView";
+import dynamic from "next/dynamic";
+// The globe is opt-in: its code loads only when someone switches to it.
+const GlobeView = dynamic(() => import("./GlobeView").then((m) => m.GlobeView), { ssr: false });
 
 // Live OVATION aurora map (slice 7). Polar view, one 1° model cell per block —
 // never smoothed or interpolated (§2.1). Land outlines are Natural Earth

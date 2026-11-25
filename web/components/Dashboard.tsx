@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import dynamic from "next/dynamic";
 import type {
   AuroraGridResponse,
   AuroraPointResponse,
@@ -15,19 +16,22 @@ import { useResource } from "@/lib/useResource";
 import { citiesBySlug } from "@/lib/cities";
 import { AuroraMap } from "./AuroraMap";
 import { Chain } from "./Chain";
-import { ClearSkies } from "./ClearSkies";
-import { CmeTracker } from "./CmeTracker";
-import { FieldPanel } from "./FieldPanel";
-import { ForecastPanel } from "./ForecastPanel";
-import { MonthPlanner } from "./MonthPlanner";
 import { NightPlanner } from "./NightPlanner";
 import { NowSpots } from "./NowSpots";
 import { SkyPanel } from "./SkyPanel";
 import { StatusFooter } from "./StatusFooter";
-import { SunPanel } from "./SunPanel";
 import { Ticker } from "./Ticker";
 import { TopBar, type SelectedPlace } from "./TopBar";
 import { Logo, SectionHead } from "./ui";
+import { LazyMount } from "./LazyMount";
+
+// Below-the-fold sections are code-split and mounted near the viewport.
+const ClearSkies = dynamic(() => import("./ClearSkies").then((m) => m.ClearSkies));
+const CmeTracker = dynamic(() => import("./CmeTracker").then((m) => m.CmeTracker));
+const FieldPanel = dynamic(() => import("./FieldPanel").then((m) => m.FieldPanel));
+const ForecastPanel = dynamic(() => import("./ForecastPanel").then((m) => m.ForecastPanel));
+const MonthPlanner = dynamic(() => import("./MonthPlanner").then((m) => m.MonthPlanner));
+const SunPanel = dynamic(() => import("./SunPanel").then((m) => m.SunPanel));
 
 function load<T>(key: string): T | null {
   try {
@@ -261,12 +265,16 @@ export function Dashboard({
           <NightPlanner outlook={place ? outlook.data : null} placeTz={place?.tz} now={now} />
           {place && (
             <div style={{ marginTop: 16 }}>
-              <ClearSkies place={place} onPick={choose} />
+              <LazyMount minHeight={300}>
+                <ClearSkies place={place} onPick={choose} />
+              </LazyMount>
             </div>
           )}
           {place && (
             <div style={{ marginTop: 16 }}>
-              <MonthPlanner lat={place.lat} lon={place.lon} label={place.label} />
+              <LazyMount minHeight={500}>
+                <MonthPlanner lat={place.lat} lon={place.lon} label={place.label} />
+              </LazyMount>
             </div>
           )}
           {place && outlook.error && !outlook.data && <p className="unavailable">The outlook couldn&apos;t be loaded. Retrying.</p>}
@@ -289,7 +297,9 @@ export function Dashboard({
             title="The Sun right now"
             lede="NASA's Solar Dynamics Observatory, refreshed every 15 minutes, with NOAA's numbered sunspot regions and flare odds."
           />
-          <SunPanel data={data} regions={regions.data} now={now} />
+          <LazyMount minHeight={900}>
+            <SunPanel data={data} regions={regions.data} now={now} />
+          </LazyMount>
         </section>
 
         <section className="section" id="s-cme" aria-labelledby="h-cme">
@@ -299,7 +309,9 @@ export function Dashboard({
             title="Coronal mass ejections"
             lede="Billion-ton clouds of plasma that cause the biggest storms. NASA tracks each one; the WSA-Enlil model forecasts if and when it reaches Earth."
           />
-          <CmeTracker now={now} />
+          <LazyMount minHeight={600}>
+            <CmeTracker now={now} />
+          </LazyMount>
         </section>
 
         <section className="section" id="s-field" aria-labelledby="h-field">
@@ -309,12 +321,16 @@ export function Dashboard({
             title="Solar wind & magnetosphere"
             lede="The raw measurements behind every forecast on this page. Hover or touch a chart for exact values."
           />
-          <FieldPanel kp={kp.data} now={now} />
+          <LazyMount minHeight={1200}>
+            <FieldPanel kp={kp.data} now={now} />
+          </LazyMount>
         </section>
 
         <section className="section" id="s-forecast" aria-labelledby="h-forecast">
           <SectionHead id="h-forecast" kicker="NOAA SWPC" title="Official forecast" lede="Probabilities and words from the forecasters at NOAA's Space Weather Prediction Center." />
-          <ForecastPanel data={data} now={now} />
+          <LazyMount minHeight={900}>
+            <ForecastPanel data={data} now={now} />
+          </LazyMount>
         </section>
 
         <p className="provenance" style={{ marginTop: 24 }}>
