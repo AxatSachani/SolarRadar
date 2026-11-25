@@ -178,3 +178,41 @@ export function peakCell(grid: Uint8Array, hemisphere: Hemisphere) {
   }
   return best;
 }
+
+// ---- Orthographic (globe) projection, for the "view from space" mode ----
+
+export interface Globe {
+  lat0: number; // view centre
+  lon0: number;
+  cx: number;
+  cy: number;
+  radius: number;
+}
+
+/** Forward: lon/lat → screen, or null on the far side of the globe. */
+export function globeProject(g: Globe, lon: number, lat: number): [number, number] | null {
+  const r = Math.PI / 180;
+  const p = lat * r;
+  const p0 = g.lat0 * r;
+  const dl = (lon - g.lon0) * r;
+  const cosc = Math.sin(p0) * Math.sin(p) + Math.cos(p0) * Math.cos(p) * Math.cos(dl);
+  if (cosc < 0) return null;
+  const x = Math.cos(p) * Math.sin(dl);
+  const y = Math.cos(p0) * Math.sin(p) - Math.sin(p0) * Math.cos(p) * Math.cos(dl);
+  return [g.cx + x * g.radius, g.cy - y * g.radius];
+}
+
+/** Inverse: screen → lon/lat, or null outside the disc. */
+export function globeUnproject(g: Globe, sx: number, sy: number): { lat: number; lon: number } | null {
+  const x = (sx - g.cx) / g.radius;
+  const y = -(sy - g.cy) / g.radius;
+  const rho = Math.hypot(x, y);
+  if (rho > 1) return null;
+  const r = Math.PI / 180;
+  const p0 = g.lat0 * r;
+  if (rho < 1e-12) return { lat: g.lat0, lon: normLon(g.lon0) };
+  const c = Math.asin(rho);
+  const lat = Math.asin(Math.cos(c) * Math.sin(p0) + (y * Math.sin(c) * Math.cos(p0)) / rho) / r;
+  const lon = g.lon0 + Math.atan2(x * Math.sin(c), rho * Math.cos(p0) * Math.cos(c) - y * Math.sin(p0) * Math.sin(c)) / r;
+  return { lat, lon: normLon(lon) };
+}

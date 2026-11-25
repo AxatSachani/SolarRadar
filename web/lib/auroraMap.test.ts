@@ -137,3 +137,20 @@ test("bands and peak", () => {
   assert.deepEqual(pk, { prob: 42, lat: 67, lon: -160 });
   assert.equal(probAt(real, 360 + 19, 69), probAt(real, 19, 69));
 });
+
+import { globeProject, globeUnproject, type Globe } from "./auroraMap.ts";
+
+test("globe projection round-trips and hides the far side", () => {
+  const g: Globe = { lat0: 55, lon0: -20, cx: 300, cy: 300, radius: 280 };
+  for (const [lon, lat] of [[-20, 55], [10, 70], [-60, 40], [100, 85], [170, 60]]) {
+    const p = globeProject(g, lon, lat);
+    if (!p) continue;
+    const back = globeUnproject(g, p[0], p[1])!;
+    assert.ok(Math.abs(back.lat - lat) < 1e-6 && Math.abs(normLon(back.lon - lon)) < 1e-6, `${lon},${lat}`);
+  }
+  assert.deepEqual(globeProject(g, -20, 55), [300, 300]); // centre
+  assert.equal(globeProject(g, 160, -55), null); // antipode: far side
+  assert.equal(globeUnproject(g, 300, 300 + 281), null);
+  // North is up: a point north of centre on the same meridian is above it.
+  assert.ok(globeProject(g, -20, 65)![1] < 300);
+});

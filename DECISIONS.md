@@ -338,3 +338,13 @@ counts — each NOAA watch supersedes all prior ones (found in real data: two
 watches within 24 h) — and watches older than 24 h are never sent. Sent keys
 (product id + issue time) persist in `DATA_DIR/push/push_watches_sent.json`
 so restarts never resend.
+
+## D-023 · Globe view (2026-11-26)
+
+A "Globe" toggle beside the polar map renders the same data orthographically,
+drag to rotate. Every pixel is inverse-projected (tested round trips; far side
+hidden) and coloured from the exact 1° OVATION cell, a 0.25° land mask
+rasterized once from our Natural Earth file (avoids clipping polygons across
+the limb), and the computed terminator; the view line and place marker are
+forward-projected with far-side breaks. While dragging it renders at ⅓
+resolution for smoothness on phones. No WebGL, no new dependency.

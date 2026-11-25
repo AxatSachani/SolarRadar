@@ -21,6 +21,7 @@ import {
   type Projection,
 } from "@/lib/auroraMap";
 import { AsOf } from "./AsOf";
+import { GlobeView } from "./GlobeView";
 
 // Live OVATION aurora map (slice 7). Polar view, one 1° model cell per block —
 // never smoothed or interpolated (§2.1). Land outlines are Natural Earth
@@ -75,6 +76,7 @@ export function AuroraMap({
   const [land, setLand] = useState<number[][] | null>(null);
   const [size, setSize] = useState(0);
   const [hemi, setHemi] = useState<Hemisphere>("north");
+  const [mode, setMode] = useState<"polar" | "globe">("polar");
   const [hover, setHover] = useState<string | null>(null);
 
   // Follow the chosen place's hemisphere.
@@ -414,6 +416,14 @@ export function AuroraMap({
             </button>
           ))}
         </div>
+        <div className="seg" role="group" aria-label="Projection">
+          <button type="button" aria-pressed={mode === "polar"} onClick={() => setMode("polar")}>
+            Map
+          </button>
+          <button type="button" aria-pressed={mode === "globe"} onClick={() => setMode("globe")}>
+            Globe
+          </button>
+        </div>
         {replay ? (
           <button className="button" type="button" onClick={() => setReplay(null)}>
             ● Back to live
@@ -451,7 +461,9 @@ export function AuroraMap({
       <span className="small faint">
         {replay
           ? `Replay: NOAA OVATION run ${replay.i + 1} of ${replay.frames.length}, recorded by SolarRadar (every 10 min, gaps = missed runs)`
-          : "Tap anywhere to check that spot"}
+          : mode === "globe"
+            ? "Drag to rotate · tap to check a spot"
+            : "Tap anywhere to check that spot"}
       </span>
 
       <div className="map-wrap" ref={wrapRef}>
@@ -468,7 +480,7 @@ export function AuroraMap({
         <canvas
           ref={canvasRef}
           className="map-canvas"
-          style={{ width: size, height: size, display: cells && land && !down ? "block" : "none" }}
+          style={{ width: size, height: size, display: cells && land && !down && mode === "polar" ? "block" : "none" }}
           role="img"
           aria-label={summary ? `Aurora map. ${summary}` : "Aurora map"}
           onPointerMove={(e) => {
@@ -481,6 +493,20 @@ export function AuroraMap({
             if (c) onPick({ lat: c.lat, lon: c.lon, label: `map point near ${formatLat(c.lat)} ${formatLon(c.lon)}` });
           }}
         />
+        {mode === "globe" && cells && land && sun && line && !down && size > 0 && (
+          <GlobeView
+            cells={cells}
+            land={land}
+            sun={sun}
+            place={place}
+            hemi={hemi}
+            size={size}
+            theme={theme}
+            line={line}
+            onPick={(lat, lon) => onPick({ lat, lon, label: `map point near ${formatLat(lat)} ${formatLon(lon)}` })}
+            onHover={(lat, lon) => setHover(describeCell(lat, lon))}
+          />
+        )}
       </div>
 
       <p className="map-readout" aria-hidden="true" style={{ display: cells && !down ? undefined : "none" }}>
