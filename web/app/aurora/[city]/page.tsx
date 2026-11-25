@@ -51,8 +51,19 @@ export default async function CityPage({ params }: Props) {
   const zn = zoneName(c.tz);
   const hemi = c.lat < 0 ? "south" : "north";
 
+  // Structured data: a web page about a place (helps search engines show it).
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@type": "WebPage",
+    name: `${lights(c)} in ${c.name} tonight`,
+    about: { "@type": "Place", name: `${c.name}, ${c.region}`, geo: { "@type": "GeoCoordinates", latitude: c.lat, longitude: c.lon } },
+    dateModified: n?.generatedAt,
+    isPartOf: { "@type": "WebSite", name: "SolarRadar" },
+  };
+
   return (
     <div className="app">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
       <SiteHeader />
       <main className="wrap" style={{ paddingBottom: 40 }}>
         <nav className="small faint" style={{ paddingTop: 20 }} aria-label="Breadcrumb">

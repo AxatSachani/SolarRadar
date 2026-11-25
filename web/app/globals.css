@@ -1554,3 +1554,27 @@ code {
 .fact.camera[open] summary .label::after {
   content: " ▴";
 }
+
+/* ---------- NOAA scales now ---------- */
+
+.scale-card {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 12px 14px;
+  background: var(--bg-raise);
+}
+
+.scale-level {
+  font-family: var(--mono);
+  font-weight: 700;
+  font-size: var(--step-2);
+  color: var(--text-2);
+}
+
+.scale-level.mid {
+  color: var(--warn);
+}
+
+.scale-level.hi {
+  color: var(--aurora-high);
+}

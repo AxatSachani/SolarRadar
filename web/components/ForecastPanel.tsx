@@ -2,7 +2,8 @@
 
 import { useRef } from "react";
 import type { DiscussionResponse, Now, Outlook27Response } from "@/lib/types";
-import { formatUTC, relativeTime } from "@/lib/format";
+import { formatUTC, gScale, relativeTime } from "@/lib/format";
+import { IMPACTS, rScale } from "@/lib/scales";
 import { useResource } from "@/lib/useResource";
 
 const G_WORD = ["none", "minor", "moderate", "strong", "severe", "extreme"];
@@ -13,8 +14,43 @@ export function ForecastPanel({ data, now }: { data: Now; now: Date | null }) {
   const o27 = useResource<Outlook27Response>("/v1/space/outlook27", { every: 6 * 3600_000, lazyRef: lazy });
   const days = (data.scales.days ?? []).filter((d) => d.offset >= 1);
 
+  // Current levels from live measurements (NOAA thresholds).
+  const now3 = [
+    { k: "R" as const, lvl: data.xray.flux != null ? rScale(data.xray.flux) : null, src: data.xray.class ? `X-ray ${data.xray.class}` : "X-ray unavailable", status: data.xray.status },
+    { k: "S" as const, lvl: data.protons.sScale, src: data.protons.p10 != null ? `≥10 MeV protons ${data.protons.p10.toPrecision(2)} pfu` : "protons unavailable", status: data.protons.status },
+    { k: "G" as const, lvl: data.kpEstimate.latest ? gScale(data.kpEstimate.latest.kp) : null, src: data.kpEstimate.latest ? `Kp ≈ ${data.kpEstimate.latest.kp.toFixed(1)}` : "Kp unavailable", status: data.kpEstimate.status },
+  ];
+
   return (
     <div className="grid" ref={lazy}>
+      <div className="panel">
+        <div className="panel-head">
+          <h3>What the levels mean right now</h3>
+          <span className="small faint">NOAA scales, derived from the live measurements with NOAA&apos;s thresholds</span>
+        </div>
+        <div className="grid three">
+          {now3.map(({ k, lvl, src, status }) => (
+            <div key={k} className="scale-card">
+              <div style={{ display: "flex", alignItems: "baseline", gap: 10 }}>
+                <span className={`scale-level ${lvl != null && lvl >= 3 ? "hi" : lvl != null && lvl >= 1 ? "mid" : ""}`}>
+                  {lvl != null ? `${k}${lvl}` : "—"}
+                </span>
+                <strong>{IMPACTS[k].name}</strong>
+              </div>
+              <p className="small" style={{ marginTop: 6 }}>{lvl != null ? IMPACTS[k].levels[lvl] : "Measurement unavailable right now."}</p>
+              <p className="small faint" style={{ marginTop: 6 }}>
+                Affects: {IMPACTS[k].who}. From {src}
+                {status !== "fresh" ? " (out of date)" : ""}.
+              </p>
+            </div>
+          ))}
+        </div>
+        <p className="provenance" style={{ marginTop: 10 }}>
+          Aurora latitudes in the G descriptions follow NOAA&apos;s scale table (where aurora is commonly seen). SolarRadar&apos;s
+          &quot;Kp needed&quot; uses a horizon-view rule of thumb, which reaches about 3° farther from the pole.
+        </p>
+      </div>
+
       <div className="grid three">
         {days.map((d) => (
           <div className="panel" key={d.offset}>
