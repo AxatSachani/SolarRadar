@@ -1,5 +1,5 @@
 import type { FeedStatus, Now } from "@/lib/types";
-import { bzLabel, kpThirds, relativeTime } from "@/lib/format";
+import { kpThirds, relativeTime } from "@/lib/format";
 
 // The instrument strip: every headline number at a glance, each with a
 // one-word state. A missing value shows "—" plus why, never a placeholder.
@@ -40,8 +40,14 @@ export function Ticker({ data, now }: { data: Now; now: Date | null }) {
         sw.bzGsm == null
           ? "unavailable"
           : d.southward.minutes >= 10
-            ? `south ${d.southward.minutes} min`
-            : bzLabel(sw.bzGsm).split(" ")[0] + (sw.bzGsm < 0 ? " (south)" : " (north)"),
+            ? `south for ${d.southward.minutes} min`
+            : sw.bzGsm <= -5
+              ? "strongly south"
+              : sw.bzGsm < 0
+                ? "south"
+                : sw.bzGsm < 2
+                  ? "near zero"
+                  : "north (quiet)",
       tone: sw.bzGsm != null && sw.bzGsm <= -5 ? "good" : undefined,
       status: sw.mag.status,
       title: `Interplanetary magnetic field, north–south component, measured ${age(sw.magTime)}`,

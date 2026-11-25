@@ -26,6 +26,10 @@ const csp = [
 
 const config: NextConfig = {
   output: "standalone",
+  // ISR pages: a CDN may serve stale HTML for at most 10 min while it
+  // revalidates (Next's default is a year). The client fetches live data on
+  // load regardless, and every value shows its own age.
+  expireTime: 600,
   // Share images read the self-hosted font from disk at request time.
   outputFileTracingIncludes: {
     "/**/opengraph-image": ["./node_modules/@fontsource/atkinson-hyperlegible/files/*-latin-*-normal.woff"],
@@ -37,6 +41,16 @@ const config: NextConfig = {
   },
   async headers() {
     return [
+      // Share images: regenerated at most every 5 min by Next; let the CDN
+      // absorb crawler bursts when links spread during a storm.
+      {
+        source: "/:path*/opengraph-image",
+        headers: [{ key: "Cache-Control", value: "public, max-age=300, s-maxage=300, stale-while-revalidate=300" }],
+      },
+      {
+        source: "/opengraph-image",
+        headers: [{ key: "Cache-Control", value: "public, max-age=300, s-maxage=300, stale-while-revalidate=300" }],
+      },
       // The service worker must always be revalidated so fixes reach users.
       {
         source: "/sw.js",

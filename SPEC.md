@@ -136,7 +136,7 @@ vs. verdicts) and log the change in DECISIONS.md.
 | 9 | Dashboard v2 (D-015) + volumetric sky view (D-016) | ✅ 2026-11-26 |
 | 10 | Aurora replay (recorded OVATION runs), "happening now" places, storm-mode refresh | ✅ 2026-11-26 |
 | 11 | Clearer skies within a drive (`/v1/sky/nearby`, D-019) | ✅ 2026-11-26 |
-| 12 | Storm mode CDN rules + load test | |
+| 12 | Storm mode: CDN rules, capped page staleness, cacheable share images, measured origin capacity (docs/storm-mode.md) | ✅ 2026-11-26 |
 
 Definition of done for every slice: tests pass (`make test`), the app runs locally
 end to end, numbers spot-checked against NOAA by the maintainer, docs updated.
