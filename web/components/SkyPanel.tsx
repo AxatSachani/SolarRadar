@@ -8,6 +8,7 @@ import { AlertButton } from "./AlertButton";
 import { SkyView } from "./SkyView";
 import { MoonIcon } from "./ui";
 import { cameraAdvice } from "@/lib/camera";
+import { briefing } from "@/lib/briefing";
 
 const LEVEL_WORD: Record<string, string> = {
   likely: "Likely now",
@@ -297,6 +298,10 @@ function Welcome({
             {geoMsg}
           </p>
         )}
+        <div className="brief" style={{ marginTop: 18 }}>
+          <span className="label">Today in space weather</span>
+          <p className="small" style={{ marginTop: 6 }}>{briefing(data, Date.now()).join(" ")}</p>
+        </div>
         <p className="provenance" style={{ marginTop: 16 }}>
           Your location is rounded to ~100 km on your device before it is sent. No account, no tracking.
           {kp != null && ` Right now: estimated Kp ${kpThirds(kp)}.`}

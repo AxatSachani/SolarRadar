@@ -3,6 +3,7 @@
 import type { Now, RegionsResponse } from "@/lib/types";
 import { fmtDuration, formatUTC, kpThirds, relativeTime } from "@/lib/format";
 import { Sparkline, StatusChip } from "./ui";
+import { briefing } from "@/lib/briefing";
 
 // From the Sun to your sky, in four measured steps. Each stage's sentence is
 // derived from its numbers by fixed rules (no free text), so it can never
@@ -69,6 +70,12 @@ export function Chain({ data, regions, now }: { data: Now; regions: RegionsRespo
 
   return (
     <>
+      {now && (
+        <div className="brief" style={{ marginBottom: 16 }}>
+          <span className="label">In one paragraph</span>
+          <p style={{ marginTop: 6, maxWidth: "80ch" }}>{briefing(data, now.getTime()).join(" ")}</p>
+        </div>
+      )}
       <svg viewBox="0 0 900 132" className="schematic" role="img" aria-label="Schematic of the Sun, the L1 monitoring point, and Earth, with travel times">
         <defs>
           <radialGradient id="sunGrad">

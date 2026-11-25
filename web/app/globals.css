@@ -1632,3 +1632,12 @@ main:focus {
   margin-left: 4px;
   color: var(--aurora);
 }
+
+.brief {
+  border-left: 2px solid var(--accent);
+  padding: 4px 0 4px 14px;
+}
+
+.brief p {
+  color: var(--text);
+}
