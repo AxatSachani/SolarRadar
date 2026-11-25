@@ -9,6 +9,7 @@
 //	ALLOWED_ORIGINS  comma-separated CORS origins (default none; same-origin via proxy)
 //	TRUST_PROXY      "1" when behind our own reverse proxy/CDN (enables X-Forwarded-For)
 //	LOG_LEVEL        debug | info | warn | error (default info)
+//	NASA_API_KEY     api.nasa.gov key for DONKI (default DEMO_KEY; sent as a header, never logged)
 package main
 
 import (
@@ -24,6 +25,7 @@ import (
 
 	"solarradar/ingest/internal/api"
 	"solarradar/ingest/internal/feeds"
+	"solarradar/ingest/internal/ondemand"
 	"solarradar/ingest/internal/store"
 )
 
@@ -51,7 +53,8 @@ func main() {
 	}
 
 	hub := feeds.NewHub(feeds.Registry())
-	runner := feeds.NewRunner(hub, st, "SolarRadar/"+version+" (+https://allinoneradar.com)", log)
+	ua := "SolarRadar/" + version + " (+https://allinoneradar.com)"
+	runner := feeds.NewRunner(hub, st, ua, log)
 	runner.LoadPersisted()
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
@@ -69,6 +72,7 @@ func main() {
 		Handler: (&api.Server{
 			Hub: hub, Log: log, AllowedOrigins: origins,
 			TrustProxy: env("TRUST_PROXY", "") == "1", Version: version,
+			Weather: ondemand.New(ua), Images: ondemand.NewNOAA(ua),
 		}).Handler(),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       10 * time.Second,

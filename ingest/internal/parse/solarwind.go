@@ -37,6 +37,8 @@ type WindPoint struct {
 type MagPoint struct {
 	Time   time.Time `json:"time"`
 	Bt     *float64  `json:"bt"`    // nT, total field
+	BxGSM  *float64  `json:"bxGsm"` // nT
+	ByGSM  *float64  `json:"byGsm"` // nT, dawn-dusk component (sets the clock angle)
 	BzGSM  *float64  `json:"bzGsm"` // nT, southward (negative) drives aurora
 	Source string    `json:"source"`
 }
@@ -112,6 +114,8 @@ func ParseRTSWMag(b []byte) (Result, error) {
 		Active  bool     `json:"active"`
 		Source  string   `json:"source"`
 		Bt      *float64 `json:"bt"`
+		BxGSM   *float64 `json:"bx_gsm"`
+		ByGSM   *float64 `json:"by_gsm"`
 		BzGSM   *float64 `json:"bz_gsm"`
 	}
 	if err := json.Unmarshal(b, &rows); err != nil {
@@ -131,6 +135,8 @@ func ParseRTSWMag(b []byte) (Result, error) {
 		p := MagPoint{
 			Time:   t,
 			Bt:     bounded(r.Bt, BtMin, BtMax, &rej),
+			BxGSM:  bounded(r.BxGSM, BzMin, BzMax, &rej),
+			ByGSM:  bounded(r.ByGSM, BzMin, BzMax, &rej),
 			BzGSM:  bounded(r.BzGSM, BzMin, BzMax, &rej),
 			Source: SpacecraftName(r.Source),
 		}

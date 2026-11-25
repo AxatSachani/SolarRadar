@@ -16,6 +16,11 @@ the same change (CLAUDE.md §2.5). Every URL below was fetched and inspected on
 | NOAA SWPC | US federal government work — public domain in the US | "Data: NOAA Space Weather Prediction Center" |
 | NASA SDO | NASA imagery is generally not copyrighted; NASA asks for credit | "Images courtesy of NASA/SDO and the AIA, EVE, and HMI science teams" |
 | Natural Earth | Public domain (no attribution required; we credit it anyway) | "Coastlines: Natural Earth" (under the aurora map) |
+| NASA CCMC DONKI (via api.nasa.gov) | US government work; NASA asks for credit | "CME analyses: NASA CCMC DONKI" |
+| Open-Meteo | Data CC BY 4.0; **free API is for non-commercial use** — a commercial launch needs their paid plan (maintainer decision) | "Weather and place search: Open-Meteo.com (CC BY 4.0)" |
+
+Approval: the maintainer explicitly approved additional sources on 2026-11-26
+(CLAUDE.md §5). Each was fetched and inspected that day; fixtures saved.
 
 Neither provider endorses SolarRadar; we must not imply that they do (no
 NOAA/NASA logos as branding).
@@ -38,6 +43,33 @@ own timestamp, not fetch time) beyond which the UI shows a staleness warning.
 | `scales` | `https://services.swpc.noaa.gov/products/noaa-scales.json` | 5 min | 1 h | Object keyed `"-1"` (yesterday), `"0"` (now), `"1".."3"` (forecast days). Values are **strings** (`"0"`) or null. |
 | `alerts` | `https://services.swpc.noaa.gov/products/alerts.json` | 5 min | 6 h | Newest first. `{product_id, issue_datetime, message}`; `issue_datetime` like `2026-11-25 08:33:12.430` (UTC, space separator). Message is CRLF/LF-mixed free text. |
 | `sun` | `https://sdo.gsfc.nasa.gov/assets/img/latest/latest_1024_{0193,0171,0304,HMIIC}.jpg` | 15 min | 2 h | JPEG ~130–230 KB. Upstream sends `no-cache` + `Last-Modified`; we use `Last-Modified` as the image timestamp and serve our cached copy to users. |
+
+### Second wave (added 2026-11-26, DECISIONS D-013)
+
+| Feed id | URL | Cadence | Stale after | Notes / quirks |
+|---|---|---|---|---|
+| `hemi_power` | `https://services.swpc.noaa.gov/text/aurora-nowcast-hemi-power.txt` | 5 min | 30 min | Fixed-width text, `#` comments. Columns: observation time, forecast time (`YYYY-MM-DD_HH:MM`, UTC), North GW, South GW. Today only (resets at 00 UTC). OVATION-modeled. |
+| `dst` | `https://services.swpc.noaa.gov/products/kyoto-dst.json` | 30 min | 4 h | Kyoto quick-look Dst, hourly, ~7 days, `{time_tag, dst}` (integer nT). Preferred over `json/geospace/geospace_dst_1_hour.json`, which is a *model* estimate. |
+| `protons` | `https://services.swpc.noaa.gov/json/goes/primary/integral-protons-1-day.json` | 5 min | 30 min | 8 energy channels interleaved per 5-min step; we keep `>=10 MeV` (NOAA S-scale) and `>=100 MeV`. |
+| `regions` | `https://services.swpc.noaa.gov/json/solar_regions.json` | 1 h | 48 h | ~30 days of daily reports; we keep the newest `observed_date`. `location` like `N15W75` (W positive from central meridian). Flare probabilities 0–100. |
+| `flares7` | `https://services.swpc.noaa.gov/json/goes/primary/xray-flares-7-day.json` | 10 min | 1 h (poll success) | Event list; an empty week is valid. |
+| `f107` | `https://services.swpc.noaa.gov/json/f107_cm_flux.json` | 6 h | 72 h | Newest first, 3 readings/day (Penticton). |
+| `outlook27` | `https://services.swpc.noaa.gov/text/27-day-outlook.txt` | 6 h | 9 days | Weekly text table: date, F10.7, Ap, largest Kp. `:Issued:` line is the data time. |
+| `discussion` | `https://services.swpc.noaa.gov/text/discussion.txt` | 30 min | 30 h | Forecasters' prose, 4 sections × (24 hr Summary, Forecast). Hard-wrapped lines are re-joined; words verbatim. |
+| `enlil` | `https://services.swpc.noaa.gov/products/animations/enlil.json` | 1 h | 96 h | List of ~169 hourly frame URLs `/images/animations/enlil/enlil_com2_<run>_<YYYYMMDDTHHMMSS>.jpg` (~94 KB each) spanning ≈ −2…+5 days of the run. Frames are proxied **on demand** through our API (allow-listed names, cached 48 h, ~every 3rd frame). |
+| `cme` | `https://api.nasa.gov/DONKI/CME?startDate=<now−7d>&endDate=<now>` | 3 h | 12 h (poll success) | Key in `X-Api-Key` header (env `NASA_API_KEY`, default `DEMO_KEY` ≈ 10 req/h). `kauai.ccmc.gsfc.nasa.gov` was unreachable again on 2026-11-26. Each CME lists several WSA-Enlil runs; **only the newest run counts** (older runs duplicate impacts). Times like `2026-11-25T13:26Z` (no seconds). |
+| `sunmovie_*` | `https://sdo.gsfc.nasa.gov/assets/img/latest/mpeg/latest_512_{0193,0171,0304,HMIIC}.mp4` | 1 h | 4 h | 48 h SDO movies, 3–12 MB, `Last-Modified` = timestamp. 5-min request timeout. Served to users with Range support, loaded only when they press play. |
+
+### On demand (per location, DECISIONS D-014)
+
+| Use | URL | Cache | Notes |
+|---|---|---|---|
+| Cloud cover | `https://api.open-meteo.com/v1/forecast?latitude=<int>&longitude=<int>&hourly=cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high&forecast_hours=78&past_hours=3&timezone=auto` | 1 h per 1° cell | `timezone=auto` returns local wall times + `utc_offset_seconds` + IANA zone; we convert to UTC. **Use `forecast_hours`, not `forecast_days`**: with `past_hours`, `forecast_days` is ignored (16 days returned). |
+| Place search | `https://geocoding-api.open-meteo.com/v1/search?name=<q>&count=8&language=en&format=json` | 24 h per query | Returns name, admin1, country, lat/lon, IANA timezone, population. |
+
+Global limits (code: `ingest/internal/ondemand`): 2 req/s sustained, burst 10,
+8,000 calls/UTC day (Open-Meteo free tier: 10,000). Beyond that the API answers
+"unavailable" and the UI says so.
 
 ### Static geography (vendored, not polled)
 

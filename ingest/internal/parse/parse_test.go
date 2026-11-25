@@ -173,6 +173,10 @@ func TestRTSWMag(t *testing.T) {
 	if last.BzGSM != nil && *last.BzGSM == 3.77 {
 		t.Errorf("newest point came from inactive IMAP row")
 	}
+	// Newest ACTIVE row (SOLAR1 17:47): bx -0.64, by 1.92, bz 2.88 GSM.
+	if last.BxGSM == nil || *last.BxGSM != -0.64 || last.ByGSM == nil || *last.ByGSM != 1.92 || *last.BzGSM != 2.88 {
+		t.Errorf("GSM components = %v %v %v", last.BxGSM, last.ByGSM, last.BzGSM)
+	}
 }
 
 func TestRTSWNoActiveRowsIsDown(t *testing.T) {

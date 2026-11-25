@@ -15,6 +15,7 @@ import (
 
 	"solarradar/ingest/internal/aurora"
 	"solarradar/ingest/internal/feeds"
+	"solarradar/ingest/internal/ondemand"
 	"solarradar/ingest/internal/parse"
 )
 
@@ -25,6 +26,8 @@ type Server struct {
 	TrustProxy     bool
 	Now            func() time.Time
 	Version        string
+	Weather        *ondemand.Client // Open-Meteo clouds + geocoding (nil = unavailable)
+	Images         *ondemand.Client // NOAA image frames (nil = unavailable)
 }
 
 // Handler builds the full routed handler.
@@ -47,6 +50,7 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("GET /v1/aurora/point", rl.wrap(http.HandlerFunc(s.auroraPoint)))
 	mux.HandleFunc("GET /v1/aurora/grid", s.auroraGrid)
 	mux.HandleFunc("GET /v1/sun/{file}", s.sunImage)
+	s.routesV2(mux, rl)
 	mux.HandleFunc("/", func(w http.ResponseWriter, _ *http.Request) { writeError(w, http.StatusNotFound, "not found") })
 	return s.withCommon(mux)
 }
@@ -173,6 +177,9 @@ type sunNow struct {
 	Status      feeds.Status `json:"status"`
 	Time        *time.Time   `json:"time"`
 	URL         string       `json:"url"`
+	MovieURL    string       `json:"movieUrl,omitempty"` // 48 h SDO movie, 512 px
+	MovieTime   *time.Time   `json:"movieTime,omitempty"`
+	MovieBytes  int          `json:"movieBytes,omitempty"`
 }
 
 type nowResponse struct {
@@ -185,6 +192,12 @@ type nowResponse struct {
 	Scales      scalesNow    `json:"scales"`
 	Alerts      alertsNow    `json:"alerts"`
 	Aurora      feedView     `json:"aurora"` // OVATION model health (verdict + map)
+	Drivers     drivers      `json:"drivers"`
+	HemiPower   hemiNow      `json:"hemiPower"`
+	Dst         dstNow       `json:"dst"`
+	Protons     protonNow    `json:"protons"`
+	F107        f107Now      `json:"f107"`
+	CMEs        cmeNow       `json:"cmes"`
 	Sun         []sunNow     `json:"sun"`
 	Attribution []string     `json:"attribution"`
 }
@@ -192,6 +205,8 @@ type nowResponse struct {
 var attribution = []string{
 	"Data: NOAA Space Weather Prediction Center",
 	"Images courtesy of NASA/SDO and the AIA, EVE, and HMI science teams",
+	"CME analyses: NASA CCMC DONKI (Space Weather Database Of Notifications, Knowledge, Information)",
+	"Weather and place search: Open-Meteo.com (CC BY 4.0)",
 }
 
 func ptr[T any](v T) *T { return &v }
@@ -200,6 +215,7 @@ func (s *Server) buildNow() nowResponse {
 	now := s.Now()
 	out := nowResponse{GeneratedAt: now, Attribution: attribution}
 	out.Aurora, _ = s.view("ovation")
+	s.fillSecondWave(&out)
 
 	var r *parse.Result
 	out.Kp.feedView, r = s.view("kp_3h")
@@ -292,6 +308,11 @@ func (s *Server) buildNow() nowResponse {
 			// Cache-busting by image time: CDN can cache each URL forever.
 			sn.URL = "/v1/sun/" + b.Band + ".jpg?t=" + strconv.FormatInt(r.DataTime.Unix(), 10)
 		}
+		if mr := s.Hub.State("sunmovie_" + b.Band).Get(); mr != nil {
+			sn.MovieURL = "/v1/sun/" + b.Band + ".mp4?t=" + strconv.FormatInt(mr.DataTime.Unix(), 10)
+			sn.MovieTime = ptr(mr.DataTime)
+			sn.MovieBytes = mr.Data.(parse.SunMovie).Size
+		}
 		out.Sun = append(out.Sun, sn)
 	}
 	return out
@@ -339,6 +360,7 @@ type windRow struct {
 	Speed   *float64  `json:"speed"`
 	Density *float64  `json:"density"`
 	Bt      *float64  `json:"bt"`
+	ByGSM   *float64  `json:"byGsm"`
 	BzGSM   *float64  `json:"bzGsm"`
 }
 
@@ -381,7 +403,7 @@ func (s *Server) solarWind(w http.ResponseWriter, r *http.Request) {
 				continue
 			}
 			row := get(p.Time)
-			row.Bt, row.BzGSM = p.Bt, p.BzGSM
+			row.Bt, row.ByGSM, row.BzGSM = p.Bt, p.ByGSM, p.BzGSM
 			craft[p.Source] = true
 		}
 	}
@@ -469,8 +491,10 @@ func (s *Server) auroraPoint(w http.ResponseWriter, r *http.Request) {
 	var out struct {
 		feedView
 		Verdict *aurora.Verdict `json:"verdict"`
+		Local   localSky        `json:"local"`
 	}
 	out.feedView = v
+	out.Local = s.localSky(lat, lon)
 	if res != nil && v.Status != feeds.Down {
 		ver := aurora.Evaluate(res.Data.(parse.Ovation), lat, lon, s.Now())
 		out.Verdict = &ver
@@ -507,6 +531,10 @@ func (s *Server) auroraGrid(w http.ResponseWriter, _ *http.Request) {
 // ---------- /v1/sun/{band}.jpg ----------
 
 func (s *Server) sunImage(w http.ResponseWriter, r *http.Request) {
+	if band, ok := isMovie(r.PathValue("file")); ok {
+		s.sunMovie(w, r, band)
+		return
+	}
 	band := strings.TrimSuffix(r.PathValue("file"), ".jpg")
 	st := s.Hub.State("sun_" + band)
 	if st == nil {

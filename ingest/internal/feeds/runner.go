@@ -36,7 +36,7 @@ func NewRunner(h *Hub, st *store.Store, ua string, log *slog.Logger) *Runner {
 	return &Runner{
 		Hub:       h,
 		Store:     st,
-		Client:    &http.Client{Timeout: requestTimeout},
+		Client:    &http.Client{}, // per-request timeouts via context (Feed.Timeout)
 		UserAgent: ua,
 		Log:       log,
 		Now:       func() time.Time { return time.Now().UTC() },
@@ -134,10 +134,19 @@ func (e HTTPError) Error() string { return fmt.Sprintf("upstream HTTP %d", e.Cod
 // Poll fetches one feed once. It returns any Retry-After the upstream asked for.
 func (r *Runner) Poll(ctx context.Context, st *State) (time.Duration, error) {
 	now := r.Now()
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, st.Feed.URL, nil)
+	timeout := requestTimeout
+	if st.Feed.Timeout > 0 {
+		timeout = st.Feed.Timeout
+	}
+	ctx, cancel := context.WithTimeout(ctx, timeout)
+	defer cancel()
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, st.Feed.RequestURL(now), nil)
 	if err != nil {
 		st.setFailure(now, err)
 		return 0, err
+	}
+	for k, v := range st.Feed.Header {
+		req.Header[k] = v
 	}
 	req.Header.Set("User-Agent", r.UserAgent)
 	// Go's transport adds Accept-Encoding: gzip and decodes transparently as

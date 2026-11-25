@@ -24,6 +24,10 @@ var fixtureFiles = map[string]string{
 	"wind": "rtsw_wind.json", "mag": "rtsw_mag.json", "xrays": "xrays.json",
 	"flares": "xray_flares_latest.json", "ovation": "ovation.json",
 	"scales": "scales.json", "alerts": "alerts.json",
+	"hemi_power": "hemi_power.txt", "dst": "kyoto_dst.json", "protons": "protons_1day.json",
+	"regions": "solar_regions.json", "flares7": "xray_flares_7day.json", "f107": "f107.json",
+	"outlook27": "outlook_27day.txt", "discussion": "discussion.txt", "cme": "donki_cme.json",
+	"enlil": "enlil_frames.json",
 }
 
 // newTestServer loads the real fixtures through the real parsers into a hub.

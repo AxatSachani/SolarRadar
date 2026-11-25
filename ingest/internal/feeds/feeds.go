@@ -5,6 +5,8 @@ package feeds
 
 import (
 	"net/http"
+	"os"
+	"strings"
 	"time"
 
 	"solarradar/ingest/internal/parse"
@@ -25,12 +27,37 @@ type Feed struct {
 	StaleAfter time.Duration // data age beyond which the UI warns
 	Parse      ParseFunc
 	Binary     bool // image payload (persisted with headers)
+	// Timeout overrides the default request timeout (large movies).
+	Timeout time.Duration
+	// URLFunc, when set, builds the URL per poll (rolling date windows).
+	URLFunc func(now time.Time) string
+	// Header adds request headers (e.g. API keys). Secrets go here, NEVER in
+	// the URL: URLs appear in Go's error strings, which reach /v1/health.
+	Header http.Header
+}
+
+// RequestURL is the URL to poll at time now.
+func (f Feed) RequestURL(now time.Time) string {
+	if f.URLFunc != nil {
+		return f.URLFunc(now)
+	}
+	return f.URL
 }
 
 const swpc = "https://services.swpc.noaa.gov"
 
-// Registry returns every feed SolarRadar ingests. SOURCES.md documents each.
+// Registry returns every feed SolarRadar ingests, reading the optional
+// NASA_API_KEY from the environment (DEMO_KEY otherwise; ample for our 8
+// DONKI polls/day). SOURCES.md documents each feed.
 func Registry() []Feed {
+	return RegistryWith(strings.TrimSpace(os.Getenv("NASA_API_KEY")))
+}
+
+// RegistryWith is Registry with an explicit NASA API key ("" = DEMO_KEY).
+func RegistryWith(nasaKey string) []Feed {
+	if nasaKey == "" {
+		nasaKey = "DEMO_KEY"
+	}
 	fs := []Feed{
 		{ID: "kp_3h", URL: swpc + "/products/noaa-planetary-k-index.json", Cadence: 10 * time.Minute, StaleAfter: 9 * time.Hour, Parse: jsonParser(parse.ParseKp3h)},
 		{ID: "kp_forecast", URL: swpc + "/products/noaa-planetary-k-index-forecast.json", Cadence: 30 * time.Minute, StaleAfter: 12 * time.Hour, Parse: jsonParser(parse.ParseKpForecast)},
@@ -42,6 +69,28 @@ func Registry() []Feed {
 		{ID: "ovation", URL: swpc + "/json/ovation_aurora_latest.json", Cadence: 5 * time.Minute, StaleAfter: 30 * time.Minute, Parse: jsonParser(parse.ParseOvation)},
 		{ID: "scales", URL: swpc + "/products/noaa-scales.json", Cadence: 5 * time.Minute, StaleAfter: time.Hour, Parse: jsonParser(parse.ParseScales)},
 		{ID: "alerts", URL: swpc + "/products/alerts.json", Cadence: 5 * time.Minute, StaleAfter: time.Hour, Parse: jsonParser(parse.ParseAlerts)},
+
+		// Second wave (D-013).
+		{ID: "hemi_power", URL: swpc + "/text/aurora-nowcast-hemi-power.txt", Cadence: 5 * time.Minute, StaleAfter: 30 * time.Minute, Parse: jsonParser(parse.ParseHemiPower)},
+		{ID: "dst", URL: swpc + "/products/kyoto-dst.json", Cadence: 30 * time.Minute, StaleAfter: 4 * time.Hour, Parse: jsonParser(parse.ParseKyotoDst)},
+		{ID: "protons", URL: swpc + "/json/goes/primary/integral-protons-1-day.json", Cadence: 5 * time.Minute, StaleAfter: 30 * time.Minute, Parse: jsonParser(parse.ParseProtons)},
+		{ID: "regions", URL: swpc + "/json/solar_regions.json", Cadence: time.Hour, StaleAfter: 48 * time.Hour, Parse: jsonParser(parse.ParseSolarRegions)},
+		{ID: "flares7", URL: swpc + "/json/goes/primary/xray-flares-7-day.json", Cadence: 10 * time.Minute, StaleAfter: time.Hour, Parse: jsonParser(parse.ParseFlares7Day)},
+		{ID: "f107", URL: swpc + "/json/f107_cm_flux.json", Cadence: 6 * time.Hour, StaleAfter: 72 * time.Hour, Parse: jsonParser(parse.ParseF107)},
+		{ID: "outlook27", URL: swpc + "/text/27-day-outlook.txt", Cadence: 6 * time.Hour, StaleAfter: 9 * 24 * time.Hour, Parse: jsonParser(parse.Parse27DayOutlook)},
+		{ID: "discussion", URL: swpc + "/text/discussion.txt", Cadence: 30 * time.Minute, StaleAfter: 30 * time.Hour, Parse: jsonParser(parse.ParseDiscussion)},
+		// Data time = first frame, which is ~2 days BEFORE the model run (frames
+		// span about −2…+5 days), so "stale" means no new run for ~2 days.
+		{ID: "enlil", URL: swpc + "/products/animations/enlil.json", Cadence: time.Hour, StaleAfter: 96 * time.Hour, Parse: jsonParser(parse.ParseEnlilFrames)},
+		{
+			ID: "cme", Cadence: 3 * time.Hour, StaleAfter: 12 * time.Hour, Parse: jsonParser(parse.ParseDonkiCME),
+			URL: "https://api.nasa.gov/DONKI/CME",
+			URLFunc: func(now time.Time) string {
+				return "https://api.nasa.gov/DONKI/CME?startDate=" + now.AddDate(0, 0, -7).Format("2006-01-02") +
+					"&endDate=" + now.Format("2006-01-02")
+			},
+			Header: http.Header{"X-Api-Key": {nasaKey}},
+		},
 	}
 	for _, b := range parse.SunBands {
 		fs = append(fs, Feed{
@@ -51,6 +100,17 @@ func Registry() []Feed {
 			StaleAfter: 2 * time.Hour,
 			Parse:      parse.ParseSunImage(b.Band),
 			Binary:     true,
+		})
+	}
+	for _, b := range parse.SunBands {
+		fs = append(fs, Feed{
+			ID:         "sunmovie_" + b.Band,
+			URL:        "https://sdo.gsfc.nasa.gov/assets/img/latest/mpeg/latest_512_" + b.Band + ".mp4",
+			Cadence:    time.Hour,
+			StaleAfter: 4 * time.Hour,
+			Parse:      parse.ParseSunMovie(b.Band),
+			Binary:     true,
+			Timeout:    5 * time.Minute, // up to ~12 MB
 		})
 	}
 	return fs

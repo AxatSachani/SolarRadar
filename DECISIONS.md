@@ -171,3 +171,52 @@ second map type → adopt d3-geo (projections only) rather than growing this.
 Per-frame cost (~0.4 M pixel inversions at 640 px) is fine on mid-range phones;
 if animation (e.g. a model time-lapse) is added, precompute per-pixel cell
 indices once per projection.
+
+## D-012 · "Kp needed here" rule of thumb + 3-night outlook (2026-11-26)
+
+**Decision.** For planning beyond OVATION's ~1 h horizon we combine NOAA's
+3-hour Kp forecast with (a) computed darkness (Sun < −12°), (b) the Moon
+(low-precision Astronomical Almanac formulas), and (c) the Kp a place needs:
+the oval's equatorward edge is taken as |Λ| ≈ 66.5° − 2°·Kp (the linear
+relation behind NOAA's classic Kp map, cf. Starkov 1994), with Λ the
+**dipole** geomagnetic latitude (pole 80.8°N 72.7°W, IGRF 2025). Levels:
+Kp ≥ need+1 "good", ≥ need "possible", ≥ need−1 "camera", else "unlikely".
+
+Calibrated against aurora-chaser experience (tests): Tromsø any night,
+Edinburgh ~Kp 4, London/Seattle/Minneapolis ~Kp 6, Moscow worse than
+Edinburgh at the same latitude. Shown as "rule of thumb", never as a promise,
+and kept separate from the OVATION "right now" verdict.
+
+**Revisit trigger:** user sighting reports disagree by >1 Kp in a region →
+switch to corrected geomagnetic coordinates (aacgmv2 via a Python worker, D-001)
+or refit the constants.
+
+## D-013 · Second wave of upstream feeds (2026-11-26)
+
+Maintainer approved additional sources. Added (SOURCES.md): hemispheric power,
+Kyoto Dst, GOES protons, active regions, 7-day flares, F10.7, 27-day outlook,
+forecast discussion, WSA-Enlil frame list (NOAA); CMEs (NASA DONKI); 48 h SDO
+movies. Same pipeline as D-004: scheduled, conditional, backoff, persisted,
+fixture-tested. Derived physics (`internal/physics`): IMF clock angle, Newell
+(2007) coupling, dynamic pressure, ≈L1→Earth delay at 1.5e6 km, and the
+current southward-Bz run (gaps > 3 min end the run — we never claim unseen
+minutes). Requests now carry per-feed timeouts (movies: 5 min) and optional
+headers; **secrets only in headers**, because Go error strings contain URLs
+and errors reach `/v1/health`.
+
+**Cost.** RAM ~30 MB more (movies). **Revisit:** RAM > 256 MB → store movies on
+disk and `ServeContent` from file.
+
+## D-014 · On-demand, cached per-location fetching (2026-11-26)
+
+CLAUDE.md §2.2/§3 say upstream is polled on a schedule. Cloud cover and place
+search can't be: there are 65,160 1° cells and unbounded queries. Exception,
+kept within the spirit (upstream load independent of user count, browser never
+talks to providers): `internal/ondemand` keys requests to a 1° cell or a
+normalized query, caches (1 h / 24 h), coalesces concurrent misses into one
+call, and enforces a global token bucket (2/s, burst 10) and a daily budget
+(8,000) — beyond which the UI shows "unavailable". Errors returned to clients
+never contain upstream URLs.
+
+**Revisit trigger:** daily budget exhausted on normal days → Open-Meteo paid
+plan or a self-hosted Open-Meteo instance (it is open source).

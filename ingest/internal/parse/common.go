@@ -68,6 +68,6 @@ const (
 	DensityMin, DensityMax = 0.0, 300.0    // protons/cm³
 	TempMin, TempMax       = 1e3, 1e8      // K
 	BtMin, BtMax           = 0.0, 300.0    // nT
-	BzMin, BzMax           = -300.0, 300.0 // nT
+	BzMin, BzMax           = -300.0, 300.0 // nT (also used for Bx, By)
 	FluxMin, FluxMax       = 1e-10, 1e-1   // W/m², GOES 0.1–0.8 nm
 )

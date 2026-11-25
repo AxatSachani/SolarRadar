@@ -56,6 +56,26 @@ say "as of …". Missing data is `null` — never zero, never a guess.
 | `/v1/aurora/grid` | 60 s | full OVATION grid, base64 bytes, layout `lon*181 + (lat+90)`; drawn by the aurora map |
 | `/v1/sun/{0193,0171,0304,HMIIC}.jpg` | immutable when `?t=` matches | cached SDO JPEG, `X-Data-Time` header |
 
+### Additions (2026-11-26, D-012…D-014)
+
+| Endpoint | Cache | Returns |
+|---|---|---|
+| `/v1/now` (+) | 30 s | `drivers` (clock angle, Newell coupling, pressure, ≈arrival at Earth, southward-Bz run, 30-min mean Bz, 3 h coupling sparkline), `hemiPower`, `dst` (latest + 24 h min), `protons` (≥10/≥100 MeV, S-scale), `f107`, `cmes` (7-day count + modeled Earth arrivals); `sun[].movieUrl` |
+| `/v1/aurora/point` (+) | 60 s | `local`: geomagnetic latitude, Kp needed, Sun elevation, Moon (alt, illumination, phase), next dark window |
+| `/v1/aurora/outlook?lat=&lon=` | 60 s, rate-limited | 3 nights: astronomical dark window, Moon, per-3h-bin NOAA Kp × darkness → level, best window, `kpCoveredUntil`; `clouds` (Open-Meteo hourly + per-night/per-bin means) or `cloudsStatus: unavailable`; IANA `timezone` |
+| `/v1/places/search?q=` | 1 h, rate-limited | up to 8 places (name, admin1, country, lat/lon, timezone) |
+| `/v1/space/hemipower?hours=` | 60 s | today's hemispheric power series |
+| `/v1/space/dst` | 60 s | Kyoto Dst, hourly, ~7 d |
+| `/v1/space/protons` | 60 s | GOES ≥10/≥100 MeV, 24 h |
+| `/v1/space/outlook27` | 30 min | 27-day F10.7 / Ap / max Kp table |
+| `/v1/space/discussion` | 5 min | NOAA forecast discussion sections |
+| `/v1/space/cmes` | 5 min | DONKI CMEs, 7 days (newest Enlil run only) |
+| `/v1/space/enlil?step=` | 5 min | Enlil frame list with our proxy URLs |
+| `/v1/space/enlil/{name}` | immutable | proxied frame (allow-listed names only) |
+| `/v1/sun/regions` | 5 min | active regions (newest day) with flare probabilities |
+| `/v1/sun/flares` | 60 s | 7-day flare list |
+| `/v1/sun/{band}.mp4` | immutable with `?t=` | 48 h SDO movie, Range requests |
+
 Behind Caddy these are served at `/api/...` (e.g. `/api/v1/now`).
 
 ## Aurora verdict (DECISIONS D-005) — `ingest/internal/aurora`

@@ -8,6 +8,7 @@ services:
       DATA_DIR: /data
       TRUST_PROXY: "1"
       LOG_LEVEL: info
+      NASA_API_KEY: ${NASA_API_KEY:-}
     volumes:
       - ingest-data:/data
     # No container healthcheck: the distroless image has no shell or curl.
