@@ -176,7 +176,7 @@ export function AlertButton({ place }: { place: Place }) {
       )}
       <p className="provenance" style={{ marginTop: 6 }}>
         Checked every 5 minutes against NOAA&apos;s model, only when your sky is dark; at most one alert per 6 hours unless it gets
-        stronger. We store your browser&apos;s push address, this place rounded to ~100 km, and your threshold — nothing else.
+        stronger. Plus one advance notice when NOAA issues a storm watch strong enough to reach your place. We store your browser&apos;s push address, this place rounded to ~100 km, and your threshold — nothing else.
       </p>
     </div>
   );

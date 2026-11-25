@@ -328,3 +328,13 @@ the image now ships `/data` owned by uid 65532; (2) the web image lacked
 `public/` (standalone output omits it), so `/sw.js` and `/geo/*` would 404.
 Rule from now on: after deploy-affecting changes, `docker compose build` and
 smoke-test the containers (README "Deploy").
+
+## D-022 · Advance storm-watch notices (2026-11-26)
+
+Subscribers also get one push per NOAA geomagnetic storm WATCH ("Gn
+Predicted") when a Kp of 4+n reaches their threshold at their place (same
+Kp-needed rule and LevelFor mapping as the planner). Only the newest watch
+counts — each NOAA watch supersedes all prior ones (found in real data: two
+watches within 24 h) — and watches older than 24 h are never sent. Sent keys
+(product id + issue time) persist in `DATA_DIR/push/push_watches_sent.json`
+so restarts never resend.

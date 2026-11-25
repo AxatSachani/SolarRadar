@@ -276,6 +276,7 @@ func (s *Service) Run(ctx context.Context) {
 			return
 		case <-t.C:
 			s.Evaluate(ctx)
+			s.EvaluateWatches(ctx)
 		}
 	}
 }
