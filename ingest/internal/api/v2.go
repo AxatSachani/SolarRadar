@@ -17,6 +17,7 @@ import (
 	"time"
 
 	"solarradar/ingest/internal/aurora"
+	"solarradar/ingest/internal/feeds"
 	"solarradar/ingest/internal/history"
 	"solarradar/ingest/internal/ondemand"
 	"solarradar/ingest/internal/parse"
@@ -39,6 +40,7 @@ func (s *Server) routesV2(mux *http.ServeMux, rl *rateLimiter) {
 	mux.Handle("GET /v1/aurora/outlook", rl.wrap(http.HandlerFunc(s.auroraOutlook)))
 	mux.Handle("GET /v1/places/search", rl.wrap(http.HandlerFunc(s.placeSearch)))
 	mux.HandleFunc("GET /v1/aurora/history", s.auroraHistory)
+	mux.Handle("GET /v1/sky/nearby", rl.wrap(http.HandlerFunc(s.skyNearby)))
 }
 
 // ---------- drivers (part of /v1/now) ----------
@@ -633,4 +635,129 @@ func (s *Server) auroraHistory(w http.ResponseWriter, r *http.Request) {
 		out.Frames = s.History.Frames(s.Now().Add(-time.Duration(hours)*time.Hour), time.Duration(step)*time.Minute)
 	}
 	writeJSON(w, 200, "public, max-age=60, s-maxage=120", out)
+}
+
+// ---------- /v1/sky/nearby: clearer skies within a drive ----------
+
+type nearbyPoint struct {
+	Lat       int     `json:"lat"`
+	Lon       int     `json:"lon"`
+	Km        int     `json:"km"`
+	Bearing   int     `json:"bearing"`
+	Compass   string  `json:"compass"`
+	CloudNow  *int    `json:"cloudNow"`
+	CloudDark *int    `json:"cloudDark"` // mean over tonight's dark window at the CENTRE
+	KpNeeded  float64 `json:"kpNeeded"`
+	Reachable bool    `json:"reachable"`
+	Level     string  `json:"level,omitempty"` // live OVATION verdict (if model fresh/stale)
+	Overhead  int     `json:"overhead"`
+	Horizon   int     `json:"horizon"`
+	IsCenter  bool    `json:"isCenter"`
+}
+
+var compass16 = []string{"N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW"}
+
+func distBearing(lat1, lon1, lat2, lon2 float64) (float64, float64) {
+	r := math.Pi / 180
+	p1, p2, dl := lat1*r, lat2*r, (lon2-lon1)*r
+	c := math.Sin(p1)*math.Sin(p2) + math.Cos(p1)*math.Cos(p2)*math.Cos(dl)
+	d := math.Acos(math.Max(-1, math.Min(1, c))) * 6371
+	b := math.Atan2(math.Sin(dl)*math.Cos(p2), math.Cos(p1)*math.Sin(p2)-math.Sin(p1)*math.Cos(p2)*math.Cos(dl)) / r
+	return d, math.Mod(b+360, 360)
+}
+
+func (s *Server) skyNearby(w http.ResponseWriter, r *http.Request) {
+	lat, lon, ok := latLon(w, r)
+	if !ok {
+		return
+	}
+	now := s.Now()
+	var out struct {
+		Status    string        `json:"status"` // ok | unavailable
+		Lat       int           `json:"lat"`
+		Lon       int           `json:"lon"`
+		DarkStart *time.Time    `json:"darkStart"`
+		DarkEnd   *time.Time    `json:"darkEnd"`
+		Window    string        `json:"window"` // what cloudDark averages over
+		Points    []nearbyPoint `json:"points"`
+		Best      *int          `json:"best"` // index into points, or null
+		Model     string        `json:"model"`
+		Aurora    feedView      `json:"aurora"`
+	}
+	out.Lat, out.Lon, out.Status, out.Points = lat, lon, "unavailable", []nearbyPoint{}
+	out.DarkStart, out.DarkEnd = aurora.NextDark(now, float64(lat), float64(lon), 36*time.Hour)
+	from, to := now, now.Add(6*time.Hour)
+	out.Window = "next 6 hours (no dark sky soon)"
+	if out.DarkStart != nil {
+		from, to = *out.DarkStart, *out.DarkEnd
+		out.Window = "tonight's dark hours"
+	}
+	var ov *parse.Ovation
+	out.Aurora, _ = s.view("ovation")
+	if res := s.Hub.State("ovation").Get(); res != nil && out.Aurora.Status != feeds.Down {
+		o := res.Data.(parse.Ovation)
+		ov = &o
+	}
+	if s.Weather == nil {
+		writeJSON(w, 200, cacheSeries, out)
+		return
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), 10*time.Second)
+	defer cancel()
+	pts, err := s.Weather.CloudsAround(ctx, lat, lon)
+	if err != nil {
+		writeJSON(w, 200, cacheSeries, out)
+		return
+	}
+	out.Status, out.Model = "ok", "Open-Meteo best-match forecast"
+	center := -1
+	for _, p := range pts {
+		km, br := distBearing(float64(lat), float64(lon), float64(p.Lat), float64(p.Lon))
+		np := nearbyPoint{Lat: p.Lat, Lon: p.Lon, Km: int(math.Round(km)), Bearing: int(math.Round(br)), IsCenter: p.Lat == lat && p.Lon == lon}
+		np.Compass = compass16[int(math.Round(br/22.5))%16]
+		gm := aurora.GeomagneticLatitude(float64(p.Lat), float64(p.Lon))
+		np.KpNeeded, np.Reachable = aurora.KpNeeded(gm)
+		sum, n := 0, 0
+		for _, h := range p.Hours {
+			if now.Sub(h.Time) >= 0 && now.Sub(h.Time) < time.Hour {
+				v := h.Total
+				np.CloudNow = &v
+			}
+			if !h.Time.Before(from.Truncate(time.Hour)) && h.Time.Before(to) {
+				sum += h.Total
+				n++
+			}
+		}
+		if n > 0 {
+			m := int(math.Round(float64(sum) / float64(n)))
+			np.CloudDark = &m
+		}
+		if ov != nil {
+			v := aurora.Evaluate(*ov, p.Lat, p.Lon, now)
+			np.Level, np.Overhead, np.Horizon = string(v.Level), v.Overhead, v.Horizon
+		}
+		if np.IsCenter {
+			center = len(out.Points)
+		}
+		out.Points = append(out.Points, np)
+	}
+	// Recommend the clearest point (tie: lower Kp needed), only if it is at
+	// least 20 percentage points clearer than here. Unknown clouds never win.
+	if center >= 0 && out.Points[center].CloudDark != nil {
+		here := *out.Points[center].CloudDark
+		best := -1
+		for i, p := range out.Points {
+			if p.IsCenter || p.CloudDark == nil {
+				continue
+			}
+			if best < 0 || *p.CloudDark < *out.Points[best].CloudDark ||
+				(*p.CloudDark == *out.Points[best].CloudDark && p.KpNeeded < out.Points[best].KpNeeded) {
+				best = i
+			}
+		}
+		if best >= 0 && here-*out.Points[best].CloudDark >= 20 {
+			out.Best = &best
+		}
+	}
+	writeJSON(w, 200, cacheSeries, out)
 }

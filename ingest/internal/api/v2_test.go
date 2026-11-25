@@ -1,6 +1,7 @@
 package api
 
 import (
+	"math"
 	"strings"
 	"testing"
 
@@ -110,5 +111,29 @@ func TestSearchValidation(t *testing.T) {
 	}
 	if rec := get(t, h, "/v1/places/search?q=tromso", nil); rec.Code != 503 {
 		t.Errorf("no weather client → %d", rec.Code)
+	}
+}
+
+func TestSkyNearbyWithoutWeather(t *testing.T) {
+	h := newTestServer(t)
+	var out struct {
+		Status string `json:"status"`
+		Points []any  `json:"points"`
+	}
+	if rec := get(t, h, "/v1/sky/nearby?lat=56&lon=-3", &out); rec.Code != 200 || out.Status != "unavailable" || out.Points == nil {
+		t.Errorf("nearby = %d %+v", rec.Code, out)
+	}
+	if rec := get(t, h, "/v1/sky/nearby?lat=x&lon=-3", nil); rec.Code != 400 {
+		t.Errorf("bad lat → %d", rec.Code)
+	}
+}
+
+func TestDistBearing(t *testing.T) {
+	d, b := distBearing(56, -3, 57, -3)
+	if math.Abs(d-111.2) > 0.5 || math.Abs(b) > 0.01 {
+		t.Errorf("north: %v %v", d, b)
+	}
+	if _, b := distBearing(0, 0, 0, 1); math.Abs(b-90) > 0.01 {
+		t.Errorf("east: %v", b)
 	}
 }

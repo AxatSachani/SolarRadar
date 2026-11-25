@@ -1523,3 +1523,17 @@ code {
 :root[data-storm="1"] .ticker {
   box-shadow: inset 0 -2px 0 var(--aurora-high);
 }
+
+/* ---------- clearer skies ---------- */
+
+.clear-grid {
+  display: grid;
+  gap: 18px;
+  align-items: center;
+}
+
+@media (min-width: 700px) {
+  .clear-grid {
+    grid-template-columns: 260px minmax(0, 1fr);
+  }
+}

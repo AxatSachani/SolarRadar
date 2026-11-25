@@ -293,3 +293,16 @@ exactly the runs received; a missed run is a gap, never interpolated. The
 (`lib/verdict.ts`) over the same grid, so it matches the API's verdict.
 **Revisit:** if replays beyond 12 h or "this night last year" are wanted →
 SQLite archive (D-002 trigger).
+
+## D-019 · "Clearer skies within a drive" (2026-11-26)
+
+Clouds end most aurora nights; chasers drive to gaps. `/v1/sky/nearby` samples
+13 whole-degree points around the place (the cell, a ring at ~110 km, a cross at
+~220 km; longitude steps widen with latitude so distances stay comparable) in
+ONE Open-Meteo multi-location request, cached per centre cell for 1 h and
+charged per location against the D-014 budget. Each point gets mean cloud over
+the centre's dark window, the live OVATION verdict and its Kp needed. A point is
+recommended only if ≥ 20 percentage points clearer (tie → lower Kp needed);
+points without a forecast never win. Shown as a suggestion with a safety note,
+never as a promise. **Revisit:** if users ask for longer drives → add a 330 km
+ring (costs 4–8 more locations per call).

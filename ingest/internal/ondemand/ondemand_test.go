@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -109,5 +110,40 @@ func TestUpstreamErrorNotLeakingURL(t *testing.T) {
 	_, err := c.Clouds(context.Background(), 5, 5)
 	if err == nil || err.Error() != "upstream unreachable" {
 		t.Errorf("err = %v", err)
+	}
+}
+
+func TestCloudsAroundOneRequestCostPerPoint(t *testing.T) {
+	body, _ := os.ReadFile("testdata/clouds_auto.json")
+	var calls atomic.Int32
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		calls.Add(1)
+		n := len(strings.Split(r.URL.Query().Get("latitude"), ","))
+		w.Write([]byte("["))
+		for i := 0; i < n; i++ {
+			if i > 0 {
+				w.Write([]byte(","))
+			}
+			w.Write(body)
+		}
+		w.Write([]byte("]"))
+	}))
+	defer srv.Close()
+	c := New("test")
+	c.ForecastURL = srv.URL
+	pts, err := c.CloudsAround(context.Background(), 60, 25)
+	if err != nil || len(pts) != 13 || calls.Load() != 1 {
+		t.Fatalf("pts=%d calls=%d err=%v", len(pts), calls.Load(), err)
+	}
+	// At 60°N the longitude step is 2° (≈ same distance as 1° of latitude).
+	if pts[3].Lon != 27 || pts[11].Lon != 29 {
+		t.Errorf("lon steps: %+v %+v", pts[3], pts[11])
+	}
+	if c.usedDay != 13 {
+		t.Errorf("budget charged %d, want 13 (per location)", c.usedDay)
+	}
+	c.CloudsAround(context.Background(), 60, 25)
+	if calls.Load() != 1 {
+		t.Errorf("not cached")
 	}
 }

@@ -70,23 +70,24 @@ func New(ua string) *Client {
 	}
 }
 
-// allow takes one upstream token. Caller holds mu.
-func (c *Client) allowLocked(now time.Time) bool {
+// allowLocked takes `cost` upstream tokens (rate) and budget units. Caller holds mu.
+func (c *Client) allowLocked(now time.Time, cost int) bool {
 	if d := now.Format("2006-01-02"); d != c.day {
 		c.day, c.usedDay = d, 0
 	}
-	if c.usedDay >= c.budget {
+	if c.usedDay+cost > c.budget {
 		return false
 	}
 	if !c.last.IsZero() {
 		c.tokens = math.Min(c.burst, c.tokens+now.Sub(c.last).Seconds()*c.rate)
 	}
 	c.last = now
-	if c.tokens < 1 {
+	need := math.Min(float64(cost), c.burst) // a big request may use the whole burst
+	if c.tokens < need {
 		return false
 	}
-	c.tokens--
-	c.usedDay++
+	c.tokens -= need
+	c.usedDay += cost
 	return true
 }
 
@@ -94,6 +95,12 @@ func (c *Client) allowLocked(now time.Time) bool {
 // concurrent callers). Errors are cached briefly so a failing upstream isn't
 // hammered.
 func (c *Client) get(ctx context.Context, key string, ttl time.Duration, fetch func(context.Context) (any, error)) (any, error) {
+	return c.getCost(ctx, key, ttl, 1, fetch)
+}
+
+// getCost is get for requests that count as `cost` upstream calls (e.g.
+// multi-location forecasts are charged per location under fair use).
+func (c *Client) getCost(ctx context.Context, key string, ttl time.Duration, cost int, fetch func(context.Context) (any, error)) (any, error) {
 	now := c.Now()
 	c.mu.Lock()
 	if e, ok := c.cache[key]; ok {
@@ -113,7 +120,7 @@ func (c *Client) get(ctx context.Context, key string, ttl time.Duration, fetch f
 			}
 		}
 	}
-	if !c.allowLocked(now) {
+	if !c.allowLocked(now, cost) {
 		c.mu.Unlock()
 		return nil, ErrBusy
 	}
@@ -378,4 +385,79 @@ func NewNOAA(ua string) *Client {
 	c := New(ua)
 	c.rate, c.burst, c.tokens, c.budget, c.maxKeys = 20, 60, 60, 5000, 400
 	return c
+}
+
+// ---------- clouds around a place (multi-location) ----------
+
+// CloudPoint is one location of a neighbourhood cloud forecast.
+type CloudPoint struct {
+	Lat   int         `json:"lat"`
+	Lon   int         `json:"lon"`
+	Hours []CloudHour `json:"hours"`
+}
+
+// NeighbourOffsets returns the (dLat, dLon) whole-degree offsets sampled
+// around a place: the cell, a ring at ~110 km, and four points at ~220 km.
+// Longitude steps widen with latitude so distances stay comparable.
+func NeighbourOffsets(lat int) [][2]int {
+	step := int(math.Round(1 / math.Max(0.2, math.Cos(float64(lat)*math.Pi/180))))
+	if step < 1 {
+		step = 1
+	}
+	return [][2]int{
+		{0, 0},
+		{1, 0}, {-1, 0}, {0, step}, {0, -step},
+		{1, step}, {1, -step}, {-1, step}, {-1, -step},
+		{2, 0}, {-2, 0}, {0, 2 * step}, {0, -2 * step},
+	}
+}
+
+func wrapLon(l int) int { return ((l+180)%360+360)%360 - 180 }
+
+// CloudsAround fetches hourly cloud cover for the neighbourhood of a cell in
+// ONE multi-location request (cached 1 h, charged per location).
+func (c *Client) CloudsAround(ctx context.Context, lat, lon int) ([]CloudPoint, error) {
+	offs := NeighbourOffsets(lat)
+	var pts [][2]int
+	for _, o := range offs {
+		la := lat + o[0]
+		if la < -89 || la > 89 {
+			continue
+		}
+		pts = append(pts, [2]int{la, wrapLon(lon + o[1])})
+	}
+	key := fmt.Sprintf("ca:%d:%d", lat, lon)
+	v, err := c.getCost(ctx, key, time.Hour, len(pts), func(ctx context.Context) (any, error) {
+		lats := make([]string, len(pts))
+		lons := make([]string, len(pts))
+		for i, p := range pts {
+			lats[i], lons[i] = fmt.Sprint(p[0]), fmt.Sprint(p[1])
+		}
+		q := url.Values{}
+		q.Set("latitude", strings.Join(lats, ","))
+		q.Set("longitude", strings.Join(lons, ","))
+		q.Set("hourly", "cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high")
+		q.Set("forecast_hours", "36")
+		q.Set("timezone", "GMT")
+		var raw []json.RawMessage
+		if err := c.fetchJSON(ctx, c.ForecastURL+"?"+q.Encode(), &raw); err != nil {
+			return nil, err
+		}
+		if len(raw) != len(pts) {
+			return nil, errors.New("clouds around: location count mismatch")
+		}
+		out := make([]CloudPoint, 0, len(pts))
+		for i, r := range raw {
+			cl, err := ParseClouds(r, pts[i][0], pts[i][1], c.Now())
+			if err != nil {
+				continue // a missing point stays missing
+			}
+			out = append(out, CloudPoint{Lat: pts[i][0], Lon: pts[i][1], Hours: cl.Hours})
+		}
+		return out, nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	return v.([]CloudPoint), nil
 }

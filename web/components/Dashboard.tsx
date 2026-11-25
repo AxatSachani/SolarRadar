@@ -15,6 +15,7 @@ import { useResource } from "@/lib/useResource";
 import { citiesBySlug } from "@/lib/cities";
 import { AuroraMap } from "./AuroraMap";
 import { Chain } from "./Chain";
+import { ClearSkies } from "./ClearSkies";
 import { CmeTracker } from "./CmeTracker";
 import { FieldPanel } from "./FieldPanel";
 import { ForecastPanel } from "./ForecastPanel";
@@ -226,6 +227,11 @@ export function Dashboard({
             lede="When to go out: NOAA's 3-hour Kp forecast against the Kp your latitude needs, only while it's actually dark, with clouds and moonlight."
           />
           <NightPlanner outlook={place ? outlook.data : null} placeTz={place?.tz} now={now} />
+          {place && (
+            <div style={{ marginTop: 16 }}>
+              <ClearSkies place={place} onPick={choose} />
+            </div>
+          )}
           {place && outlook.error && !outlook.data && <p className="unavailable">The outlook couldn&apos;t be loaded. Retrying.</p>}
         </section>
 
