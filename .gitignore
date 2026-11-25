@@ -1,0 +1,20 @@
+# secrets — never commit (CLAUDE.md §2.4)
+.env
+.env.*
+!.env.example
+
+# ingest
+ingest/data/
+ingest/solarradar
+*.test
+
+# web
+web/node_modules/
+web/.next/
+web/next-env.d.ts
+web/*.tsbuildinfo
+
+# OS / editors
+.DS_Store
+.idea/
+.vscode/

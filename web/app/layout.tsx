@@ -1,0 +1,36 @@
+import type { Metadata, Viewport } from "next";
+// Self-hosted font: no request to a third-party font CDN (privacy, §9).
+import "@fontsource/atkinson-hyperlegible/400.css";
+import "@fontsource/atkinson-hyperlegible/700.css";
+import "./globals.css";
+
+const SITE = process.env.SITE_URL ?? "https://allinoneradar.com";
+
+export const metadata: Metadata = {
+  metadataBase: new URL(SITE),
+  title: "SolarRadar: can I see the aurora tonight?",
+  description:
+    "Live aurora outlook for your location, built on NOAA's OVATION model, plus real-time solar wind, Kp index, solar flares and NASA Sun imagery. Every value is timestamped.",
+  openGraph: {
+    title: "SolarRadar: can I see the aurora tonight?",
+    description: "Live aurora outlook for your location from NOAA data, with real-time space weather.",
+    url: SITE,
+    siteName: "SolarRadar",
+    type: "website",
+  },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#0d1526",
+  colorScheme: "dark",
+  width: "device-width",
+  initialScale: 1,
+};
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <html lang="en">
+      <body>{children}</body>
+    </html>
+  );
+}

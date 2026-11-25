@@ -1,0 +1,509 @@
+/* SolarRadar — tokens and layout.
+   Two themes: the default night-sky palette, and "red" night-vision mode,
+   which turns everything red-on-black the way aurora chasers use red headlamps
+   to keep their dark adaptation. Color never carries meaning alone (§2.7):
+   every status also has words and/or an icon. */
+
+:root {
+  --sky: #0d1526;
+  --surface: #16203a;
+  --rule: #26324f;
+  --text: #d7deea; /* softer than white: kind to dark-adapted eyes */
+  --muted: #8c99b3; /* 6.3:1 on --sky */
+  --aurora: #6fe3a5; /* oxygen 557.7 nm green — used only for aurora itself */
+  --aurora-high: #e0607a; /* oxygen 630 nm red — storm levels */
+  --warn: #e7b75f; /* stale data */
+  --danger: #ff8a8a; /* down / unavailable */
+  --focus: #9cc3ff;
+  --ground: #070b14;
+  --sky-top: #0a1122;
+  --sky-low: #15254a;
+  --day-wash: #6f8fbf;
+
+  --radius-s: 6px;
+  --radius-m: 12px;
+  --gutter: 16px;
+  --measure: 66ch;
+
+  --step--1: 0.875rem;
+  --step-0: 1rem;
+  --step-1: 1.25rem;
+  --step-2: 1.6rem;
+  --step-3: clamp(1.9rem, 6vw, 2.75rem);
+
+  color-scheme: dark;
+}
+
+:root[data-theme="red"] {
+  --sky: #000000;
+  --surface: #0f0000;
+  --rule: #4a0b0b;
+  --text: #ff5555; /* 6.6:1 on black */
+  --muted: #d43f3f; /* 4.6:1 on black (WCAG AA) */
+  --aurora: #ff3b3b;
+  --aurora-high: #ff3b3b;
+  --warn: #e04848;
+  --danger: #ff5a5a;
+  --focus: #ff6b6b;
+  --ground: #000000;
+  --sky-top: #000000;
+  --sky-low: #1a0000;
+  --day-wash: #3a0000;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--sky);
+  color: var(--text);
+  font-family: "Atkinson Hyperlegible", system-ui, sans-serif;
+  font-size: var(--step-0);
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+}
+
+a {
+  color: inherit;
+  text-underline-offset: 3px;
+}
+
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* ---------- page frame ---------- */
+
+.page {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 0 var(--gutter) 48px;
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 0;
+}
+
+.wordmark {
+  font-weight: 700;
+  font-size: var(--step-1);
+  letter-spacing: -0.01em;
+  text-decoration: none;
+}
+
+.wordmark span {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+@media (max-width: 560px) {
+  .wordmark span {
+    display: none;
+  }
+}
+
+.topbar .button {
+  white-space: nowrap;
+}
+
+.button {
+  appearance: none;
+  border: 1px solid var(--rule);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--step--1);
+  padding: 10px 14px;
+  min-height: 44px; /* touch target */
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.button:hover {
+  border-color: var(--muted);
+}
+
+.button[aria-pressed="true"] {
+  border-color: var(--text);
+}
+
+/* ---------- hero: the view toward the pole ---------- */
+
+.hero {
+  position: relative;
+  margin: 4px calc(-1 * var(--gutter)) 0;
+}
+
+.hero svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.verdict {
+  padding: 20px var(--gutter) 8px;
+  max-width: var(--measure);
+}
+
+.verdict h1 {
+  font-size: var(--step-3);
+  line-height: 1.1;
+  margin: 0 0 12px;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+
+.verdict p {
+  margin: 0 0 10px;
+  color: var(--muted);
+}
+
+.verdict .provenance {
+  font-size: var(--step--1);
+}
+
+.place-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  padding: 8px var(--gutter) 4px;
+}
+
+.place-controls select {
+  appearance: none;
+  font: inherit;
+  font-size: var(--step--1);
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  padding: 10px 36px 10px 14px;
+  min-height: 44px;
+  background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%),
+    linear-gradient(135deg, var(--muted) 50%, transparent 50%);
+  background-position: calc(100% - 18px) 50%, calc(100% - 13px) 50%;
+  background-size: 5px 5px;
+  background-repeat: no-repeat;
+}
+
+.notice {
+  font-size: var(--step--1);
+  color: var(--muted);
+  padding: 0 var(--gutter);
+}
+
+/* ---------- storm watch banner ---------- */
+
+.watch {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  border-left: 4px solid var(--aurora-high);
+  background: var(--surface);
+  padding: 14px 16px;
+  margin: 20px 0 8px;
+  border-radius: 0 var(--radius-s) var(--radius-s) 0;
+}
+
+.watch svg {
+  flex: none;
+  margin-top: 3px;
+  color: var(--aurora-high);
+}
+
+.watch strong {
+  display: block;
+}
+
+.watch p {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: var(--step--1);
+}
+
+/* ---------- readouts ---------- */
+
+.section {
+  margin-top: 36px;
+}
+
+.section h2 {
+  font-size: var(--step-1);
+  margin: 0 0 4px;
+}
+
+.section .lede {
+  color: var(--muted);
+  margin: 0 0 14px;
+  max-width: var(--measure);
+  font-size: var(--step--1);
+}
+
+.readouts {
+  margin: 0;
+  display: grid;
+  grid-template-columns: 1fr;
+}
+
+.readout {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 16px;
+  padding: 14px 0;
+  border-top: 1px solid var(--rule);
+}
+
+.readout dt {
+  color: var(--muted);
+  font-size: var(--step--1);
+}
+
+.readout dd {
+  margin: 0;
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+}
+
+.readout .value {
+  font-size: var(--step-2);
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.readout .unit {
+  color: var(--muted);
+  font-size: var(--step--1);
+  margin-left: -6px;
+}
+
+.readout .meaning {
+  font-size: var(--step--1);
+}
+
+.asof {
+  grid-column: 1 / -1;
+  font-size: var(--step--1);
+  color: var(--muted);
+}
+
+.asof.stale {
+  color: var(--warn);
+}
+
+.asof.down {
+  color: var(--danger);
+}
+
+/* ---------- charts ---------- */
+
+.chart {
+  width: 100%;
+  height: auto;
+  display: block;
+  overflow: visible;
+}
+
+.chart text {
+  fill: var(--muted);
+  font-size: 14px;
+  font-family: inherit;
+}
+
+.chart .grid {
+  stroke: var(--rule);
+  stroke-width: 1;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  font-size: var(--step--1);
+  color: var(--muted);
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.legend .swatch {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  margin-right: 6px;
+  vertical-align: -1px;
+  border-radius: 2px;
+}
+
+/* ---------- sun ---------- */
+
+.sun {
+  display: grid;
+  gap: 16px;
+}
+
+.sun figure {
+  margin: 0;
+}
+
+.sun img {
+  width: 100%;
+  max-width: 520px;
+  aspect-ratio: 1;
+  display: block;
+  border-radius: var(--radius-m);
+  background: #000;
+}
+
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.sun figcaption {
+  color: var(--muted);
+  font-size: var(--step--1);
+  margin-top: 10px;
+}
+
+/* ---------- alerts ---------- */
+
+.alerts {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.alerts li {
+  border-top: 1px solid var(--rule);
+  padding: 12px 0;
+}
+
+.alerts details summary {
+  cursor: pointer;
+  list-style: none;
+  min-height: 44px;
+}
+
+.alerts details summary::-webkit-details-marker {
+  display: none;
+}
+
+.alerts .when {
+  display: block;
+  color: var(--muted);
+  font-size: var(--step--1);
+}
+
+.alerts pre {
+  white-space: pre-wrap;
+  font-family: inherit;
+  font-size: var(--step--1);
+  color: var(--muted);
+  background: var(--surface);
+  padding: 12px;
+  border-radius: var(--radius-s);
+  max-width: var(--measure);
+}
+
+/* ---------- footer ---------- */
+
+.footer {
+  margin-top: 48px;
+  border-top: 1px solid var(--rule);
+  padding-top: 18px;
+  font-size: var(--step--1);
+  color: var(--muted);
+}
+
+.feeds {
+  list-style: none;
+  padding: 0;
+  margin: 8px 0 16px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+}
+
+/* ---------- unavailable state ---------- */
+
+.unavailable {
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-m);
+  padding: 20px;
+  margin-top: 24px;
+}
+
+/* ---------- aurora shimmer: the page's one piece of ambient motion ---------- */
+
+@keyframes shimmer {
+  0%,
+  100% {
+    transform: scaleY(1) translateX(0);
+    opacity: var(--glow-opacity, 0.8);
+  }
+  50% {
+    transform: scaleY(1.06) translateX(-6px);
+    opacity: calc(var(--glow-opacity, 0.8) * 0.75);
+  }
+}
+
+.curtain {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: shimmer 9s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .curtain {
+    animation: none;
+  }
+}
+
+/* ---------- wider screens ---------- */
+
+@media (min-width: 900px) {
+  .hero {
+    margin: 8px 0 0;
+    border-radius: var(--radius-m);
+    overflow: hidden;
+  }
+
+  .layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 0 56px;
+  }
+
+  .sun {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

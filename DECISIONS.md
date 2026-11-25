@@ -1,0 +1,139 @@
+# DECISIONS.md — SolarRadar
+
+Append-only log. Never rewrite an entry; supersede it with a new one that
+references the old number. Each entry records the *why* and the *trigger* that
+should make us revisit it.
+
+---
+
+## D-001 · Two services: Go ingest/API + TypeScript web (2026-11-25)
+
+**Decision.**
+- `ingest/` — **Go** (stdlib only for HTTP/JSON). One long-running binary that
+  polls every upstream feed, validates, normalizes, tracks feed health, persists
+  last-good snapshots, and serves our read-only JSON API + proxied Sun images.
+- `web/` — **Next.js (App Router) + TypeScript**. Server-renders pages (SEO, OG
+  images later), reads from the Go API, and is the only thing users load.
+
+**Why Go for ingest/API (not Node, not Python).**
+- The job is a forever-running I/O daemon: ~10 feeds on independent schedules,
+  conditional GETs, backoff, in-memory state. Goroutines + `time.Ticker` model
+  this directly; one static ~10 MB binary deploys anywhere; idle RAM ~15–25 MB.
+- It also serves the hot read path. During a G4/G5 storm the CDN absorbs most
+  reads, but cache misses and per-location aurora lookups land here. Go handles
+  thousands of req/s on the smallest VPS with no tuning.
+- Python was considered (numpy/astropy for future nowcasting). Not needed yet:
+  the OVATION grid is a 65k-cell lookup and solar position is ~40 lines of math.
+  **Revisit trigger:** if we build our own aurora model/ML, add a *separate*
+  Python worker that writes results the Go API serves — don't port the API.
+
+**Why Next.js for web.** City pages and explainers must be static/SSR for
+search; OG share images are first-class (CLAUDE.md §7); frontend is TS anyway.
+
+**Cost of this choice (accepted).** Two toolchains and the response types exist
+in Go and TS. Mitigation: the API contract lives in `SPEC.md`; `web/lib/types.ts`
+mirrors it; parser tests pin the Go side. **Revisit trigger:** if contract drift
+causes a production bug, generate TS types from Go structs (e.g. tygo).
+
+---
+
+## D-002 · No database at MVP; atomic JSON snapshots on disk (2026-11-25)
+
+**Decision.** Each feed's last-good normalized value is kept in memory and
+written atomically (`tmp` + `rename`) to `DATA_DIR/<feed>.json`, reloaded on
+start with its original data timestamps (so staleness after a restart is honest).
+
+**Why.** Every history window we display (Kp 7 days, solar wind 24 h, X-ray
+24 h) already comes from NOAA. A DB would add ops load for no user-visible gain.
+
+**Revisit trigger:** we need history beyond upstream windows (storm replays,
+"this day last year", our own archive) or push subscriptions (slice 5) →
+add SQLite (pure-Go `modernc.org/sqlite`, no CGO) before reaching for Postgres.
+
+---
+
+## D-003 · Solar wind: use only the spacecraft NOAA marks `active` (2026-11-25)
+
+**Finding.** `json/rtsw/rtsw_wind_1m.json` and `rtsw_mag_1m.json` interleave
+three spacecraft (SWFO-L1 as `SOLAR1`, ACE, IMAP), newest first, each row with
+an `active` flag. Mixing them produces a physically meaningless series.
+
+**Decision.** Series and "current" readings use only `active == true` rows; the
+UI names the active spacecraft. If no active rows exist, the feed is `down` —
+we never fall back to an inactive spacecraft silently.
+
+**Revisit trigger:** NOAA changes the flag semantics or a spacecraft handover
+causes gaps (we'd show the gap, then decide whether labeled fallback is honest).
+
+---
+
+## D-004 · Poll cadences tied to upstream update rates + conditional GETs (2026-11-25)
+
+Upstream is hit once per cadence regardless of user count. All requests send
+`If-None-Match`/`If-Modified-Since` and accept gzip (rtsw wind is ~3 MB raw,
+~120 KB gzipped). Cadences are in `SOURCES.md`. Backoff on 429/5xx/network
+errors is exponential with jitter, capped at 10 min.
+
+---
+
+## D-005 · Aurora verdict is a documented heuristic, labeled "modeled" (2026-11-25)
+
+OVATION gives probability of aurora *overhead* per 1° cell for the next
+~30–90 min. People also see aurora low on the poleward horizon. Our verdict
+combines overhead probability, the max probability within 5° poleward, and sun
+elevation (daylight/twilight). Thresholds are in `SPEC.md`, unit-tested, and
+shown to users as a model, not a promise.
+
+**Revisit trigger:** user reports or verified sightings consistently disagree
+with the verdict at some latitude band → recalibrate thresholds, record why.
+
+---
+
+## D-006 · Browser sends coordinates rounded to 1° (2026-11-25)
+
+The OVATION grid is 1°, so finer coordinates add no accuracy. Rounding in the
+browser means our server never receives a precise location (privacy, §9), and
+it makes aurora lookups CDN-cacheable (≤ 65,160 distinct keys).
+
+---
+
+## D-007 · DONKI deferred (2026-11-25)
+
+Both known DONKI endpoints (`api.nasa.gov/DONKI/*`, `kauai.ccmc.gsfc.nasa.gov/DONKI/WS/get/*`)
+failed during Session 0 (404 / no connection). Live flare data comes from GOES
+X-ray instead (better for "now" anyway). **Revisit trigger:** CME arrival
+countdowns (v2) — re-verify DONKI's current endpoint before building on it.
+
+---
+
+## Scale triggers (when to upgrade what)
+
+| Signal | Upgrade |
+|---|---|
+| Origin CPU > 50% sustained or p95 API > 200 ms | Raise CDN TTLs first; then 2nd VPS behind LB |
+| Storm-night CDN bandwidth bill becomes non-trivial | Shrink Sun images (WebP, 512 px default) |
+| Push subscribers > ~50k | Move push fan-out to a queue + worker |
+| Need history beyond upstream windows | SQLite (D-002) |
+
+---
+
+## D-008 · Hand-rolled SVG charts, no chart library (2026-11-25)
+
+CLAUDE.md §4 suggested D3 or recharts. The MVP needs two simple charts (Kp bars,
+two line series). Hand-rolled SVG is ~200 lines, adds zero dependencies, renders
+on the server, and lets us draw data gaps as gaps and estimate/forecast as
+distinct fill styles exactly as §2.6 requires. **Revisit trigger:** we need
+zoom/pan, brushing, or more than ~5 chart types → adopt D3 (scales/shapes only).
+
+## D-009 · Web runtime dependencies kept to four (2026-11-25)
+
+`next`, `react`, `react-dom`, `@fontsource/atkinson-hyperlegible` — pinned exact.
+Font is self-hosted (no Google Fonts request: privacy §9, works offline in dev).
+Atkinson Hyperlegible was chosen for low-vision legibility: the core use is
+reading a phone outdoors in the dark.
+
+## D-010 · Night-vision (red) theme meets WCAG AA (2026-11-25)
+
+Red-on-black preserves dark adaptation. Text `#ff5555` (6.6:1) and muted
+`#d43f3f` (4.6:1) on black, so the mode stays within §2.7. Icons use
+`currentColor` so nothing non-red appears in that mode.

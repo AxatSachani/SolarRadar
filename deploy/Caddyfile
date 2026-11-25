@@ -1,0 +1,36 @@
+# Production reverse proxy. Caddy gets and renews TLS certificates automatically.
+# Put Cloudflare in front (proxied DNS) and set TRUST_PROXY=1 on the ingest service.
+{$SITE_DOMAIN:allinoneradar.com} {
+	encode zstd gzip
+
+	# API traffic goes straight to Go: Node never handles it.
+	handle_path /api/* {
+		reverse_proxy ingest:8080
+	}
+
+	handle {
+		reverse_proxy web:3000
+	}
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		-Server
+	}
+
+	log {
+		output stdout
+		# Request URIs carry coarse coordinates; don't log query strings (§9).
+		format filter {
+			wrap json
+			fields {
+				request>uri query {
+					delete lat
+					delete lon
+				}
+				request>remote_ip delete
+				request>client_ip delete
+				request>headers delete
+			}
+		}
+	}
+}

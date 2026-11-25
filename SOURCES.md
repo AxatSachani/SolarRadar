@@ -1,0 +1,59 @@
+# SOURCES.md — every upstream data source
+
+Authoritative list. If you add, remove, or change a source, update this file in
+the same change (CLAUDE.md §2.5). Every URL below was fetched and inspected on
+**2026-11-25**; real payloads are saved under `ingest/internal/parse/testdata/`.
+
+> **Maintainer TODO (human, before launch):** re-read each provider's current
+> terms/usage policy yourself and confirm the attribution lines below. The
+> licensing notes here reflect general knowledge of US-government data policy,
+> not a legal review.
+
+## Licensing summary
+
+| Provider | License status | Attribution we display |
+|---|---|---|
+| NOAA SWPC | US federal government work — public domain in the US | "Data: NOAA Space Weather Prediction Center" |
+| NASA SDO | NASA imagery is generally not copyrighted; NASA asks for credit | "Images courtesy of NASA/SDO and the AIA, EVE, and HMI science teams" |
+
+Neither provider endorses SolarRadar; we must not imply that they do (no
+NOAA/NASA logos as branding).
+
+## Feeds
+
+Cadence = how often our ingest polls. "Stale after" = data age (from the data's
+own timestamp, not fetch time) beyond which the UI shows a staleness warning.
+
+| Feed id | URL | Cadence | Stale after | Notes / quirks |
+|---|---|---|---|---|
+| `kp_3h` | `https://services.swpc.noaa.gov/products/noaa-planetary-k-index.json` | 10 min | 9 h | Array of objects `{time_tag, Kp, a_running, station_count}`, oldest first, ~7 days, 3-hour bins. `time_tag` is the bin **start** and has **no zone suffix — it is UTC**. A bin is published after it ends, so the newest bin start is normally 3–6 h old; 9 h = one missed bin. |
+| `kp_forecast` | `https://services.swpc.noaa.gov/products/noaa-planetary-k-index-forecast.json` | 30 min | 12 h | `{time_tag, kp, observed, noaa_scale}`; `observed` ∈ `observed`/`estimated`/`predicted`. Covers past week + ~3 days ahead. Lower-case `kp` here vs `Kp` above. **NOAA labels the current and the next (future) bin `estimated`**, so freshness keys off `observed` bins only. |
+| `kp_1m` | `https://services.swpc.noaa.gov/json/planetary_k_index_1m.json` | 1 min | 15 min | `{time_tag, kp_index, estimated_kp, kp}`; ~6 h of 1-minute *estimated* Kp. Label as estimate. |
+| `wind` | `https://services.swpc.noaa.gov/json/rtsw/rtsw_wind_1m.json` | 2 min | 15 min | ~3 MB raw / ~120 KB gzip, **newest first**, ~24 h, **interleaves SOLAR1 (SWFO-L1), ACE, IMAP**. Use only `active == true` rows (D-003). Fields: `proton_speed` km/s, `proton_density` p/cm³, `proton_temperature` K. |
+| `mag` | `https://services.swpc.noaa.gov/json/rtsw/rtsw_mag_1m.json` | 2 min | 15 min | Same multi-spacecraft layout. Fields: `bt`, `bz_gsm` nT. Use `active == true` only. |
+| `xrays` | `https://services.swpc.noaa.gov/json/goes/primary/xrays-1-day.json` | 5 min | 20 min | GOES primary, oldest first, two channels per minute: `energy` `0.1-0.8nm` (long — **flare class uses this one**) and `0.05-0.4nm`. `flux` W/m². |
+| `flares` | `https://services.swpc.noaa.gov/json/goes/primary/xray-flares-latest.json` | 2 min | 20 min | 1-element array: `current_class`, latest event `begin/max/end` times and classes. `end_time` is null while a flare is in progress. |
+| `ovation` | `https://services.swpc.noaa.gov/json/ovation_aurora_latest.json` | 5 min | 30 min | ~900 KB raw / ~150 KB gzip. `Observation Time`, `Forecast Time`, `coordinates: [[lon, lat, prob], …]` — 360 × 181 = **65,160** cells, lon 0..359 outer loop, lat −90..90 inner loop, prob 0–100. Upstream `cache-control: max-age=60`. |
+| `scales` | `https://services.swpc.noaa.gov/products/noaa-scales.json` | 5 min | 1 h | Object keyed `"-1"` (yesterday), `"0"` (now), `"1".."3"` (forecast days). Values are **strings** (`"0"`) or null. |
+| `alerts` | `https://services.swpc.noaa.gov/products/alerts.json` | 5 min | 6 h | Newest first. `{product_id, issue_datetime, message}`; `issue_datetime` like `2026-11-25 08:33:12.430` (UTC, space separator). Message is CRLF/LF-mixed free text. |
+| `sun` | `https://sdo.gsfc.nasa.gov/assets/img/latest/latest_1024_{0193,0171,0304,HMIIC}.jpg` | 15 min | 2 h | JPEG ~130–230 KB. Upstream sends `no-cache` + `Last-Modified`; we use `Last-Modified` as the image timestamp and serve our cached copy to users. |
+
+### Not used (and why)
+
+- `products/solar-wind/plasma-*.json`, `mag-*.json` — **404 as of 2026-11-25** (retired). Older tutorials still reference them.
+- `products/summary/solar-wind-*.json` — tiny and convenient but don't state which spacecraft produced the value; we derive "now" from RTSW instead so we can name the source.
+- NASA DONKI — unreachable in Session 0 (D-007).
+
+## Known failure modes (all have regression tests)
+
+- **Partial reads:** NOAA rewrites files in place; a fetch can return truncated JSON with HTTP 200 (captured 2026-11-25 → `testdata/xray_flares_truncated.json`). Parse failure keeps the last good value and counts as a failed poll.
+- **Spacecraft mixing** in RTSW (D-003).
+- **Future `estimated` Kp bins** (above).
+
+## Politeness rules (enforced in code, `ingest/internal/feeds`)
+
+- One poll per feed per cadence, regardless of user count.
+- `If-None-Match` / `If-Modified-Since` on every request; gzip accepted.
+- 20 s request timeout; on 429/5xx/network errors exponential backoff with
+  jitter, capped at 10 min.
+- Descriptive `User-Agent: SolarRadar/<version> (+https://allinoneradar.com)`.

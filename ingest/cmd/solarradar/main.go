@@ -1,0 +1,93 @@
+// Command solarradar runs the ingest workers and the read-only JSON API in one
+// process. Ingest and API are separate packages (CLAUDE.md §3) so ingest can
+// move to its own process later without a rewrite.
+//
+// Configuration is environment-only (see .env.example):
+//
+//	PORT             API listen port (default 8080)
+//	DATA_DIR         where last-good payloads are persisted (default ./data)
+//	ALLOWED_ORIGINS  comma-separated CORS origins (default none; same-origin via proxy)
+//	TRUST_PROXY      "1" when behind our own reverse proxy/CDN (enables X-Forwarded-For)
+//	LOG_LEVEL        debug | info | warn | error (default info)
+package main
+
+import (
+	"context"
+	"errors"
+	"log/slog"
+	"net/http"
+	"os"
+	"os/signal"
+	"strings"
+	"syscall"
+	"time"
+
+	"solarradar/ingest/internal/api"
+	"solarradar/ingest/internal/feeds"
+	"solarradar/ingest/internal/store"
+)
+
+// version is set at build time: -ldflags "-X main.version=..."
+var version = "dev"
+
+func env(key, def string) string {
+	if v := strings.TrimSpace(os.Getenv(key)); v != "" {
+		return v
+	}
+	return def
+}
+
+func main() {
+	var level slog.Level
+	if err := level.UnmarshalText([]byte(env("LOG_LEVEL", "info"))); err != nil {
+		level = slog.LevelInfo
+	}
+	log := slog.New(slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{Level: level}))
+
+	st, err := store.New(env("DATA_DIR", "./data"))
+	if err != nil {
+		log.Error("store init failed", "err", err)
+		os.Exit(1)
+	}
+
+	hub := feeds.NewHub(feeds.Registry())
+	runner := feeds.NewRunner(hub, st, "SolarRadar/"+version+" (+https://allinoneradar.com)", log)
+	runner.LoadPersisted()
+
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	runner.Start(ctx)
+
+	var origins []string
+	for _, o := range strings.Split(env("ALLOWED_ORIGINS", ""), ",") {
+		if o = strings.TrimSpace(o); o != "" {
+			origins = append(origins, o)
+		}
+	}
+	srv := &http.Server{
+		Addr: ":" + env("PORT", "8080"),
+		Handler: (&api.Server{
+			Hub: hub, Log: log, AllowedOrigins: origins,
+			TrustProxy: env("TRUST_PROXY", "") == "1", Version: version,
+		}).Handler(),
+		ReadHeaderTimeout: 5 * time.Second,
+		ReadTimeout:       10 * time.Second,
+		WriteTimeout:      30 * time.Second,
+		IdleTimeout:       120 * time.Second,
+		MaxHeaderBytes:    16 << 10,
+	}
+
+	go func() {
+		log.Info("listening", "addr", srv.Addr, "version", version)
+		if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+			log.Error("server failed", "err", err)
+			stop()
+		}
+	}()
+
+	<-ctx.Done()
+	log.Info("shutting down")
+	shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	srv.Shutdown(shutdownCtx)
+}

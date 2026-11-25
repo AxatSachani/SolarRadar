@@ -1,0 +1,42 @@
+# One-command production deploy on a single small VPS:
+#   SITE_DOMAIN=allinoneradar.com docker compose up -d --build
+services:
+  ingest:
+    build: ./ingest
+    restart: unless-stopped
+    environment:
+      DATA_DIR: /data
+      TRUST_PROXY: "1"
+      LOG_LEVEL: info
+    volumes:
+      - ingest-data:/data
+    # No container healthcheck: the distroless image has no shell or curl.
+    # Point an external uptime monitor at https://<domain>/api/healthz instead.
+
+  web:
+    build:
+      context: ./web
+      args:
+        INGEST_URL: http://ingest:8080
+    restart: unless-stopped
+    environment:
+      INGEST_URL: http://ingest:8080
+      SITE_URL: https://${SITE_DOMAIN:-allinoneradar.com}
+    depends_on: [ingest]
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports: ["80:80", "443:443", "443:443/udp"]
+    environment:
+      SITE_DOMAIN: ${SITE_DOMAIN:-allinoneradar.com}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on: [web, ingest]
+
+volumes:
+  ingest-data:
+  caddy-data:
+  caddy-config:
