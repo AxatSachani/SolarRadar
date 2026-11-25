@@ -101,11 +101,20 @@ func (s *Service) EvaluateWatches(ctx context.Context) int {
 		if w.Peak != "" {
 			when = "for " + w.Peak
 		}
-		// One notice per browser even if several of its places qualify.
+		// One notice per browser even if several of its places qualify; skip
+		// browsers already notified by an earlier, incomplete attempt.
 		s.mu.Lock()
+		if s.watchDone == nil {
+			s.watchDone = map[string]map[string]bool{}
+		}
+		done := s.watchDone[w.Key]
+		if done == nil {
+			done = map[string]bool{}
+			s.watchDone[w.Key] = done
+		}
 		byEndpoint := map[string]Subscription{}
 		for _, sub := range s.subs {
-			if _, done := byEndpoint[sub.Endpoint]; !done && thresholdMet(*sub, kp) {
+			if _, picked := byEndpoint[sub.Endpoint]; !picked && !done[sub.Endpoint] && thresholdMet(*sub, kp) {
 				byEndpoint[sub.Endpoint] = *sub
 			}
 		}
@@ -122,10 +131,23 @@ func (s *Service) EvaluateWatches(ctx context.Context) int {
 				URL:   s.link(sub),
 				Tag:   "watch",
 			})
-			batch = append(batch, delivery{sub: sub, msg: msg})
+			ep := sub.Endpoint
+			batch = append(batch, delivery{sub: sub, msg: msg, done: func() {
+				s.mu.Lock()
+				done[ep] = true
+				s.mu.Unlock()
+			}})
 		}
-		total += s.sendAll(ctx, batch, time.Time{})
-		sent[w.Key] = now
+		n, complete := s.sendAllComplete(ctx, batch, time.Time{})
+		total += n
+		// Only a fully attempted batch closes the watch; otherwise the rest
+		// are retried next tick (already-notified browsers are skipped).
+		if complete {
+			sent[w.Key] = now
+			s.mu.Lock()
+			delete(s.watchDone, w.Key)
+			s.mu.Unlock()
+		}
 	}
 	// Forget watches older than a week; persist.
 	for k, t := range sent {

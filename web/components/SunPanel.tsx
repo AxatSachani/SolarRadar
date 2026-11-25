@@ -99,7 +99,12 @@ export function SunPanel({ data, regions, now }: { data: Now; regions: RegionsRe
                   tabIndex={0}
                   aria-label={`Region ${r.number}: M-flare chance ${r.mFlareProbability}%`}
                   onClick={() => setPicked(picked === r.number ? null : r.number)}
-                  onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && setPicked(picked === r.number ? null : r.number)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault(); // Space must not scroll the page
+                      setPicked(picked === r.number ? null : r.number);
+                    }
+                  }}
                 >
                   {/* Generous invisible touch target around the small marker. */}
                   <circle cx={x} cy={y} r={0.05} fill="transparent" />
@@ -118,13 +123,15 @@ export function SunPanel({ data, regions, now }: { data: Now; regions: RegionsRe
           )}
           {picked != null &&
             !movie &&
+            showRegions &&
             (() => {
               const r = regions?.items.find((x) => x.number === picked);
               return r ? (
                 <div className="region-pop" role="status">
                   <strong>AR {r.number}</strong> · {r.location} · {r.area} MH · {r.spotClass} · magnetic {r.magClass}
                   <br />
-                  Flare odds (24 h): C {r.cFlareProbability}% · M {r.mFlareProbability}% · X {r.xFlareProbability}%
+                  Flare odds (24 h): C {r.cFlareProbability}% · M {r.mFlareProbability}% · X {r.xFlareProbability}% · NOAA report{" "}
+                  {regions?.observed}
                   {r.cFlares + r.mFlares + r.xFlares > 0 && ` · flares today: ${r.cFlares} C, ${r.mFlares} M, ${r.xFlares} X`}
                   <button type="button" className="chip-x" aria-label="Close" onClick={() => setPicked(null)}>
                     ×

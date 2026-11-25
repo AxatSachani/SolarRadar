@@ -4,6 +4,7 @@ import type { Night, OutlookResponse } from "@/lib/types";
 import { fmtClock, fmtDay, kpThirds, nightName, zoneName } from "@/lib/format";
 import { MoonIcon } from "./ui";
 import { useResource } from "@/lib/useResource";
+import { bestNightIndex, levelRank } from "@/lib/nights";
 
 type StormDay = { date: string; minor: number; moderate: number; strong: number };
 
@@ -25,12 +26,9 @@ const LEVEL_TEXT: Record<string, string> = {
   daylight: "No darkness",
 };
 
-function rank(l: string) {
-  return { good: 4, possible: 3, camera: 2, unlikely: 1, daylight: 0 }[l] ?? 0;
-}
 
 export function NightPlanner({ outlook, placeTz, now }: { outlook: OutlookResponse | null; placeTz?: string; now: Date | null }) {
-  const probs = useResource<{ days: StormDay[] }>(outlook ? "/v1/space/stormprob" : null, { every: 30 * 60_000 });
+  const probs = useResource<{ status: string; issued: string | null; days: StormDay[] }>(outlook ? "/v1/space/stormprob" : null, { every: 30 * 60_000 });
   if (!outlook) return <p className="lede">Choose a place to plan the next three nights.</p>;
   if (outlook.nights.length === 0)
     return (
@@ -39,13 +37,7 @@ export function NightPlanner({ outlook, placeTz, now }: { outlook: OutlookRespon
       </p>
     );
   const tz = placeTz ?? outlook.timezone;
-  const bestIdx = outlook.nights.reduce(
-    (bi, n, i, a) =>
-      n.best && (bi < 0 || rank(n.level) > rank(a[bi].level) || (rank(n.level) === rank(a[bi].level) && n.maxKp > a[bi].maxKp))
-        ? i
-        : bi,
-    -1,
-  );
+  const bestIdx = bestNightIndex(outlook.nights);
   return (
     <>
       <div className="nights">
@@ -58,9 +50,11 @@ export function NightPlanner({ outlook, placeTz, now }: { outlook: OutlookRespon
             reachable={outlook.reachable}
             clouds={outlook.clouds}
             tz={tz}
-            best={i === bestIdx && rank(n.level) >= 2}
+            best={i === bestIdx && levelRank(n.best?.level ?? "") >= 2}
             now={now}
             storm={probs.data?.days.find((d) => n.darkStart && d.date === n.darkStart.slice(0, 10)) ?? null}
+            stormState={probs.error && !probs.data ? "unavailable" : !probs.data ? "loading" : probs.data.status === "stale" ? "stale" : "ok"}
+            stormIssued={probs.data?.issued ?? null}
           />
         ))}
       </div>
@@ -111,6 +105,8 @@ function NightCard({
   best,
   now,
   storm,
+  stormState,
+  stormIssued,
 }: {
   n: Night;
   first: string;
@@ -121,6 +117,8 @@ function NightCard({
   best: boolean;
   now: Date | null;
   storm: StormDay | null;
+  stormState: "ok" | "stale" | "loading" | "unavailable";
+  stormIssued: string | null;
 }) {
   // Time axis: an hour either side of darkness, else the bins' extent.
   const t0 = n.darkStart ? Date.parse(n.darkStart) - 3600_000 : Date.parse(n.bins[0].start);
@@ -255,9 +253,13 @@ function NightCard({
         </dd>
         <dt>NOAA storm odds</dt>
         <dd>
-          {storm
-            ? `${storm.minor}% G1 · ${storm.moderate}% G2 · ${storm.strong}% G3+ (${new Date(storm.date + "T12:00:00Z").toUTCString().slice(0, 11)} UTC)`
-            : "not issued for this date"}
+          {stormState === "loading"
+            ? "loading…"
+            : stormState === "unavailable"
+              ? "unavailable right now"
+              : storm
+                ? `${storm.minor}% G1 · ${storm.moderate}% G2 · ${storm.strong}% G3+ (${new Date(storm.date + "T12:00:00Z").toUTCString().slice(0, 11)} UTC${stormIssued ? `, issued ${stormIssued.slice(11, 16)} UTC` : ""})${stormState === "stale" ? " ⚠ out of date" : ""}`
+                : "not in NOAA's current 3-day forecast"}
         </dd>
         <dt>Clouds</dt>
         <dd>{cloudMean != null ? `${cloudMean}% average while dark` : "no forecast"}</dd>

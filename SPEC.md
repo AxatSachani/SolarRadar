@@ -94,6 +94,7 @@ say "as of …". Missing data is `null` — never zero, never a guess.
 | `/v1/push/key` | 1 h | `{enabled, publicKey}` (VAPID, base64url) |
 | `POST /v1/push/subscribe` | — | JSON `{endpoint, keys{p256dh,auth}, lat, lon, level: low|possible|likely, label}` → 201; known push services only (D-017); up to 5 places per endpoint, 409 beyond (D-025) |
 | `POST /v1/push/unsubscribe` | — | `{endpoint, lat?, lon?}` → 200 (idempotent); with lat/lon removes one place, without removes all (D-025) |
+| `POST /v1/push/places` | — | `{endpoint}` → that browser's places `{lat, lon, level, label}` (the endpoint is the credential; POST keeps it out of URLs/logs) |
 | `POST /v1/push/test` | — | `{endpoint}` → sends a confirmation; 1/min |
 
 Behind Caddy these are served at `/api/...` (e.g. `/api/v1/now`).

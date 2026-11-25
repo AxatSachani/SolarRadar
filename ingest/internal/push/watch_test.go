@@ -3,6 +3,7 @@ package push
 import (
 	"context"
 	"os"
+	"sync"
 	"testing"
 	"time"
 
@@ -70,5 +71,46 @@ func TestWatchOncePerBrowser(t *testing.T) {
 	s.Subscribe(a2)
 	if n := s.EvaluateWatches(context.Background()); n != 1 || len(f.msgs) != 1 {
 		t.Errorf("watch sent %d times to one browser", len(f.msgs))
+	}
+}
+
+func TestWatchRetriedAfterThrottleWithoutDuplicates(t *testing.T) {
+	s, _, clock := newTestService(t, 0)
+	b, _ := os.ReadFile("../parse/testdata/alerts.json")
+	r, _ := parse.ParseAlerts(b)
+	*clock = r.Data.(parse.Alerts).Items[0].Issued.Add(time.Hour)
+	s.Hub.State("alerts").Set(r, *clock)
+	for i := 0; i < 40; i++ {
+		sub := validSub(t)
+		sub.Endpoint = "https://fcm.googleapis.com/fcm/send/w" + string(rune('A'+i%26)) + string(rune('a'+i/26))
+		s.Subscribe(sub)
+	}
+	var mu sync.Mutex
+	got := map[string]int{}
+	calls := 0
+	s.send = func(_ context.Context, sub *Subscription, _ []byte) (int, error) {
+		mu.Lock()
+		defer mu.Unlock()
+		calls++
+		if calls == 10 { // throttled mid-batch
+			return 429, nil
+		}
+		got[sub.Endpoint]++
+		return 201, nil
+	}
+	s.EvaluateWatches(context.Background())
+	first := len(got)
+	if first >= 40 {
+		t.Fatalf("throttle didn't stop the batch")
+	}
+	s.EvaluateWatches(context.Background()) // retry: the rest, no repeats
+	s.EvaluateWatches(context.Background()) // closed: nothing more
+	if len(got) != 40 {
+		t.Errorf("only %d of 40 browsers ever notified", len(got))
+	}
+	for ep, n := range got {
+		if n != 1 {
+			t.Errorf("%s notified %d times", ep, n)
+		}
 	}
 }

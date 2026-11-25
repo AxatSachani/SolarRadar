@@ -91,3 +91,17 @@ func TestPushDisabled(t *testing.T) {
 		t.Errorf("push should be disabled without a service")
 	}
 }
+
+func TestPushPlacesListing(t *testing.T) {
+	h := pushServer(t)
+	ua, _ := ecdh.P256().GenerateKey(rand.Reader)
+	auth := make([]byte, 16)
+	rand.Read(auth)
+	e := base64.RawURLEncoding.EncodeToString
+	body := `{"endpoint":"https://fcm.googleapis.com/fcm/send/p1","keys":{"p256dh":"` + e(ua.PublicKey().Bytes()) + `","auth":"` + e(auth) + `"},"lat":64.8,"lon":-147.7,"level":"possible","label":"Fairbanks"}`
+	post(h, "/v1/push/subscribe", "application/json", body)
+	rec := post(h, "/v1/push/places", "application/json", `{"endpoint":"https://fcm.googleapis.com/fcm/send/p1"}`)
+	if rec.Code != 200 || !strings.Contains(rec.Body.String(), `"lat":65`) || strings.Contains(rec.Body.String(), "p256dh") {
+		t.Errorf("places → %d %s", rec.Code, rec.Body.String())
+	}
+}

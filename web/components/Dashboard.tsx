@@ -268,6 +268,7 @@ export function Dashboard({
               onPlace={choose}
               geoMsg={geoMsg}
               setRed={() => setTheme("red")}
+              gridMeta={grid.data ? { status: grid.data.status, forecastTime: grid.data.forecastTime } : null}
             />
             <div id="s-map">
               <AuroraMap place={place} onPick={choose} theme={theme} now={now} gridResp={grid.data} gridError={grid.error} />

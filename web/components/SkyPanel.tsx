@@ -11,6 +11,8 @@ import { SkyView } from "./SkyView";
 import { MoonIcon } from "./ui";
 import { cameraAdvice } from "@/lib/camera";
 import { nearestAurora } from "@/lib/sky";
+import { bestNightIndex } from "@/lib/nights";
+import { useMemo } from "react";
 import { briefing } from "@/lib/briefing";
 
 const LEVEL_WORD: Record<string, string> = {
@@ -33,6 +35,7 @@ export function SkyPanel({
   onPlace,
   geoMsg,
   setRed,
+  gridMeta,
 }: {
   place: SelectedPlace | null;
   point: AuroraPointResponse | null;
@@ -45,7 +48,14 @@ export function SkyPanel({
   onPlace: (p: SelectedPlace) => void;
   geoMsg: string | null;
   setRed: () => void;
+  gridMeta: { status: string; forecastTime: string | null } | null;
 }) {
+  // How far the aurora is right now (model cells, not a guess). Two full-grid
+  // scans: memoized on the grid and place.
+  const near = useMemo(
+    () => (cells && place ? { n10: nearestAurora(cells, place.lat, place.lon, 10), n30: nearestAurora(cells, place.lat, place.lon, 30) } : null),
+    [cells, place],
+  );
   if (!place) return <Welcome onLocate={onLocate} onPlace={onPlace} geoMsg={geoMsg} data={data} />;
 
   const v = point?.verdict ?? null;
@@ -54,9 +64,8 @@ export function SkyPanel({
   const zn = zoneName(tz, now ?? undefined);
   const kpNow = data.kpEstimate.latest?.kp ?? null;
   const tonight = outlook?.nights[0] ?? null;
-  const best = outlook?.nights
-    .filter((n) => n.best && n.best.level !== "unlikely" && n.best.level !== "daylight")
-    .sort((a, b) => rank(b.best!.level) - rank(a.best!.level) || b.best!.kp - a.best!.kp)[0];
+  const bi = outlook ? bestNightIndex(outlook.nights) : -1;
+  const best = bi >= 0 && outlook && !["unlikely", "daylight"].includes(outlook.nights[bi].best!.level) ? outlook.nights[bi] : undefined;
 
   // Cloud cover for the current hour, if the forecast covers it.
   const cloudNow = (() => {
@@ -66,9 +75,9 @@ export function SkyPanel({
     return hrs.find((h) => t >= Date.parse(h.time) && t < Date.parse(h.time) + 3600_000) ?? null;
   })();
 
-  // How far the aurora is right now (model cells, not a guess).
-  const near10 = cells ? nearestAurora(cells, place.lat, place.lon, 10) : null;
-  const near30 = cells ? nearestAurora(cells, place.lat, place.lon, 30) : null;
+  const near10 = near?.n10 ?? null;
+  const near30 = near?.n30 ?? null;
+  const sameCell = near10 && near30 && near10.lat === near30.lat && near10.lon === near30.lon;
 
   const need = local?.kpNeeded ?? outlook?.kpNeeded ?? null;
   const reachable = local?.reachable ?? outlook?.reachable ?? true;
@@ -200,8 +209,10 @@ export function SkyPanel({
               <span className="v">{near10.km < 60 ? "Overhead" : `~${Math.round(near10.km / 10) * 10} km ${near10.compass}`}</span>
               <span className="m">
                 nearest model cell ≥ 10% ({near10.prob}%, {Math.abs(near10.lat)}°{near10.lat >= 0 ? "N" : "S"})
-                {near30 && near30 !== near10 ? ` · ≥ 30%: ~${Math.round(near30.km / 10) * 10} km ${near30.compass}` : ""}
+                {near30 && !sameCell ? ` · ≥ 30%: ~${Math.round(near30.km / 10) * 10} km ${near30.compass}` : ""}
+                {gridMeta?.forecastTime && ` · OVATION ${formatUTC(gridMeta.forecastTime, now ?? undefined)}`}
               </span>
+              {gridMeta?.status === "stale" && <span className="asof stale">⚠ Model run out of date</span>}
             </>
           ) : (
             <span className="m">{cells ? "No cell reaches 10% anywhere right now" : "Loading the model…"}</span>
@@ -276,10 +287,6 @@ export function SkyPanel({
       </div>
     </div>
   );
-}
-
-function rank(l: string) {
-  return { good: 4, possible: 3, camera: 2, unlikely: 1, daylight: 0 }[l] ?? 0;
 }
 
 function Welcome({

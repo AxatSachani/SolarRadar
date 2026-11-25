@@ -90,7 +90,10 @@ type Service struct {
 	mu    sync.Mutex
 	subs  map[string]*Subscription
 	dirty bool // delivery bookkeeping changed; flushed once per batch
-	send  func(ctx context.Context, s *Subscription, payload []byte) (int, error)
+	// watchDone: per storm watch, endpoints already notified while a batch
+	// was incomplete (throttled / timed out), so the retry skips them.
+	watchDone map[string]map[string]bool
+	send      func(ctx context.Context, s *Subscription, payload []byte) (int, error)
 }
 
 // NewService loads (or creates) the VAPID key and subscriptions under dir.
@@ -435,6 +438,7 @@ type delivery struct {
 	sub   Subscription
 	msg   []byte
 	level string
+	done  func() // optional: called after a successful delivery
 }
 
 const (
@@ -446,6 +450,13 @@ const (
 // A 429 from a push service stops the rest of the batch (they stay due and are
 // retried next tick: backoff, CLAUDE.md §2.5). The store is written once.
 func (s *Service) sendAll(ctx context.Context, batch []delivery, at time.Time) int {
+	n, _ := s.sendAllComplete(ctx, batch, at)
+	return n
+}
+
+// sendAllComplete also reports whether every delivery was attempted to the
+// end (false after a 429 stop or the batch deadline).
+func (s *Service) sendAllComplete(ctx context.Context, batch []delivery, at time.Time) (int, bool) {
 	ctx, cancel := context.WithTimeout(ctx, batchTimeout)
 	defer cancel()
 	jobs := make(chan delivery)
@@ -463,6 +474,9 @@ func (s *Service) sendAll(ctx context.Context, batch []delivery, at time.Time) i
 					mu.Lock()
 					sent++
 					mu.Unlock()
+					if d.done != nil {
+						d.done()
+					}
 				}
 				if throttled {
 					cancel()
@@ -480,8 +494,32 @@ feed:
 	}
 	close(jobs)
 	wg.Wait()
+	complete := ctx.Err() == nil
 	s.flush()
-	return sent
+	return sent, complete
+}
+
+// Places lists a browser's alert places (the endpoint URL is a secret only
+// that browser holds, so it doubles as the credential). Lets a browser that
+// lost its local list see and remove what the server still has.
+// PlaceInfo is the public view of one alert place (no keys, no endpoint).
+type PlaceInfo struct {
+	Lat   int    `json:"lat"`
+	Lon   int    `json:"lon"`
+	Level string `json:"level"`
+	Label string `json:"label"`
+}
+
+func (s *Service) Places(endpoint string) []PlaceInfo {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	out := []PlaceInfo{}
+	for _, x := range s.subs {
+		if x.Endpoint == endpoint {
+			out = append(out, PlaceInfo{Lat: x.Lat, Lon: x.Lon, Level: x.Level, Label: x.Label})
+		}
+	}
+	return out
 }
 
 // afterSend records one delivery outcome (in memory; flushed per batch).

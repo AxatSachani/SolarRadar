@@ -71,6 +71,24 @@ export function AlertButton({ place }: { place: Place }) {
     if (Notification.permission === "denied") return setState("denied");
     setSaved(loadSaved());
     setState("ready");
+    // The server is the source of truth: if this browser has a push
+    // subscription, rebuild the list from what the server holds (recovers a
+    // cleared local list, drops places the server no longer has).
+    (async () => {
+      try {
+        const reg = await navigator.serviceWorker.getRegistration();
+        const sub = await reg?.pushManager.getSubscription();
+        if (!sub) return;
+        const r = await fetch("/api/v1/push/places", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ endpoint: sub.endpoint }) });
+        if (!r.ok) return;
+        const { places: server } = (await r.json()) as { places: AlertPlace[] };
+        const next: Saved | null = server.length ? { endpoint: sub.endpoint, places: server } : null;
+        store(next);
+        setSaved(next);
+      } catch {
+        /* offline: keep the local list */
+      }
+    })();
   }, []);
 
   const places = saved?.places ?? [];
@@ -94,7 +112,13 @@ export function AlertButton({ place }: { place: Place }) {
         (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(key.publicKey) }));
       const j = sub.toJSON();
       const label = short(place.label);
-      await post("subscribe", { endpoint: j.endpoint, keys: j.keys, expirationTime: j.expirationTime ?? null, lat: place.lat, lon: place.lon, level, label });
+      const reg1 = (p: AlertPlace) =>
+        post("subscribe", { endpoint: j.endpoint, keys: j.keys, expirationTime: j.expirationTime ?? null, lat: p.lat, lon: p.lon, level: p.level, label: p.label });
+      // The browser's push endpoint can change (e.g. permissions reset): move
+      // every saved place to the new endpoint so none is silently orphaned.
+      const carried = saved && saved.endpoint !== j.endpoint ? places.filter((p) => !(p.lat === place.lat && p.lon === place.lon)) : [];
+      for (const p of carried) await reg1(p);
+      await reg1({ lat: place.lat, lon: place.lon, label, level });
       const next: Saved = {
         endpoint: j.endpoint!,
         places: [...places.filter((p) => !(p.lat === place.lat && p.lon === place.lon)), { lat: place.lat, lon: place.lon, label, level }],

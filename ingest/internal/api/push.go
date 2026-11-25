@@ -24,6 +24,7 @@ func (s *Server) routesPush(mux *http.ServeMux, rl *rateLimiter) {
 	mux.Handle("POST /v1/push/subscribe", rl.wrap(http.HandlerFunc(s.pushSubscribe)))
 	mux.Handle("POST /v1/push/unsubscribe", rl.wrap(http.HandlerFunc(s.pushUnsubscribe)))
 	mux.Handle("POST /v1/push/test", rl.wrap(http.HandlerFunc(s.pushTest)))
+	mux.Handle("POST /v1/push/places", rl.wrap(http.HandlerFunc(s.pushPlaces)))
 }
 
 func readJSON(w http.ResponseWriter, r *http.Request, into any) bool {
@@ -143,4 +144,17 @@ func (s *Server) pushTest(w http.ResponseWriter, r *http.Request) {
 	default:
 		writeJSON(w, 200, "no-store", map[string]any{"ok": true})
 	}
+}
+
+// pushPlaces lists a browser's alert places (POST so the endpoint, which acts
+// as the credential, never appears in URLs or logs).
+func (s *Server) pushPlaces(w http.ResponseWriter, r *http.Request) {
+	var req endpointReq
+	if s.Push == nil || !readJSON(w, r, &req) {
+		if s.Push == nil {
+			writeError(w, http.StatusServiceUnavailable, "alerts are not enabled")
+		}
+		return
+	}
+	writeJSON(w, 200, "no-store", map[string]any{"places": s.Push.Places(req.Endpoint)})
 }
