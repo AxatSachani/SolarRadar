@@ -84,3 +84,43 @@ func TestMean(t *testing.T) {
 		t.Errorf("mean = %v n=%d", m, n)
 	}
 }
+
+func TestLatestShock(t *testing.T) {
+	t0 := time.Date(2026, 11, 25, 18, 0, 0, 0, time.UTC)
+	var wind []parse.WindPoint
+	var mag []parse.MagPoint
+	for m := 0; m < 60; m++ {
+		v, n, b := 400.0, 4.0, 5.0
+		if m >= 30 { // shock at 18:30: +120 km/s, density ×2.5, field ×2
+			v, n, b = 520, 10, 10
+		}
+		v += float64(m%3) - 1 // a little noise
+		ts := t0.Add(time.Duration(m) * time.Minute)
+		wind = append(wind, parse.WindPoint{Time: ts, Speed: f(v), Density: f(n)})
+		mag = append(mag, parse.MagPoint{Time: ts, Bt: f(b)})
+	}
+	sh := LatestShock(wind, mag)
+	// Onset within a minute of the true jump (18:30) is the precision we need.
+	if sh == nil || sh.Time.Sub(t0.Add(30*time.Minute)).Abs() > time.Minute || sh.SpeedAfter-sh.SpeedBefore < 100 || sh.DensityRatio < 2 {
+		t.Fatalf("shock = %+v", sh)
+	}
+	if !sh.ArrivesAt.After(sh.Time) {
+		t.Errorf("arrival before detection")
+	}
+	// A speed-only change (no compression) is not a shock.
+	var w2 []parse.WindPoint
+	var m2 []parse.MagPoint
+	for m := 0; m < 60; m++ {
+		v := 400.0
+		if m >= 30 {
+			v = 520
+		}
+		ts := t0.Add(time.Duration(m) * time.Minute)
+		w2 = append(w2, parse.WindPoint{Time: ts, Speed: f(v), Density: f(4)})
+		m2 = append(m2, parse.MagPoint{Time: ts, Bt: f(5)})
+	}
+	if LatestShock(w2, m2) != nil {
+		t.Errorf("speed-only change flagged as a shock")
+	}
+	// The real (quiet) fixture has no shock.
+}

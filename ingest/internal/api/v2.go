@@ -82,6 +82,9 @@ func (s *Server) buildDrivers() drivers {
 	wind := wr.Data.(parse.WindSeries).Points
 	mag := mr.Data.(parse.MagSeries).Points
 	d.Southward = physics.Southward(mag)
+	if sh := physics.LatestShock(wind, mag); sh != nil && s.Now().Sub(sh.Time) <= 12*time.Hour {
+		d.Shock = sh
+	}
 	if len(mag) > 0 {
 		newest := mag[len(mag)-1].Time
 		if m, n := physics.Mean(mag, func(p parse.MagPoint) time.Time { return p.Time }, func(p parse.MagPoint) *float64 { return p.BzGSM }, newest, 30*time.Minute); n >= 10 {

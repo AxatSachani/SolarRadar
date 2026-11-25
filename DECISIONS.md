@@ -377,3 +377,16 @@ another's); storm-watch notices go once per browser; a 404/410 from the push
 service removes every place of that browser; key rotation updates all of a
 browser's places. Unsubscribe takes an optional lat/lon (one place) or none
 (all). Existing single-place stores load unchanged.
+
+## D-026 · Automatic interplanetary-shock detection (2026-11-26)
+
+`physics.LatestShock` flags a possible fast-forward shock at L1 when, for
+medians over 10 min after vs before a minute, speed rises ≥ 40 km/s AND
+density ≥ ×1.3 AND total field ≥ ×1.3 (each side ≥ 5 measured samples) — the
+standard simultaneous-compression signature, conservative to avoid noise.
+Median windows create a plateau of qualifying minutes, so the onset is the
+middle of the plateau of maximum jump (tested on a synthetic step: within
+1 min; a speed-only change is rejected). Shown for 12 h as "possible shock,
+automatic detection" with the ≈ arrival time at Earth; never pushed.
+**Revisit:** false positives in real data → raise thresholds or add a
+temperature-ratio criterion.

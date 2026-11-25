@@ -6,6 +6,7 @@ package physics
 
 import (
 	"math"
+	"sort"
 	"time"
 
 	"solarradar/ingest/internal/parse"
@@ -128,4 +129,128 @@ func Mean[T any](pts []T, at func(T) time.Time, get func(T) *float64, to time.Ti
 		return 0, 0
 	}
 	return sum / float64(n), n
+}
+
+// Shock is a possible interplanetary (fast-forward) shock seen at L1: a
+// sustained, simultaneous jump in speed, density and field strength — the
+// signature of an arriving CME or a strong stream interface.
+type Shock struct {
+	Time         time.Time `json:"time"`
+	SpeedBefore  float64   `json:"speedBefore"`
+	SpeedAfter   float64   `json:"speedAfter"`
+	DensityRatio float64   `json:"densityRatio"`
+	BtRatio      float64   `json:"btRatio"`
+	ArrivesAt    time.Time `json:"arrivesAt"` // ≈ at Earth, at the post-shock speed
+}
+
+// Shock criteria (conservative; medians over ShockWindow on each side).
+const (
+	ShockWindow     = 10 * time.Minute
+	ShockMinDV      = 40.0 // km/s
+	ShockMinNRatio  = 1.3
+	ShockMinBRatio  = 1.3
+	shockMinSamples = 5
+)
+
+func median(v []float64) float64 {
+	if len(v) == 0 {
+		return math.NaN()
+	}
+	c := append([]float64(nil), v...)
+	sort.Float64s(c)
+	if len(c)%2 == 1 {
+		return c[len(c)/2]
+	}
+	return (c[len(c)/2-1] + c[len(c)/2]) / 2
+}
+
+// LatestShock scans the series for the most recent minute where the medians
+// over the 10 minutes after exceed those over the 10 minutes before by all
+// three criteria. Needs ≥ 5 measured samples on each side of each quantity.
+func LatestShock(wind []parse.WindPoint, mag []parse.MagPoint) *Shock {
+	type s struct {
+		t       time.Time
+		v, n, b *float64
+	}
+	byMin := map[int64]*s{}
+	var keys []int64
+	get := func(t time.Time) *s {
+		k := t.Truncate(time.Minute).Unix()
+		if byMin[k] == nil {
+			byMin[k] = &s{t: t.Truncate(time.Minute)}
+			keys = append(keys, k)
+		}
+		return byMin[k]
+	}
+	for _, p := range wind {
+		x := get(p.Time)
+		x.v, x.n = p.Speed, p.Density
+	}
+	for _, p := range mag {
+		get(p.Time).b = p.Bt
+	}
+	sort.Slice(keys, func(i, j int) bool { return keys[i] < keys[j] })
+	rows := make([]*s, len(keys))
+	for i, k := range keys {
+		rows[i] = byMin[k]
+	}
+	collect := func(from, to time.Time, f func(*s) *float64) []float64 {
+		var out []float64
+		for _, r := range rows {
+			if !r.t.Before(from) && r.t.Before(to) {
+				if v := f(r); v != nil {
+					out = append(out, *v)
+				}
+			}
+		}
+		return out
+	}
+	V := func(r *s) *float64 { return r.v }
+	N := func(r *s) *float64 { return r.n }
+	B := func(r *s) *float64 { return r.b }
+	// Scan back from the newest data. Median windows make every minute within
+	// ~half a window of the jump qualify with the same size (a plateau), so
+	// collect the most recent contiguous qualifying run, keep the minutes whose
+	// jump is within 1 km/s of the largest, and report the MIDDLE one: the onset.
+	var run []Shock
+	for i := len(rows) - 1; i >= 0; i-- {
+		t := rows[i].t
+		vb, va := collect(t.Add(-ShockWindow), t, V), collect(t, t.Add(ShockWindow), V)
+		nb, na := collect(t.Add(-ShockWindow), t, N), collect(t, t.Add(ShockWindow), N)
+		bb, ba := collect(t.Add(-ShockWindow), t, B), collect(t, t.Add(ShockWindow), B)
+		ok := len(vb) >= shockMinSamples && len(va) >= shockMinSamples && len(nb) >= shockMinSamples &&
+			len(na) >= shockMinSamples && len(bb) >= shockMinSamples && len(ba) >= shockMinSamples
+		var v1, v2, n1, n2, b1, b2 float64
+		if ok {
+			v1, v2 = median(vb), median(va)
+			n1, n2 = median(nb), median(na)
+			b1, b2 = median(bb), median(ba)
+			ok = n1 > 0 && b1 > 0 && v2-v1 >= ShockMinDV && n2/n1 >= ShockMinNRatio && b2/b1 >= ShockMinBRatio
+		}
+		if ok {
+			run = append(run, Shock{
+				Time: t, SpeedBefore: v1, SpeedAfter: v2,
+				DensityRatio: math.Round(n2/n1*10) / 10, BtRatio: math.Round(b2/b1*10) / 10,
+			})
+		} else if len(run) > 0 {
+			break // end of the most recent qualifying run
+		}
+	}
+	if len(run) == 0 {
+		return nil
+	}
+	maxDV := 0.0
+	for _, x := range run {
+		maxDV = math.Max(maxDV, x.SpeedAfter-x.SpeedBefore)
+	}
+	var top []Shock
+	for _, x := range run {
+		if x.SpeedAfter-x.SpeedBefore >= maxDV-1 {
+			top = append(top, x)
+		}
+	}
+	best := top[len(top)/2] // run is newest-first; the middle is the same either way
+	best.SpeedBefore, best.SpeedAfter = math.Round(best.SpeedBefore), math.Round(best.SpeedAfter)
+	best.ArrivesAt = best.Time.Add(L1Delay(best.SpeedAfter))
+	return &best
 }
