@@ -43,7 +43,7 @@ export default async function CitiesIndex() {
   return (
     <div className="app">
       <SiteHeader />
-      <main className="wrap" style={{ paddingBottom: 40 }}>
+      <main id="main" className="wrap" style={{ paddingBottom: 40 }}>
         <section className="section" style={{ paddingTop: 28 }}>
           <div className="label">Aurora by place</div>
           <h1 style={{ fontSize: "var(--step-4)", margin: "8px 0 12px" }}>Where can you see the aurora tonight?</h1>

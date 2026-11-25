@@ -65,7 +65,7 @@ export default async function CityPage({ params }: Props) {
     <div className="app">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
       <SiteHeader />
-      <main className="wrap" style={{ paddingBottom: 40 }}>
+      <main id="main" className="wrap" style={{ paddingBottom: 40 }}>
         <nav className="small faint" style={{ paddingTop: 20 }} aria-label="Breadcrumb">
           <a href="/">SolarRadar</a> / <a href="/aurora">Aurora by city</a> / {c.name}
         </nav>

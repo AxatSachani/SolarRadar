@@ -9,7 +9,7 @@ export default function Privacy() {
   return (
     <div className="app">
       <SiteHeader />
-      <main className="wrap" style={{ paddingBottom: 48 }}>
+      <main id="main" className="wrap" style={{ paddingBottom: 48 }}>
         <article className="section article" style={{ maxWidth: "var(--measure)", paddingTop: 28 }}>
           <h1 style={{ fontSize: "var(--step-3)", marginBottom: 14 }}>Privacy</h1>
           <p>SolarRadar has no accounts, no ads, no analytics and no third-party trackers.</p>

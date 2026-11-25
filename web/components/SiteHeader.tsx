@@ -3,6 +3,10 @@ import { Logo } from "./ui";
 // Header for content pages (cities, explainers). The live dashboard has its own.
 export function SiteHeader() {
   return (
+    <>
+    <a className="skip" href="#main">
+      Skip to content
+    </a>
     <header className="topbar">
       <div className="wrap">
         <div className="topbar-row">
@@ -25,5 +29,6 @@ export function SiteHeader() {
         </div>
       </div>
     </header>
+    </>
   );
 }

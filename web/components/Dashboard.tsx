@@ -181,10 +181,13 @@ export function Dashboard({
 
   return (
     <div className="app">
+      <a className="skip" href="#main">
+        Skip to content
+      </a>
       <TopBar theme={theme} setTheme={setTheme} onPlace={choose} onLocate={locate} dataAgeSec={windAge} />
       <Ticker data={data} now={now} />
 
-      <main className="wrap">
+      <main className="wrap" id="main" tabIndex={-1}>
         {banner && (
           <div className="cme-alert" role="note" style={{ marginTop: 16 }}>
             <span className="label" style={{ color: "var(--aurora-high)" }}>

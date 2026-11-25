@@ -6,7 +6,7 @@ export function Article({ slug, kicker, children }: { slug: string; kicker: stri
   return (
     <div className="app">
       <SiteHeader />
-      <main className="wrap" style={{ paddingBottom: 48 }}>
+      <main id="main" className="wrap" style={{ paddingBottom: 48 }}>
         <article className="section article" style={{ maxWidth: "var(--measure)", paddingTop: 28 }}>
           <nav className="small faint" aria-label="Breadcrumb" style={{ marginBottom: 12 }}>
             <a href="/learn">Learn</a> / {l.title}

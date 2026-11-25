@@ -1578,3 +1578,25 @@ code {
 .scale-level.hi {
   color: var(--aurora-high);
 }
+
+/* Keyboard users: skip straight past the header. */
+.skip {
+  position: absolute;
+  left: 12px;
+  top: -48px;
+  z-index: 100;
+  background: var(--text);
+  color: var(--bg);
+  padding: 8px 14px;
+  border-radius: 6px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.skip:focus {
+  top: 12px;
+}
+
+main:focus {
+  outline: none;
+}

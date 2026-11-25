@@ -12,7 +12,7 @@ export default function Learn() {
   return (
     <div className="app">
       <SiteHeader />
-      <main className="wrap" style={{ paddingBottom: 48 }}>
+      <main id="main" className="wrap" style={{ paddingBottom: 48 }}>
         <section className="section" style={{ paddingTop: 28 }}>
           <div className="label">Learn</div>
           <h1 style={{ fontSize: "var(--step-3)", margin: "8px 0 18px" }}>Aurora and space weather, explained</h1>
