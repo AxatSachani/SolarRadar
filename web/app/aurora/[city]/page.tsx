@@ -159,6 +159,16 @@ export default async function CityPage({ params }: Props) {
           )}
         </section>
 
+        <section className="section" aria-labelledby="h-embed" style={{ maxWidth: "var(--measure)" }}>
+          <h2 id="h-embed" style={{ fontSize: "var(--step-1)", marginBottom: 8 }}>
+            Show live odds for {c.name} on your site
+          </h2>
+          <p className="small muted" style={{ marginBottom: 8 }}>
+            Free for tour operators, hotels and blogs. It updates itself and links back here.
+          </p>
+          <pre className="snippet">{`<iframe src="https://allinoneradar.com/embed/${c.slug}" width="440" height="170" style="border:0" title="Aurora forecast for ${c.name}" loading="lazy"></iframe>`}</pre>
+        </section>
+
         <section className="section" aria-labelledby="h-near">
           <h2 id="h-near" style={{ fontSize: "var(--step-1)", marginBottom: 10 }}>
             Nearby

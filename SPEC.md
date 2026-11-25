@@ -138,6 +138,7 @@ vs. verdicts) and log the change in DECISIONS.md.
 | 9 | Dashboard v2 (D-015) + volumetric sky view (D-016) | ✅ 2026-11-26 |
 | 10 | Aurora replay (recorded OVATION runs), "happening now" places, storm-mode refresh | ✅ 2026-11-26 |
 | 11 | Clearer skies within a drive (`/v1/sky/nearby`, D-019) | ✅ 2026-11-26 |
+| 15 | Storm-watch push notices (D-022), globe view (D-023), daily briefing, embeddable widget `/embed/[city]` (framable; all else `frame-ancestors 'none'`) | ✅ 2026-11-26 |
 | 14 | "Already on its way" (time-shifted L1 wind), 4-week trip planner per place, skip links, production image fixes (D-021) | ✅ 2026-11-26 |
 | 13 | NOAA Kp forecast skill tracking (D-020), NOAA R/S/G "levels now" with impacts | ✅ 2026-11-26 |
 | 12 | Storm mode: CDN rules, capped page staleness, cacheable share images, measured origin capacity (docs/storm-mode.md) | ✅ 2026-11-26 |

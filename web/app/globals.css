@@ -1641,3 +1641,49 @@ main:focus {
 .brief p {
   color: var(--text);
 }
+
+/* ---------- embed widget ---------- */
+
+.embed {
+  padding: 8px;
+}
+
+.embed-card {
+  display: grid;
+  gap: 8px;
+  padding: 14px 16px;
+  border: 1px solid var(--line-2);
+  border-radius: 10px;
+  background: var(--panel);
+  color: var(--text);
+  text-decoration: none;
+  max-width: 420px;
+}
+
+.embed-card .verdict-level {
+  justify-self: start;
+}
+
+.embed-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  font-size: var(--step--1);
+  color: var(--text-2);
+}
+
+.embed-row b {
+  color: var(--text);
+}
+
+.snippet {
+  white-space: pre-wrap;
+  word-break: break-all;
+  font-family: var(--mono);
+  font-size: var(--step--2);
+  color: var(--text-2);
+  background: var(--bg-raise);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 10px 12px;
+}

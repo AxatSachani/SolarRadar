@@ -24,6 +24,10 @@ const csp = [
   ...(isDev ? [] : ["upgrade-insecure-requests"]),
 ].join("; ");
 
+// Embeds (/embed/*) may be framed by any site; everything else stays
+// unframeable. Same policy otherwise.
+const embedCsp = csp.replace("frame-ancestors 'none'", "frame-ancestors *");
+
 const config: NextConfig = {
   output: "standalone",
   // ISR pages: a CDN may serve stale HTML for at most 10 min while it
@@ -71,6 +75,14 @@ const config: NextConfig = {
           { key: "X-Content-Type-Options", value: "nosniff" },
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
           { key: "Permissions-Policy", value: "geolocation=(self), camera=(), microphone=()" },
+        ],
+      },
+      // Must come after the global rule: for the same header key the last match wins.
+      {
+        source: "/embed/:path*",
+        headers: [
+          { key: "Content-Security-Policy", value: embedCsp },
+          { key: "Cache-Control", value: "public, s-maxage=120, stale-while-revalidate=300" },
         ],
       },
     ];
