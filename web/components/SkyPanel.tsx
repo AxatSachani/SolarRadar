@@ -7,6 +7,7 @@ import type { SelectedPlace } from "./TopBar";
 import { AlertButton } from "./AlertButton";
 import { SkyView } from "./SkyView";
 import { MoonIcon } from "./ui";
+import { cameraAdvice } from "@/lib/camera";
 
 const LEVEL_WORD: Record<string, string> = {
   likely: "Likely now",
@@ -193,6 +194,29 @@ export function SkyPanel({
             <span className="m">{outlook?.cloudsStatus === "unavailable" ? "Cloud forecast unavailable right now" : "Loading forecast…"}</span>
           )}
         </div>
+
+        {v && local && (
+          <details className="fact camera" style={{ gridColumn: "1 / -1", borderRight: 0 }}>
+            <summary>
+              <span className="label">Photograph it · starting settings for tonight</span>
+            </summary>
+            {(() => {
+              const c = cameraAdvice(Math.max(v.overheadProbability, v.horizonProbability), local.moon.illumination, local.moon.altitude > 0, local.darkNow);
+              return (
+                <div className="kv" style={{ marginTop: 8 }}>
+                  <span className="faint">Camera</span>
+                  <span>
+                    ISO {c.iso} · {c.seconds} s · {c.aperture}
+                  </span>
+                  <span className="faint">Phone</span>
+                  <span>{c.phone}</span>
+                  <span className="faint">Why</span>
+                  <span className="muted">{c.note}</span>
+                </div>
+              );
+            })()}
+          </details>
+        )}
 
         <div className="fact" style={{ gridColumn: "1 / -1", borderRight: 0 }}>
           <span className="label">Best chance in the next 3 nights</span>

@@ -1537,3 +1537,20 @@ code {
     grid-template-columns: 260px minmax(0, 1fr);
   }
 }
+
+.fact.camera summary {
+  cursor: pointer;
+  list-style: none;
+}
+
+.fact.camera summary::-webkit-details-marker {
+  display: none;
+}
+
+.fact.camera summary .label::after {
+  content: " ▾";
+}
+
+.fact.camera[open] summary .label::after {
+  content: " ▴";
+}
