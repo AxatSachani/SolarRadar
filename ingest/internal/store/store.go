@@ -25,7 +25,9 @@ type Meta struct {
 
 type Store struct{ dir string }
 
-var safeID = regexp.MustCompile(`^[a-z0-9_]+$`)
+// Upper case is allowed: SDO names a band "HMIIC" (feed id sun_HMIIC). No path
+// separators or dots, so an id can never escape DATA_DIR.
+var safeID = regexp.MustCompile(`^[A-Za-z0-9_]+$`)
 
 func New(dir string) (*Store, error) {
 	if err := os.MkdirAll(dir, 0o750); err != nil {
