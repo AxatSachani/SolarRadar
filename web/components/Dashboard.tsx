@@ -23,15 +23,15 @@ import { StatusFooter } from "./StatusFooter";
 import { Ticker } from "./Ticker";
 import { TopBar, type SelectedPlace } from "./TopBar";
 import { Logo, SectionHead } from "./ui";
-import { LazyMount } from "./LazyMount";
+import { LazyMount, Loading } from "./LazyMount";
 
 // Below-the-fold sections are code-split and mounted near the viewport.
-const ClearSkies = dynamic(() => import("./ClearSkies").then((m) => m.ClearSkies));
-const CmeTracker = dynamic(() => import("./CmeTracker").then((m) => m.CmeTracker));
-const FieldPanel = dynamic(() => import("./FieldPanel").then((m) => m.FieldPanel));
-const ForecastPanel = dynamic(() => import("./ForecastPanel").then((m) => m.ForecastPanel));
-const MonthPlanner = dynamic(() => import("./MonthPlanner").then((m) => m.MonthPlanner));
-const SunPanel = dynamic(() => import("./SunPanel").then((m) => m.SunPanel));
+const ClearSkies = dynamic(() => import("./ClearSkies").then((m) => m.ClearSkies), { loading: () => <Loading minHeight={300} /> });
+const CmeTracker = dynamic(() => import("./CmeTracker").then((m) => m.CmeTracker), { loading: () => <Loading minHeight={600} /> });
+const FieldPanel = dynamic(() => import("./FieldPanel").then((m) => m.FieldPanel), { loading: () => <Loading minHeight={1200} /> });
+const ForecastPanel = dynamic(() => import("./ForecastPanel").then((m) => m.ForecastPanel), { loading: () => <Loading minHeight={900} /> });
+const MonthPlanner = dynamic(() => import("./MonthPlanner").then((m) => m.MonthPlanner), { loading: () => <Loading minHeight={500} /> });
+const SunPanel = dynamic(() => import("./SunPanel").then((m) => m.SunPanel), { loading: () => <Loading minHeight={900} /> });
 
 function load<T>(key: string): T | null {
   try {
@@ -76,7 +76,14 @@ export function Dashboard({
     const qLon = Number(qs.get("lon"));
     const fromLink =
       qs.has("lat") && Number.isInteger(qLat) && Number.isInteger(qLon) && Math.abs(qLat) <= 90 && Math.abs(qLon) <= 180
-        ? { lat: qLat, lon: qLon, label: `Alert place (near ${formatLat(qLat)} ${formatLon(qLon)})` }
+        ? {
+            lat: qLat,
+            lon: qLon,
+            // A shared or alert link may carry its place name (sanitized, capped).
+            label:
+              (qs.get("label") ?? "").replace(/[^\p{L}\p{N} ,.'()°-]/gu, "").slice(0, 60).trim() ||
+              `Place near ${formatLat(qLat)} ${formatLon(qLon)}`,
+          }
         : null;
     const p = c
       ? { lat: Math.round(c.lat), lon: Math.round(c.lon), label: `${c.name}, ${c.region}`, tz: c.tz }
@@ -107,9 +114,23 @@ export function Dashboard({
     };
   }, []);
 
+  // Device clock error, estimated from snapshots: clientNow − generatedAt is
+  // (clock skew + snapshot age ≥ 0), so the minimum over the session, ignoring
+  // anything > 15 min (that's a stale cached snapshot, not a clock), is the skew.
+  const [skewMs, setSkewMs] = useState(0);
+  const skewSeen = useMemo(() => ({ min: Infinity }), []);
+
   // Storm mode: during G1+ conditions refresh twice as often (cheap: CDN-cached).
   const [storm, setStorm] = useState(false);
   const live = useResource<Now>("/v1/now", { every: storm ? 30_000 : 60_000, initial: initialNow });
+  useEffect(() => {
+    if (!live.data || !navigator.onLine) return;
+    const raw = Date.now() - Date.parse(live.data.generatedAt);
+    if (Math.abs(raw) <= 15 * 60_000 && raw < skewSeen.min) {
+      skewSeen.min = raw;
+      setSkewMs(raw);
+    }
+  }, [live.data, skewSeen]);
   useEffect(() => {
     const kp = live.data?.kpEstimate.latest?.kp ?? 0;
     setStorm(kp >= 5);
@@ -198,10 +219,11 @@ export function Dashboard({
   }
 
   // Ages are computed HERE from each reading's own timestamp, never taken from
-  // the response: a response served from the offline cache would otherwise
-  // keep claiming the age it had when it was cached.
-  const windAge = data.solarWind.plasmaTime && now ? Math.max(0, (now.getTime() - Date.parse(data.solarWind.plasmaTime)) / 1000) : null;
-  const snapshotAgeMin = now ? (now.getTime() - Date.parse(data.generatedAt)) / 60_000 : 0;
+  // the response (a response from the offline cache would keep claiming the
+  // age it had when cached) — corrected for this device's clock error.
+  const serverNow = now ? now.getTime() - skewMs : 0;
+  const windAge = data.solarWind.plasmaTime && now ? Math.max(0, (serverNow - Date.parse(data.solarWind.plasmaTime)) / 1000) : null;
+  const snapshotAgeMin = now ? (serverNow - Date.parse(data.generatedAt)) / 60_000 : 0;
   const oldSnapshot = snapshotAgeMin > 10;
   const banner = stormBanner(data, now);
 

@@ -18,9 +18,12 @@ export default async function Embed({ params }: { params: Promise<{ city: string
   const c = citiesBySlug.get((await params).city);
   if (!c) notFound();
   const [point, now] = await Promise.all([getPoint(Math.round(c.lat), Math.round(c.lon)), getNow()]);
+  // Feed health is shown, never hidden: a stale model or Kp is labeled.
   const v = point.ok ? point.data.verdict : null;
+  const modelStatus = point.ok ? point.data.status : "down";
   const local = point.ok ? point.data.local : null;
-  const kp = now.ok ? now.data.kpEstimate.latest?.kp : undefined;
+  const kpPoint = now.ok && now.data.kpEstimate.status !== "down" ? now.data.kpEstimate.latest : null;
+  const kpStale = now.ok && now.data.kpEstimate.status === "stale";
   return (
     <main className="embed">
       {/* Blend into the host page: only the card is opaque. */}
@@ -28,12 +31,15 @@ export default async function Embed({ params }: { params: Promise<{ city: string
       <a href={`/aurora/${c.slug}`} target="_blank" rel="noopener" className="embed-card">
         <span className="label">Aurora · {c.name}</span>
         <span className={`verdict-level lvl-${v?.level ?? "unlikely"}`}>{v ? WORD[v.level] : "Model unavailable"}</span>
+        {v && modelStatus === "stale" && <span className="asof stale">⚠ Model run out of date ({formatUTC(v.forecastTime)})</span>}
         <span className="embed-row">
           <span>
             <b>{v ? `${Math.max(v.overheadProbability, v.horizonProbability)}%` : "—"}</b> model
           </span>
           <span>
-            Kp <b>{kp != null ? kpThirds(kp) : "—"}</b> / needs <b>{local ? (local.reachable ? kpThirds(local.kpNeeded) : ">9") : "—"}</b>
+            Kp <b>{kpPoint ? kpThirds(kpPoint.kp) : "—"}</b>
+            {kpPoint && ` est. ${formatUTC(kpPoint.time)}${kpStale ? " ⚠ old" : ""}`} / needs{" "}
+            <b>{local ? (local.reachable ? kpThirds(local.kpNeeded) : ">9") : "—"}</b>
           </span>
           <span>
             {local?.darkNow

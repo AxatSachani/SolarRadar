@@ -104,10 +104,13 @@ func RegistryWith(nasaKey string) []Feed {
 	}
 	for _, b := range parse.SunBands {
 		fs = append(fs, Feed{
-			ID:         "sunmovie_" + b.Band,
-			URL:        "https://sdo.gsfc.nasa.gov/assets/img/latest/mpeg/latest_512_" + b.Band + ".mp4",
-			Cadence:    time.Hour,
-			StaleAfter: 4 * time.Hour,
+			ID:      "sunmovie_" + b.Band,
+			URL:     "https://sdo.gsfc.nasa.gov/assets/img/latest/mpeg/latest_512_" + b.Band + ".mp4",
+			Cadence: time.Hour,
+			// SDO regenerates the 48 h movies only a few times a day (observed
+			// 2026-11-26: Last-Modified 17:32 UTC, unchanged at 22:55), so a
+			// few-hours-old movie is normal; flag only a missed day.
+			StaleAfter: 26 * time.Hour,
 			Parse:      parse.ParseSunMovie(b.Band),
 			Binary:     true,
 			Timeout:    5 * time.Minute, // up to ~12 MB

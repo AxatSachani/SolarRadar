@@ -10,18 +10,24 @@ export function ShareButton({ place, headline }: { place: Place; headline?: stri
   const [msg, setMsg] = useState<string | null>(null);
   const city = CITIES.find((c) => Math.round(c.lat) === place.lat && Math.round(c.lon) === place.lon && place.label.startsWith(c.name));
   const share = async () => {
-    const url = city ? `${location.origin}/aurora/${city.slug}` : `${location.origin}/?lat=${place.lat}&lon=${place.lon}`;
+    const name = place.label.split("(")[0].trim().slice(0, 60);
+    const url = city
+      ? `${location.origin}/aurora/${city.slug}`
+      : `${location.origin}/?lat=${place.lat}&lon=${place.lon}&label=${encodeURIComponent(name)}`;
     const text = `${headline ?? "Aurora forecast"} — ${place.label.split("(")[0].trim()} · SolarRadar`;
     try {
-      if (navigator.share) {
+      if (typeof navigator.share === "function") {
         await navigator.share({ title: "SolarRadar aurora forecast", text, url });
       } else {
         await navigator.clipboard.writeText(`${text} ${url}`);
         setMsg("Link copied");
         setTimeout(() => setMsg(null), 2500);
       }
-    } catch {
-      /* user cancelled the share sheet */
+    } catch (e) {
+      // Only a cancelled share sheet is silent; anything else gets feedback.
+      if ((e as Error)?.name === "AbortError") return;
+      setMsg("Couldn't copy — copy the address bar");
+      setTimeout(() => setMsg(null), 4000);
     }
   };
   return (
