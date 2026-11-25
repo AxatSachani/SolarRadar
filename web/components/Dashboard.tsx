@@ -15,6 +15,7 @@ import { decodeGrid } from "@/lib/auroraMap";
 import { useResource } from "@/lib/useResource";
 import { citiesBySlug } from "@/lib/cities";
 import { AuroraMap } from "./AuroraMap";
+import { CalendarLinks } from "./CalendarLinks";
 import { Chain } from "./Chain";
 import { NightPlanner } from "./NightPlanner";
 import { NowSpots } from "./NowSpots";
@@ -284,6 +285,7 @@ export function Dashboard({
             kicker="Planner"
             title={place ? `The next 3 nights in ${place.label.split(",")[0]}` : "The next 3 nights"}
             lede="When to go out: NOAA's 3-hour Kp forecast against the Kp your latitude needs, only while it's actually dark, with clouds and moonlight."
+            right={place ? <CalendarLinks place={place} /> : undefined}
           />
           <NightPlanner outlook={place ? outlook.data : null} placeTz={place?.tz} now={now} />
           {place && (

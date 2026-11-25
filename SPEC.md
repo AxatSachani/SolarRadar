@@ -90,6 +90,7 @@ say "as of …". Missing data is `null` — never zero, never a guess.
 | `/v1/sky/nearby?lat=&lon=` | 60 s, rate-limited | 13 points (the cell, ~110 km ring, ~220 km cross): distance/compass, cloud now and mean over tonight's dark window (Open-Meteo, one multi-location call), live verdict, Kp needed; `best` = clearest point ≥ 20 pp better than here, else null |
 | `/v1/kp/verification?days=1..60` | 5 min | per 3-h bin: NOAA's prediction seen 21–27 h and 0–6 h ahead, observed Kp; skill (MAE, bias, % within 1 Kp, storm hits/false alarms) per lead (D-020) |
 | `/v1/aurora/month?lat=&lon=` | 30 min, rate-limited | each remaining day of NOAA's 27-day outlook: largest Kp, this place's dark hours, Moon illumination and moon-up hours while dark, level vs Kp needed, ranking score |
+| web `/calendar.ics?lat=&lon=&label=&min=` | 30 min | Subscribable iCalendar of aurora windows for a place: merged dark 3-h bins ≥ threshold from the outlook, plus top long-range nights (all-day); stable UIDs; REFRESH-INTERVAL 3 h |
 | `/v1/push/key` | 1 h | `{enabled, publicKey}` (VAPID, base64url) |
 | `POST /v1/push/subscribe` | — | JSON `{endpoint, keys{p256dh,auth}, lat, lon, level: low|possible|likely, label}` → 201; known push services only (D-017); up to 5 places per endpoint, 409 beyond (D-025) |
 | `POST /v1/push/unsubscribe` | — | `{endpoint, lat?, lon?}` → 200 (idempotent); with lat/lon removes one place, without removes all (D-025) |
