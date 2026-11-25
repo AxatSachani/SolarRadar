@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import type { DstPoint, FeedStatus, HemiPowerPoint, KpResponse, SolarWindResponse } from "@/lib/types";
 import { useResource } from "@/lib/useResource";
 import { AsOf } from "./AsOf";
+import { Incoming } from "./Incoming";
 import { KpChart } from "./KpChart";
 import { TimeSeries } from "./TimeSeries";
 
@@ -25,6 +26,7 @@ export function FieldPanel({ kp, now }: { kp: KpResponse | null; now: Date | nul
 
   return (
     <div className="grid" ref={lazy}>
+      <Incoming rows={rows} now={now} />
       <div className="panel">
         <div className="panel-head">
           <h3>Solar wind at L1</h3>
