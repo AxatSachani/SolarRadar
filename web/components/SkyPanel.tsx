@@ -6,6 +6,7 @@ import { PLACES } from "@/lib/places";
 import type { SelectedPlace } from "./TopBar";
 import { AlertButton } from "./AlertButton";
 import { ShareButton } from "./ShareButton";
+import { WatchMode } from "./WatchMode";
 import { SkyView } from "./SkyView";
 import { MoonIcon } from "./ui";
 import { cameraAdvice } from "@/lib/camera";
@@ -30,6 +31,7 @@ export function SkyPanel({
   onLocate,
   onPlace,
   geoMsg,
+  setRed,
 }: {
   place: SelectedPlace | null;
   point: AuroraPointResponse | null;
@@ -41,6 +43,7 @@ export function SkyPanel({
   onLocate: () => void;
   onPlace: (p: SelectedPlace) => void;
   geoMsg: string | null;
+  setRed: () => void;
 }) {
   if (!place) return <Welcome onLocate={onLocate} onPlace={onPlace} geoMsg={geoMsg} data={data} />;
 
@@ -100,6 +103,7 @@ export function SkyPanel({
         <div style={{ marginTop: 14 }}>
           <AlertButton place={place} />
         </div>
+        <WatchMode level={v?.level ?? null} headline={v?.headline ?? null} setRed={setRed} />
         {v && (
           <p className="provenance" style={{ marginTop: 10 }}>
             NOAA OVATION model for {formatUTC(v.forecastTime, now ?? undefined)} (solar wind measured{" "}

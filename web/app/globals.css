@@ -1696,3 +1696,11 @@ main:focus {
   padding: 10px 14px;
   font-size: var(--step--1);
 }
+
+.watch {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
