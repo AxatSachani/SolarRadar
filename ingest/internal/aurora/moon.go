@@ -9,6 +9,7 @@ import (
 // aurora, so the outlook reports it next to the Kp forecast.
 type Moon struct {
 	Altitude     float64 `json:"altitude"`     // degrees above the horizon (topocentric, approx.)
+	Azimuth      float64 `json:"azimuth"`      // degrees clockwise from true north
 	Illumination float64 `json:"illumination"` // 0..1 fraction of the disc lit
 	Waxing       bool    `json:"waxing"`
 }
@@ -52,7 +53,8 @@ func MoonAt(t time.Time, lat, lon float64) Moon {
 	cosPsi := cosd(beta) * cosd(lambda-sunLon)
 	illum := (1 - cosPsi) / 2
 	waxing := mod(lambda-sunLon, 360) < 180
-	return Moon{Altitude: math.Round(alt*10) / 10, Illumination: math.Round(illum*100) / 100, Waxing: waxing}
+	az := azimuth(ha, dec, phi)
+	return Moon{Altitude: math.Round(alt*10) / 10, Azimuth: math.Round(az*10) / 10, Illumination: math.Round(illum*100) / 100, Waxing: waxing}
 }
 
 // sunEclipticLongitude: same low-precision Sun as SunElevation, in degrees.

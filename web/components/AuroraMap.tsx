@@ -27,8 +27,6 @@ import { AsOf } from "./AsOf";
 // talks to NOAA (§2.2). Loaded only when scrolled near, to spare 3G users.
 
 const LAND_URL = "/geo/land-110m.v1.json";
-const GRID_URL = "/api/v1/aurora/grid";
-const REFRESH_MS = 5 * 60_000;
 const EDGE_LAT = 30; // disc edge: wide enough for the oval in a G5 storm
 const MAX_SIZE = 640;
 
@@ -59,19 +57,21 @@ export function AuroraMap({
   onPick,
   theme,
   now,
+  gridResp,
+  gridError,
 }: {
   place: Place | null;
   onPick: (p: Place) => void;
   theme: "night" | "red";
   now: Date | null;
+  gridResp: AuroraGridResponse | null; // shared with the sky view (one download)
+  gridError: boolean;
 }) {
   const sectionRef = useRef<HTMLElement>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [visible, setVisible] = useState(false);
-  const [grid, setGrid] = useState<Grid | null>(null);
   const [land, setLand] = useState<number[][] | null>(null);
-  const [error, setError] = useState<string | null>(null);
   const [size, setSize] = useState(0);
   const [hemi, setHemi] = useState<Hemisphere>("north");
   const [hover, setHover] = useState<string | null>(null);
@@ -98,32 +98,24 @@ export function AuroraMap({
   useEffect(() => {
     if (!visible) return;
     let live = true;
-    const loadGrid = async () => {
-      try {
-        const r = await fetch(GRID_URL, { cache: "no-store" });
-        if (!r.ok) throw new Error(`status ${r.status}`);
-        const resp = (await r.json()) as AuroraGridResponse;
-        const cells = resp.data ? decodeGrid(resp.data) : null;
-        if (live) {
-          setGrid({ resp, cells });
-          setError(null);
-        }
-      } catch {
-        // Keep the last good grid (with its true timestamp) if we had one.
-        if (live) setError("Couldn't reach the data service to refresh the map.");
-      }
-    };
-    loadGrid();
     fetch(LAND_URL)
       .then((r) => (r.ok ? r.json() : Promise.reject()))
       .then((j: { rings: number[][] }) => live && setLand(j.rings))
       .catch(() => live && setLand([])); // map still works without outlines
-    const id = setInterval(() => !document.hidden && loadGrid(), REFRESH_MS);
     return () => {
       live = false;
-      clearInterval(id);
     };
   }, [visible]);
+
+  const grid: Grid | null = useMemo(() => {
+    if (!gridResp) return null;
+    try {
+      return { resp: gridResp, cells: gridResp.data ? decodeGrid(gridResp.data) : null };
+    } catch {
+      return { resp: { ...gridResp, status: "down" }, cells: null }; // malformed grid: show nothing
+    }
+  }, [gridResp]);
+  const error = gridError ? "Couldn't reach the data service to refresh the map." : null;
 
   // Square canvas that tracks its container width.
   useEffect(() => {
@@ -373,18 +365,17 @@ export function AuroraMap({
   const down = resp && (resp.status === "down" || !cells);
 
   return (
-    <section className="section map-section" aria-labelledby="map-h" ref={sectionRef}>
-      <h2 id="map-h">Live aurora map</h2>
-      <p className="lede">
-        NOAA&apos;s OVATION model: the chance of aurora overhead in each 1° cell for the next ~30–90 minutes. Pale
-        areas are in daylight or twilight, where aurora can&apos;t be seen. Tap anywhere to check that spot.
-      </p>
-      <div className="tabs" role="group" aria-label="Hemisphere">
-        {(["north", "south"] as const).map((h) => (
-          <button key={h} type="button" className="button" aria-pressed={hemi === h} onClick={() => setHemi(h)}>
-            {h === "north" ? "Northern lights" : "Southern lights"}
-          </button>
-        ))}
+    <section className="map-section grid" aria-label="Live aurora map" ref={sectionRef}>
+      <div className="panel">
+      <div className="panel-head">
+        <div className="seg" role="group" aria-label="Hemisphere">
+          {(["north", "south"] as const).map((h) => (
+            <button key={h} type="button" aria-pressed={hemi === h} onClick={() => setHemi(h)}>
+              {h === "north" ? "Northern lights" : "Southern lights"}
+            </button>
+          ))}
+        </div>
+        <span className="small faint">Tap anywhere to check that spot</span>
       </div>
 
       <div className="map-wrap" ref={wrapRef}>
@@ -416,9 +407,13 @@ export function AuroraMap({
         />
       </div>
 
+      <p className="map-readout" aria-hidden="true" style={{ display: cells && !down ? undefined : "none" }}>
+        {hover ?? "\u00a0"}
+      </p>
+      </div>
       {cells && !down && (
-        <>
-          <p className="map-readout" aria-hidden="true">
+        <div className="panel">
+          <p className="map-readout" aria-hidden="true" style={{ display: "none" }}>
             {hover ?? " "}
           </p>
           {summary && <p className="map-summary">{summary}</p>}
@@ -447,7 +442,7 @@ export function AuroraMap({
             {error && <span className="asof stale"> ⚠ {error} Showing the last map we received.</span>}
           </p>
           <p className="provenance">Coastlines: Natural Earth.</p>
-        </>
+        </div>
       )}
     </section>
   );

@@ -15,8 +15,18 @@ ingest/                         Go service: ingest workers + read-only JSON API
   internal/api/                 HTTP handlers, caching headers, rate limit, security headers
 web/                            Next.js app (TypeScript)
   app/page.tsx                  server-rendered home, real data on first paint
-  components/Dashboard.tsx      client: polling, location, night-vision mode
-  components/HorizonSky.tsx     hero: sky illustration driven by the verdict
+  components/Dashboard.tsx      client orchestrator: place, theme, shared resources (D-015)
+  components/TopBar.tsx         brand, place search (geocoder via our API), UTC clock, section nav
+  components/Ticker.tsx         instrument strip
+  components/SkyPanel.tsx       hero: verdict + facts; SkyView.tsx: volumetric sky render (D-016)
+  components/NightPlanner.tsx   3-night outlook timelines
+  components/Chain.tsx          Sun → Earth chain
+  components/SunPanel.tsx       SDO image/movie, region overlay, X-ray, flares, regions
+  components/CmeTracker.tsx     DONKI CMEs, countdown, Enlil player
+  components/FieldPanel.tsx     interactive instrument charts (TimeSeries.tsx)
+  components/ForecastPanel.tsx  NOAA scales, discussion, notices, 27-day calendar
+  lib/useResource.ts            same-origin polling hook (visible-only, lazy, last-good)
+  lib/sky.ts, lib/solar.ts      pure geometry (tested)
   components/AuroraMap.tsx      live polar aurora map (canvas), tap-to-check
   lib/auroraMap.ts              map math: grid decode, verdict port, view line, sun, projection
   public/geo/land-110m.v1.json  vendored Natural Earth land (scripts/build-land.mjs)
@@ -116,7 +126,9 @@ vs. verdicts) and log the change in DECISIONS.md.
 | 5 | **Web Push alerts**: subscription endpoint (rate-limited), SQLite store (D-002 trigger), threshold-crossing sender | |
 | 6 | Explainer pages: Kp, Bz, OVATION, "why the forecast was wrong" | |
 | 7 | Aurora map from `/v1/aurora/grid` (canvas, Natural Earth coastlines, no map token) — D-011 | ✅ 2026-11-26 |
-| 8 | Storm mode: high-traffic template, CDN cache rules | |
+| 8 | Space-physics layer + second-wave feeds + outlook API (D-012…D-014) | ✅ 2026-11-26 |
+| 9 | Dashboard v2 (D-015) + volumetric sky view (D-016) | ✅ 2026-11-26 |
+| 10 | Storm mode: high-traffic template, CDN cache rules | |
 
 Definition of done for every slice: tests pass (`make test`), the app runs locally
 end to end, numbers spot-checked against NOAA by the maintainer, docs updated.

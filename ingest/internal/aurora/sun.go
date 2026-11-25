@@ -23,6 +23,18 @@ func mod(a, b float64) float64 {
 // (Astronomical Almanac / NOAA short form): ~0.1° accurate, ample for deciding
 // whether the sky is dark. Refraction is ignored (it only matters near 0°).
 func SunElevation(t time.Time, lat, lon float64) float64 {
+	e, _ := SunPosition(t, lat, lon)
+	return e
+}
+
+// azimuth in degrees clockwise from true north for hour angle ha, declination
+// dec and latitude phi (all radians).
+func azimuth(ha, dec, phi float64) float64 {
+	return mod(deg(math.Atan2(-math.Sin(ha), math.Tan(dec)*math.Cos(phi)-math.Sin(phi)*math.Cos(ha))), 360)
+}
+
+// SunPosition returns elevation and azimuth (degrees, azimuth from north).
+func SunPosition(t time.Time, lat, lon float64) (float64, float64) {
 	jd := float64(t.UTC().UnixNano())/86400e9 + 2440587.5
 	n := jd - 2451545.0
 	L := mod(280.460+0.9856474*n, 360)
@@ -34,5 +46,5 @@ func SunElevation(t time.Time, lat, lon float64) float64 {
 	gmstHours := mod(18.697374558+24.06570982441908*n, 24)
 	ha := rad(gmstHours*15+lon) - ra
 	phi := rad(lat)
-	return deg(math.Asin(math.Sin(phi)*math.Sin(dec) + math.Cos(phi)*math.Cos(dec)*math.Cos(ha)))
+	return deg(math.Asin(math.Sin(phi)*math.Sin(dec) + math.Cos(phi)*math.Cos(dec)*math.Cos(ha))), azimuth(ha, dec, phi)
 }

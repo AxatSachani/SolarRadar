@@ -1,0 +1,259 @@
+"use client";
+
+import type { Night, OutlookResponse } from "@/lib/types";
+import { fmtClock, fmtDay, kpThirds, nightName, zoneName } from "@/lib/format";
+import { MoonIcon } from "./ui";
+
+// Three nights, each a timeline from before dusk to after dawn. Three rows,
+// all on one time axis: darkness (computed), NOAA 3-hour Kp bins against the
+// Kp this place needs (rule of thumb, D-012), and hourly cloud cover
+// (Open-Meteo). Forecast kinds are labeled; uncovered hours are left blank.
+
+const W = 360;
+const H = 132;
+const PAD = { l: 4, r: 4 };
+const ROW = { dark: [6, 14], kp: [26, 86], cloud: [96, 112] } as const;
+
+const LEVEL_TEXT: Record<string, string> = {
+  good: "Good chance",
+  possible: "Possible",
+  camera: "Camera only / lucky",
+  unlikely: "Unlikely",
+  daylight: "No darkness",
+};
+
+function rank(l: string) {
+  return { good: 4, possible: 3, camera: 2, unlikely: 1, daylight: 0 }[l] ?? 0;
+}
+
+export function NightPlanner({ outlook, placeTz, now }: { outlook: OutlookResponse | null; placeTz?: string; now: Date | null }) {
+  if (!outlook) return <p className="lede">Choose a place to plan the next three nights.</p>;
+  if (outlook.nights.length === 0)
+    return (
+      <p className="unavailable" role="status">
+        NOAA&apos;s Kp forecast is unavailable, so there is no outlook to show. It returns when the forecast feed recovers.
+      </p>
+    );
+  const tz = placeTz ?? outlook.timezone;
+  const bestIdx = outlook.nights.reduce(
+    (bi, n, i, a) =>
+      n.best && (bi < 0 || rank(n.level) > rank(a[bi].level) || (rank(n.level) === rank(a[bi].level) && n.maxKp > a[bi].maxKp))
+        ? i
+        : bi,
+    -1,
+  );
+  return (
+    <>
+      <div className="nights">
+        {outlook.nights.map((n, i) => (
+          <NightCard
+            key={n.date}
+            n={n}
+            first={outlook.nights[0].date}
+            need={outlook.kpNeeded}
+            reachable={outlook.reachable}
+            clouds={outlook.clouds}
+            tz={tz}
+            best={i === bestIdx && rank(n.level) >= 2}
+            now={now}
+          />
+        ))}
+      </div>
+      <div className="legend-row" style={{ marginTop: 12 }}>
+        <span>
+          <i style={{ background: "var(--text-3)" }} />
+          dark sky (Sun below −12°)
+        </span>
+        <span>
+          <i style={{ background: "var(--aurora)", height: 8 }} />
+          Kp bin ≥ needed
+        </span>
+        <span>
+          <i style={{ background: "var(--warn)", height: 8 }} />
+          within 1 Kp (camera)
+        </span>
+        <span>
+          <i style={{ background: "var(--line-2)", height: 8 }} />
+          below
+        </span>
+        <span>
+          <i style={{ borderTop: "2px dashed var(--text)", height: 0 }} />
+          Kp needed here ≈ {outlook.reachable ? kpThirds(outlook.kpNeeded) : ">9"}
+        </span>
+        <span>
+          <i style={{ background: "var(--text-2)", opacity: 0.5, height: 8 }} />
+          cloud cover
+        </span>
+        <span>hollow bars = NOAA &quot;predicted&quot;, solid = &quot;estimated/observed&quot;</span>
+      </div>
+      <p className="provenance" style={{ marginTop: 8 }}>
+        Kp: NOAA SWPC 3-day forecast. Kp needed: rule of thumb from your magnetic latitude ({outlook.geomagneticLat.toFixed(1)}°),
+        oval edge ≈ 66.5° − 2°·Kp. Darkness and Moon: computed. Clouds:{" "}
+        {outlook.cloudsStatus === "ok" && outlook.clouds ? "Open-Meteo forecast" : "unavailable right now"}. Times in{" "}
+        {tz ? `${tz.replace("_", " ")} (${zoneName(tz, now ?? undefined)})` : "your time zone"}.
+      </p>
+    </>
+  );
+}
+
+function NightCard({
+  n,
+  first,
+  need,
+  reachable,
+  clouds,
+  tz,
+  best,
+  now,
+}: {
+  n: Night;
+  first: string;
+  need: number;
+  reachable: boolean;
+  clouds: OutlookResponse["clouds"];
+  tz?: string;
+  best: boolean;
+  now: Date | null;
+}) {
+  // Time axis: an hour either side of darkness, else the bins' extent.
+  const t0 = n.darkStart ? Date.parse(n.darkStart) - 3600_000 : Date.parse(n.bins[0].start);
+  const t1 = n.darkEnd ? Date.parse(n.darkEnd) + 3600_000 : Date.parse(n.bins[n.bins.length - 1].end);
+  const x = (t: number) => PAD.l + ((Math.min(t1, Math.max(t0, t)) - t0) / (t1 - t0)) * (W - PAD.l - PAD.r);
+  const yKp = (kp: number) => ROW.kp[1] - (Math.min(9, kp) / 9) * (ROW.kp[1] - ROW.kp[0]);
+  const cloudMean = clouds?.nights[n.date] ?? null;
+  const cloudHours = clouds?.hours.filter((h) => Date.parse(h.time) + 3600_000 > t0 && Date.parse(h.time) < t1) ?? [];
+
+  // Hour ticks every 3 h in local time.
+  const ticks: number[] = [];
+  for (let t = Math.ceil(t0 / 3600_000) * 3600_000; t <= t1; t += 3600_000) {
+    const hh = Number(fmtClock(new Date(t).toISOString(), tz).slice(0, 2));
+    if (hh % 3 === 0 && x(t) > 16 && x(t) < W - 16) ticks.push(t); // skip labels that would clip
+  }
+
+  const sentence = (() => {
+    if (n.noDarkness) return "The Sun never gets low enough for a dark sky.";
+    if (!reachable) return "Even a Kp 9 storm is unlikely to reach this far from the pole.";
+    if (n.level === "unlikely") return `NOAA's highest forecast (Kp ${kpThirds(n.maxKp)}) is well below the ≈ ${kpThirds(need)} this place needs.`;
+    const cloud = cloudMean != null && cloudMean >= 80 ? ` But ${cloudMean}% cloud is forecast — you may not see it.` : cloudMean != null && cloudMean <= 30 ? ` Mostly clear skies forecast (${cloudMean}%).` : "";
+    const moon = n.moonIllumination > 0.7 && n.moonUpHours > n.darkHours / 2 ? " A bright Moon will wash out faint displays." : "";
+    if (n.level === "camera") return `Close to the threshold: a phone camera on night mode may catch a glow low on the horizon.${cloud}${moon}`;
+    return `Forecast activity reaches what this latitude needs.${cloud}${moon}`;
+  })();
+
+  const label = `${nightName(n.date, first)}: ${LEVEL_TEXT[n.level]}. ${sentence}`;
+  const nowX = now && now.getTime() > t0 && now.getTime() < t1 ? x(now.getTime()) : null;
+
+  return (
+    <article className={`night ${best ? "best" : ""}`} aria-label={label}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8 }}>
+        <div>
+          <h3>{nightName(n.date, first)}</h3>
+          <span className="when">{n.darkStart ? `${fmtDay(n.darkStart, tz)} → ${n.darkEnd ? fmtDay(n.darkEnd, tz).slice(0, 3) : ""} morning` : n.date}</span>
+        </div>
+        <span className={`verdict-level lvl-${n.level}`}>{best ? "★ " : ""}{LEVEL_TEXT[n.level]}</span>
+      </div>
+
+      <svg viewBox={`0 0 ${W} ${H}`} className="timeline" role="img" aria-label={`Timeline for ${nightName(n.date, first)}`}>
+        {/* darkness row */}
+        <rect x={PAD.l} y={ROW.dark[0]} width={W - PAD.l - PAD.r} height={ROW.dark[1] - ROW.dark[0]} fill="var(--line)" rx="2" />
+        {n.darkStart && n.darkEnd && (
+          <rect
+            x={x(Date.parse(n.darkStart))}
+            y={ROW.dark[0]}
+            width={Math.max(1, x(Date.parse(n.darkEnd)) - x(Date.parse(n.darkStart)))}
+            height={ROW.dark[1] - ROW.dark[0]}
+            fill="var(--text-3)"
+            rx="2"
+          />
+        )}
+        {/* Kp rows */}
+        <line x1={PAD.l} x2={W - PAD.r} y1={ROW.kp[1]} y2={ROW.kp[1]} stroke="var(--line-2)" />
+        {n.bins.map((b) => {
+          const bx = x(Date.parse(b.start)) + 1;
+          const bw = Math.max(1, x(Date.parse(b.end)) - x(Date.parse(b.start)) - 2);
+          const color =
+            b.level === "good" || b.level === "possible" ? "var(--aurora)" : b.level === "camera" ? "var(--warn)" : "var(--line-2)";
+          const hollow = b.kind === "predicted";
+          return (
+            <g key={b.start}>
+              <rect
+                x={bx}
+                y={yKp(b.kp)}
+                width={bw}
+                height={Math.max(1, ROW.kp[1] - yKp(b.kp))}
+                fill={hollow ? "transparent" : color}
+                fillOpacity={b.level === "daylight" ? 0.35 : 0.85}
+                stroke={color}
+                strokeWidth={hollow ? 1.5 : 0}
+              />
+              {bw > 22 && (
+                <text x={bx + bw / 2} y={yKp(b.kp) - 3} textAnchor="middle" style={{ fill: "var(--text-2)" }}>
+                  {kpThirds(b.kp)}
+                </text>
+              )}
+            </g>
+          );
+        })}
+        {reachable && (
+          <line x1={PAD.l} x2={W - PAD.r} y1={yKp(need)} y2={yKp(need)} stroke="var(--text)" strokeDasharray="4 3" strokeWidth="1" />
+        )}
+        {/* clouds row */}
+        <rect x={PAD.l} y={ROW.cloud[0]} width={W - PAD.l - PAD.r} height={ROW.cloud[1] - ROW.cloud[0]} fill="var(--bg-raise)" />
+        {cloudHours.map((h) => {
+          const hx = x(Date.parse(h.time));
+          const hw = Math.max(1, x(Date.parse(h.time) + 3600_000) - hx);
+          return (
+            <rect
+              key={h.time}
+              x={hx}
+              y={ROW.cloud[0]}
+              width={hw}
+              height={ROW.cloud[1] - ROW.cloud[0]}
+              fill="var(--text-2)"
+              fillOpacity={(h.total / 100) * 0.75}
+            >
+              <title>{`${fmtClock(h.time, tz)}: ${h.total}% cloud`}</title>
+            </rect>
+          );
+        })}
+        {/* coverage limit */}
+        {n.darkEnd && Date.parse(n.kpCoveredUntil) < Date.parse(n.darkEnd) && (
+          <g>
+            <line x1={x(Date.parse(n.kpCoveredUntil))} x2={x(Date.parse(n.kpCoveredUntil))} y1={ROW.kp[0]} y2={ROW.kp[1]} stroke="var(--text-3)" strokeDasharray="2 2" />
+            <text x={x(Date.parse(n.kpCoveredUntil)) + 3} y={ROW.kp[0] + 8}>
+              forecast ends
+            </text>
+          </g>
+        )}
+        {nowX != null && <line x1={nowX} x2={nowX} y1={0} y2={ROW.cloud[1]} stroke="var(--accent)" strokeWidth="1.5" />}
+        {ticks.map((t) => (
+          <text key={t} x={x(t)} y={H - 4} textAnchor="middle">
+            {fmtClock(new Date(t).toISOString(), tz)}
+          </text>
+        ))}
+      </svg>
+
+      <p className="small muted">{sentence}</p>
+
+      <dl className="kv">
+        <dt>Best window</dt>
+        <dd>
+          {n.best && n.best.level !== "daylight"
+            ? `${fmtClock(n.best.start, tz)}–${fmtClock(n.best.end, tz)} · Kp ${kpThirds(n.best.kp)} ${n.best.kind}`
+            : "—"}
+        </dd>
+        <dt>Dark sky</dt>
+        <dd>
+          {n.darkStart && n.darkEnd ? `${fmtClock(n.darkStart, tz)}–${fmtClock(n.darkEnd, tz)} · ${n.darkHours} h` : "none"}
+        </dd>
+        <dt>Clouds</dt>
+        <dd>{cloudMean != null ? `${cloudMean}% average while dark` : "no forecast"}</dd>
+        <dt>Moon</dt>
+        <dd style={{ display: "flex", alignItems: "center", gap: 6 }}>
+          <MoonIcon illumination={n.moonIllumination} waxing={/waxing|first/.test(n.moonPhase)} size={14} />
+          {Math.round(n.moonIllumination * 100)}% · up {n.moonUpHours} h of {n.darkHours} h dark
+        </dd>
+      </dl>
+    </article>
+  );
+}

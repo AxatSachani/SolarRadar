@@ -17,6 +17,7 @@ import (
 	"solarradar/ingest/internal/feeds"
 	"solarradar/ingest/internal/ondemand"
 	"solarradar/ingest/internal/parse"
+	"solarradar/ingest/internal/physics"
 )
 
 type Server struct {
@@ -362,6 +363,8 @@ type windRow struct {
 	Bt      *float64  `json:"bt"`
 	ByGSM   *float64  `json:"byGsm"`
 	BzGSM   *float64  `json:"bzGsm"`
+	// Coupling: Newell, from this minute's v, By, Bz — null unless all three exist.
+	Coupling *float64 `json:"coupling"`
 }
 
 func (s *Server) solarWind(w http.ResponseWriter, r *http.Request) {
@@ -409,6 +412,9 @@ func (s *Server) solarWind(w http.ResponseWriter, r *http.Request) {
 	}
 	out.Points = make([]windRow, 0, len(rows))
 	for _, v := range rows {
+		if v.Speed != nil && v.ByGSM != nil && v.BzGSM != nil {
+			v.Coupling = round2(physics.NewellCoupling(*v.Speed, *v.ByGSM, *v.BzGSM))
+		}
 		out.Points = append(out.Points, *v)
 	}
 	sortRows(out.Points)

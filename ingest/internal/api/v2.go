@@ -579,6 +579,7 @@ type localSky struct {
 	KpNeeded       float64     `json:"kpNeeded"`
 	Reachable      bool        `json:"reachable"`
 	SunElevation   float64     `json:"sunElevation"`
+	SunAzimuth     float64     `json:"sunAzimuth"`
 	Moon           aurora.Moon `json:"moon"`
 	MoonPhase      string      `json:"moonPhase"`
 	// Darkness tonight from the outlook machinery (next dark window).
@@ -592,10 +593,11 @@ func (s *Server) localSky(lat, lon int) localSky {
 	gm := aurora.GeomagneticLatitude(float64(lat), float64(lon))
 	need, ok := aurora.KpNeeded(gm)
 	m := aurora.MoonAt(now, float64(lat), float64(lon))
+	se, sa := aurora.SunPosition(now, float64(lat), float64(lon))
 	ls := localSky{
 		GeomagneticLat: math.Round(gm*10) / 10, KpNeeded: need, Reachable: ok,
-		SunElevation: math.Round(aurora.SunElevation(now, float64(lat), float64(lon))*10) / 10,
-		Moon:         m, MoonPhase: aurora.MoonPhaseName(m),
+		SunElevation: math.Round(se*10) / 10, SunAzimuth: math.Round(sa*10) / 10,
+		Moon: m, MoonPhase: aurora.MoonPhaseName(m),
 	}
 	ls.DarkNow = ls.SunElevation < -12
 	start, end := aurora.NextDark(now, float64(lat), float64(lon), 36*time.Hour)

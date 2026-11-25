@@ -31,6 +31,17 @@ func TestMoonPhases(t *testing.T) {
 	if m := MoonAt(time.Date(2026, 11, 24, 12, 0, 0, 0, time.UTC), 51.5, 0); m.Altitude > 0 {
 		t.Errorf("full moon at noon should be down: %+v", m)
 	}
+	// Full moon at local midnight is due south from London (azimuth ~180°).
+	if m := MoonAt(time.Date(2026, 11, 25, 0, 0, 0, 0, time.UTC), 51.5, 0); m.Azimuth < 160 || m.Azimuth > 200 {
+		t.Errorf("midnight full moon azimuth: %+v", m)
+	}
+	// Sun: due south at local noon, rising in the east in the morning.
+	if _, az := SunPosition(time.Date(2026, 11, 25, 11, 47, 0, 0, time.UTC), 51.5, 0); az < 177 || az > 183 {
+		t.Errorf("noon sun azimuth %v", az)
+	}
+	if _, az := SunPosition(time.Date(2026, 11, 25, 8, 0, 0, 0, time.UTC), 51.5, 0); az < 110 || az > 140 {
+		t.Errorf("morning sun azimuth %v", az)
+	}
 }
 
 func TestGeomagneticLatitudeAndKpNeeded(t *testing.T) {

@@ -74,3 +74,56 @@ export function speedLabel(v: number): string {
   if (v >= 350) return "typical";
   return "slow";
 }
+
+// ---------- local-time helpers (planner, sky) ----------
+
+function dtf(tz: string | undefined, opts: Intl.DateTimeFormatOptions) {
+  try {
+    return new Intl.DateTimeFormat("en-GB", { ...opts, timeZone: tz });
+  } catch {
+    return new Intl.DateTimeFormat("en-GB", opts); // unknown zone: viewer's own
+  }
+}
+
+/** "21:40" in the given IANA zone (viewer's zone if undefined). */
+export function fmtClock(iso: string, tz?: string): string {
+  return dtf(tz, { hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(iso));
+}
+
+/** "Thu 26 Nov" in the given zone. */
+export function fmtDay(iso: string, tz?: string): string {
+  return dtf(tz, { weekday: "short", day: "numeric", month: "short" }).format(new Date(iso));
+}
+
+/** Short zone name, e.g. "CET", "GMT+1", for labeling local times. */
+export function zoneName(tz?: string, at: Date = new Date()): string {
+  const part = dtf(tz, { timeZoneName: "short" }).formatToParts(at).find((p) => p.type === "timeZoneName");
+  return part?.value ?? "local";
+}
+
+/** "1 h 05 min", "42 min". */
+export function fmtDuration(minutes: number): string {
+  const m = Math.max(0, Math.round(minutes));
+  if (m < 60) return `${m} min`;
+  return `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, "0")} min`;
+}
+
+/** Evening label for an outlook night ("2026-11-26") relative to the first night. */
+export function nightName(date: string, first: string): string {
+  const d = Math.round((Date.parse(date) - Date.parse(first)) / 86400_000);
+  if (d === 0) return "Tonight";
+  if (d === 1) return "Tomorrow night";
+  return `${new Date(date + "T12:00:00Z").toUTCString().slice(0, 3)} night`;
+}
+
+/** NOAA G-scale number for a Kp value (0 below Kp 5). */
+export function gScale(kp: number): number {
+  return kp >= 9 ? 5 : kp >= 8 ? 4 : kp >= 7 ? 3 : kp >= 6 ? 2 : kp >= 5 ? 1 : 0;
+}
+
+/** X-ray class letter + number from flux (W/m²), e.g. 3.2e-6 → "C3.2". */
+export function flareClass(flux: number): string {
+  const classes: [string, number][] = [["X", 1e-4], ["M", 1e-5], ["C", 1e-6], ["B", 1e-7], ["A", 1e-8]];
+  for (const [c, base] of classes) if (flux >= base) return `${c}${(flux / base).toFixed(1)}`;
+  return `A${(flux / 1e-8).toFixed(1)}`;
+}

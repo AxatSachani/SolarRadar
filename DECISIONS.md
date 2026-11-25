@@ -220,3 +220,39 @@ never contain upstream URLs.
 
 **Revisit trigger:** daily budget exhausted on normal days → Open-Meteo paid
 plan or a self-hosted Open-Meteo instance (it is open source).
+
+## D-015 · Dashboard v2: an instrument, not a brochure (2026-11-26)
+
+**Decision.** The home page was rebuilt around the question users bring
+("can I see it, when, where do I look?") followed by the *why*:
+1. Your sky — computed sky view + verdict + Kp-needed gauge, darkness, Moon,
+   clouds, best window; 2. 3-night planner; 3. live map; 4. Sun → Earth chain
+   (each stage's sentence is derived from its numbers by fixed rules);
+5. the Sun (SDO image/48 h movie, NOAA regions, X-ray, flare log); 6. CMEs
+   (DONKI + Enlil player); 7. instruments (interactive 1-min charts);
+8. NOAA's forecast (3-day scales, forecasters' discussion, notices, 27-day).
+A sticky ticker shows every headline reading with its state in words.
+
+Design: hairline rules, tabular figures, mono micro-labels, one accent per
+meaning; no stock imagery, no decorative illustration — every visual is drawn
+from data (SVG/canvas). Runtime dependencies unchanged (D-009: four).
+
+**SDO disk geometry.** Region markers use plate-scale radii (AIA 0.397, HMI
+0.470 of the 1024-px frame), confirmed by limb measurement on live frames. NOAA
+updates region positions during the day: un-rotated positions matched the
+sunspots in the live HMI image to ~2°, rotating from 00 UTC overshot by ~12°,
+so positions are used as reported.
+
+## D-016 · Sky view is a volumetric rendering of OVATION (2026-11-26)
+
+The hero "looking toward the pole" view replaces an illustrative SVG. For each
+low-res pixel the line of sight is marched through the auroral emission layer
+(100–250 km; green O 557.7 nm weighted near 115 km, red O 630 nm near 220 km)
+on a spherical Earth, sampling the OVATION cell under each point. Intensity is
+the emission-weighted MEAN probability (so a uniform 10% field stays faint)
+with a capped √(slant) horizon brightening; the tone curve maps 10% → faint,
+30% → clear, 60%+ → vivid. Daylight/twilight dim it exactly as the verdict's
+sky rule does. Sky colour comes from the real solar elevation and azimuth;
+the Moon is drawn at its computed position and phase. No model data → no
+aurora drawn. (An earlier per-cell "curtain strip" version looked like a bar
+chart and over-weighted near cells; superseded by this.)

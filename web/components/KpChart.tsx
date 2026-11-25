@@ -93,7 +93,7 @@ export function KpChart({ points, now }: { points: KpPoint[]; now: Date }) {
           </g>
         )}
       </svg>
-      <ul className="legend">
+      <ul className="legend" style={{ display: "flex", flexWrap: "wrap", gap: "6px 16px", marginTop: 8 }}>
         <li>
           <span className="swatch" style={{ background: "var(--muted)" }} />
           Observed
@@ -103,7 +103,7 @@ export function KpChart({ points, now }: { points: KpPoint[]; now: Date }) {
           NOAA estimate
         </li>
         <li>
-          <span className="swatch" style={{ border: "1.5px solid var(--muted)" }} />
+          <span className="swatch" style={{ background: "transparent", border: "1.5px solid var(--muted)" }} />
           NOAA forecast
         </li>
         <li>
