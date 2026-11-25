@@ -5,6 +5,7 @@ import { fmtClock, formatLat, formatLon, formatUTC, kpThirds, nightName, zoneNam
 import { PLACES } from "@/lib/places";
 import type { SelectedPlace } from "./TopBar";
 import { AlertButton } from "./AlertButton";
+import { ShareButton } from "./ShareButton";
 import { SkyView } from "./SkyView";
 import { MoonIcon } from "./ui";
 import { cameraAdvice } from "@/lib/camera";
@@ -94,6 +95,7 @@ export function SkyPanel({
           <button className="button ghost" type="button" onClick={onLocate}>
             Use my location
           </button>
+          <ShareButton place={place} headline={v?.headline} />
         </div>
         <div style={{ marginTop: 14 }}>
           <AlertButton place={place} />

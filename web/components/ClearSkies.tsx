@@ -29,7 +29,15 @@ type R = { status: "ok" | "unavailable"; lat: number; lon: number; window: strin
 
 const LEVEL_WORD: Record<string, string> = { likely: "likely", possible: "possible", low: "small chance", unlikely: "unlikely", not_now: "too bright" };
 
+// Miles where people think in miles (US, UK, Liberia, Myanmar).
+function prefersMiles() {
+  if (typeof navigator === "undefined") return false;
+  return /-(US|GB|LR|MM)$/i.test(navigator.language);
+}
+
 export function ClearSkies({ place, onPick }: { place: SelectedPlace; onPick: (p: SelectedPlace) => void }) {
+  const miles = prefersMiles();
+  const dist = (km: number) => (miles ? `${Math.round(km * 0.621371)} mi` : `${km} km`);
   const lazy = useRef<HTMLDivElement>(null);
   const r = useResource<R>(`/v1/sky/nearby?lat=${place.lat}&lon=${place.lon}`, { every: 30 * 60_000, lazyRef: lazy });
   const d = r.data;
@@ -74,7 +82,7 @@ export function ClearSkies({ place, onPick }: { place: SelectedPlace; onPick: (p
               const isBest = best === p;
               return (
                 <g key={`${p.lat},${p.lon}`} style={{ cursor: "pointer" }} onClick={() => onPick({ lat: p.lat, lon: p.lon, label: `near ${formatLat(p.lat)} ${formatLon(p.lon)}` })}>
-                  <title>{`${p.isCenter ? "Here" : `${p.km} km ${p.compass}`}: ${c != null ? `${c}% cloud` : "no forecast"} · needs Kp ${p.reachable ? kpThirds(p.kpNeeded) : ">9"}`}</title>
+                  <title>{`${p.isCenter ? "Here" : `${dist(p.km)} ${p.compass}`}: ${c != null ? `${c}% cloud` : "no forecast"} · needs Kp ${p.reachable ? kpThirds(p.kpNeeded) : ">9"}`}</title>
                   <circle cx={x} cy={y} r={p.isCenter ? 15 : 13} fill={c == null ? "transparent" : `rgba(160,175,200,${0.12 + (c / 100) * 0.6})`} stroke={isBest ? "var(--aurora)" : p.isCenter ? "var(--accent)" : "var(--line-2)"} strokeWidth={isBest || p.isCenter ? 2 : 1} />
                   <text x={x} y={y + 3.5} textAnchor="middle" style={{ fontSize: 9.5, fill: "var(--text)", fontFamily: "var(--mono)" }}>
                     {c != null ? `${c}` : "–"}
@@ -88,7 +96,7 @@ export function ClearSkies({ place, onPick }: { place: SelectedPlace; onPick: (p
               <>
                 <p>
                   <strong>
-                    Head ~{best.km} km {best.compass}
+                    Head ~{dist(best.km)} {best.compass}
                   </strong>{" "}
                   (around {formatLat(best.lat)} {formatLon(best.lon)}): <strong>{best.cloudDark}% cloud</strong> forecast vs{" "}
                   {center.cloudDark}% here
@@ -101,7 +109,7 @@ export function ClearSkies({ place, onPick }: { place: SelectedPlace; onPick: (p
                   Aurora model there now: {LEVEL_WORD[best.level ?? ""] ?? "—"} ({Math.max(best.overhead, best.horizon)}%).
                 </p>
                 <p style={{ marginTop: 10 }}>
-                  <button className="button" type="button" onClick={() => onPick({ lat: best.lat, lon: best.lon, label: `${best.km} km ${best.compass} (near ${formatLat(best.lat)} ${formatLon(best.lon)})` })}>
+                  <button className="button" type="button" onClick={() => onPick({ lat: best.lat, lon: best.lon, label: `${dist(best.km)} ${best.compass} (near ${formatLat(best.lat)} ${formatLon(best.lon)})` })}>
                     Check that spot →
                   </button>
                 </p>
@@ -110,7 +118,7 @@ export function ClearSkies({ place, onPick }: { place: SelectedPlace; onPick: (p
               <p>
                 {center.cloudDark != null && center.cloudDark <= 30
                   ? `Skies here look clear enough: ${center.cloudDark}% cloud forecast for ${d.window}.`
-                  : `No point within ~${maxKm} km is forecast to be clearly better than here (${center.cloudDark ?? "?"}% cloud).`}
+                  : `No point within ~${dist(maxKm)} is forecast to be clearly better than here (${center.cloudDark ?? "?"}% cloud).`}
               </p>
             )}
             <p className="provenance" style={{ marginTop: 10 }}>

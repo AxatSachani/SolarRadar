@@ -32,6 +32,25 @@ export function FieldPanel({ kp, now }: { kp: KpResponse | null; now: Date | nul
           <h3>Solar wind at L1</h3>
           <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
             <span className="chip">{wind.data?.spacecraft?.join(", ") ?? "—"} · active spacecraft only</span>
+            {rows.length > 0 && (
+              <button
+                className="button ghost"
+                type="button"
+                onClick={() => {
+                  // CSV of exactly the rows shown (empty cells = no measurement).
+                  const head = "time_utc,speed_km_s,density_cm3,bt_nT,by_gsm_nT,bz_gsm_nT,newell_coupling_k\n";
+                  const f = (v: number | null | undefined) => (v == null ? "" : String(v));
+                  const body = rows.map((r) => [r.time, f(r.speed), f(r.density), f(r.bt), f(r.byGsm), f(r.bzGsm), f(r.coupling)].join(",")).join("\n");
+                  const a = document.createElement("a");
+                  a.href = URL.createObjectURL(new Blob([head + body + "\n"], { type: "text/csv" }));
+                  a.download = `solarradar-solar-wind-${hours}h-${new Date().toISOString().slice(0, 16).replace(":", "")}Z.csv`;
+                  a.click();
+                  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+                }}
+              >
+                ⤓ CSV
+              </button>
+            )}
             <div className="seg" role="group" aria-label="Time span">
               {[2, 6, 24].map((h) => (
                 <button key={h} type="button" aria-pressed={hours === h} onClick={() => setHours(h)}>
