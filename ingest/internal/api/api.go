@@ -18,6 +18,7 @@ import (
 	"solarradar/ingest/internal/ondemand"
 	"solarradar/ingest/internal/parse"
 	"solarradar/ingest/internal/physics"
+	"solarradar/ingest/internal/push"
 )
 
 type Server struct {
@@ -29,6 +30,7 @@ type Server struct {
 	Version        string
 	Weather        *ondemand.Client // Open-Meteo clouds + geocoding (nil = unavailable)
 	Images         *ondemand.Client // NOAA image frames (nil = unavailable)
+	Push           *push.Service    // web push alerts (nil = disabled)
 }
 
 // Handler builds the full routed handler.
@@ -52,6 +54,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /v1/aurora/grid", s.auroraGrid)
 	mux.HandleFunc("GET /v1/sun/{file}", s.sunImage)
 	s.routesV2(mux, rl)
+	s.routesPush(mux, newRateLimiter(20, 10, s.TrustProxy))
 	mux.HandleFunc("/", func(w http.ResponseWriter, _ *http.Request) { writeError(w, http.StatusNotFound, "not found") })
 	return s.withCommon(mux)
 }
@@ -565,3 +568,5 @@ func (s *Server) sunImage(w http.ResponseWriter, r *http.Request) {
 	}
 	http.ServeContent(w, r, band+".jpg", img.Time, bytes.NewReader(img.Bytes))
 }
+
+func ftoa(f float64) string { return strconv.FormatFloat(f, 'f', -1, 64) }

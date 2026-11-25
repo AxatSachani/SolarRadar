@@ -61,11 +61,19 @@ export function Dashboard({
     setNow(new Date());
     const id = setInterval(() => setNow(new Date()), 30_000);
     // A link from a city page (?city=tromso) wins over the remembered place.
-    const slug = new URLSearchParams(window.location.search).get("city");
+    // An alert notification links with ?lat=&lon= (whole degrees).
+    const qs = new URLSearchParams(window.location.search);
+    const slug = qs.get("city");
     const c = slug ? citiesBySlug.get(slug) : undefined;
+    const qLat = Number(qs.get("lat"));
+    const qLon = Number(qs.get("lon"));
+    const fromLink =
+      qs.has("lat") && Number.isInteger(qLat) && Number.isInteger(qLon) && Math.abs(qLat) <= 90 && Math.abs(qLon) <= 180
+        ? { lat: qLat, lon: qLon, label: `Alert place (near ${formatLat(qLat)} ${formatLon(qLon)})` }
+        : null;
     const p = c
       ? { lat: Math.round(c.lat), lon: Math.round(c.lon), label: `${c.name}, ${c.region}`, tz: c.tz }
-      : load<SelectedPlace>("sr.place");
+      : fromLink ?? load<SelectedPlace>("sr.place");
     if (p && Number.isInteger(p.lat) && Number.isInteger(p.lon) && typeof p.label === "string") setPlace(p);
     if (load<string>("sr.theme") === "red") setTheme("red");
     return () => clearInterval(id);

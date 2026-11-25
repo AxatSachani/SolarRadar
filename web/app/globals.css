@@ -1449,3 +1449,28 @@ code {
 .article strong {
   color: var(--text);
 }
+
+/* ---------- alerts ---------- */
+
+.alertbox {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 10px 12px;
+  background: var(--bg-raise);
+}
+
+.select {
+  height: 40px;
+  border-radius: 8px;
+  border: 1px solid var(--line-2);
+  background: var(--panel-2);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--step--1);
+  padding: 0 10px;
+}
+
+.button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}

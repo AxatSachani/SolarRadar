@@ -34,7 +34,8 @@ func (s *Server) withCommon(next http.Handler) http.Handler {
 			w.WriteHeader(http.StatusNoContent)
 			return
 		}
-		if r.Method != http.MethodGet && r.Method != http.MethodHead {
+		write := r.Method == http.MethodPost && strings.HasPrefix(r.URL.Path, "/v1/push/")
+		if r.Method != http.MethodGet && r.Method != http.MethodHead && !write {
 			writeError(w, http.StatusMethodNotAllowed, "read-only API")
 			return
 		}

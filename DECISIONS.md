@@ -112,7 +112,7 @@ countdowns (v2) — re-verify DONKI's current endpoint before building on it.
 |---|---|
 | Origin CPU > 50% sustained or p95 API > 200 ms | Raise CDN TTLs first; then 2nd VPS behind LB |
 | Storm-night CDN bandwidth bill becomes non-trivial | Shrink Sun images (WebP, 512 px default) |
-| Push subscribers > ~50k | Move push fan-out to a queue + worker |
+| Push subscribers > ~20k (D-017) | SQLite store + concurrent send queue |
 | Need history beyond upstream windows | SQLite (D-002) |
 
 ---
@@ -256,3 +256,28 @@ sky rule does. Sky colour comes from the real solar elevation and azimuth;
 the Moon is drawn at its computed position and phase. No model data → no
 aurora drawn. (An earlier per-cell "curtain strip" version looked like a bar
 chart and over-weighted near cells; superseded by this.)
+
+## D-017 · Web Push alerts with the standard library; JSON-file store (2026-11-26)
+
+**Decision.** `ingest/internal/push` implements RFC 8291 (aes128gcm message
+encryption: ECDH P-256 + HKDF-SHA256 + AES-128-GCM) and RFC 8292 (VAPID ES256)
+with Go's standard library — no web-push dependency. A notifier evaluates
+every subscriber's 1° cell every 5 minutes with the SAME `aurora.Evaluate` the
+site uses; it alerts when the level reaches the subscriber's threshold, never on
+stale/missing model data (the verdict already requires a dark sky), at most once
+per 6 h unless the level escalates (≥ 1 h later). TTL 1 h: a late aurora alert
+is worthless. 404/410 from the push service deletes the subscription.
+
+**Safety.** The only write endpoints (`POST /v1/push/*`) require JSON (blocks
+cross-site form posts), cap bodies at 4 KB, reject unknown fields, are
+rate-limited, and accept endpoints only on known push services (Google,
+Mozilla, Apple, Microsoft) — subscriptions name a URL our server will POST to,
+so this allow-list is SSRF protection. Location is re-rounded server-side.
+The VAPID key is generated once into `DATA_DIR/push/vapid.key` (0600) or read
+from `VAPID_PRIVATE_KEY`; it must never change once users subscribe.
+
+**Store.** One JSON file, atomic rename. D-002 said "SQLite when push arrives";
+superseded for now: a file holds 200k subscriptions (~80 MB worst case) and
+avoids a CGO/large dependency. **Revisit trigger:** > 20k subscribers, or
+evaluation + fan-out exceeding ~30 s per 5-min tick → SQLite (modernc) and a
+send queue with worker pool (see Scale triggers).

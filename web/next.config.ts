@@ -37,6 +37,14 @@ const config: NextConfig = {
   },
   async headers() {
     return [
+      // The service worker must always be revalidated so fixes reach users.
+      {
+        source: "/sw.js",
+        headers: [
+          { key: "Cache-Control", value: "no-cache" },
+          { key: "Content-Type", value: "application/javascript; charset=utf-8" },
+        ],
+      },
       // Versioned static geography (v1 -> v2 on any change): cache forever.
       {
         source: "/geo/:path*",

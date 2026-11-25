@@ -4,6 +4,7 @@ import type { AuroraPointResponse, Now, OutlookResponse } from "@/lib/types";
 import { fmtClock, formatLat, formatLon, formatUTC, kpThirds, nightName, zoneName } from "@/lib/format";
 import { PLACES } from "@/lib/places";
 import type { SelectedPlace } from "./TopBar";
+import { AlertButton } from "./AlertButton";
 import { SkyView } from "./SkyView";
 import { MoonIcon } from "./ui";
 
@@ -91,6 +92,9 @@ export function SkyPanel({
           <button className="button ghost" type="button" onClick={onLocate}>
             Use my location
           </button>
+        </div>
+        <div style={{ marginTop: 14 }}>
+          <AlertButton place={place} />
         </div>
         {v && (
           <p className="provenance" style={{ marginTop: 10 }}>

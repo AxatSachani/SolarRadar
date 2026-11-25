@@ -9,6 +9,8 @@ services:
       TRUST_PROXY: "1"
       LOG_LEVEL: info
       NASA_API_KEY: ${NASA_API_KEY:-}
+      SITE_URL: https://${SITE_DOMAIN:-allinoneradar.com}
+      VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
     volumes:
       - ingest-data:/data
     # No container healthcheck: the distroless image has no shell or curl.

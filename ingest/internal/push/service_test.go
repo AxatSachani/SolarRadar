@@ -1,0 +1,166 @@
+package push
+
+import (
+	"context"
+	"crypto/ecdh"
+	"crypto/rand"
+	"encoding/json"
+	"io"
+	"log/slog"
+	"os"
+	"path/filepath"
+	"testing"
+	"time"
+
+	"solarradar/ingest/internal/feeds"
+	"solarradar/ingest/internal/parse"
+)
+
+func validSub(t *testing.T) Subscription {
+	t.Helper()
+	ua, _ := ecdh.P256().GenerateKey(rand.Reader)
+	auth := make([]byte, 16)
+	rand.Read(auth)
+	return Subscription{
+		Endpoint: "https://fcm.googleapis.com/fcm/send/abc123",
+		P256dh:   b64.EncodeToString(ua.PublicKey().Bytes()),
+		Auth:     b64.EncodeToString(auth),
+		Lat:      65, Lon: -148, Level: "possible", Label: "Fairbanks<script>",
+	}
+}
+
+func TestValidate(t *testing.T) {
+	ok := validSub(t)
+	if err := Validate(&ok); err != nil || ok.Label != "Fairbanksscript" {
+		t.Fatalf("valid rejected: %v (%q)", err, ok.Label)
+	}
+	bad := []func(s *Subscription){
+		func(s *Subscription) { s.Endpoint = "http://fcm.googleapis.com/x" },              // not https
+		func(s *Subscription) { s.Endpoint = "https://169.254.169.254/latest/meta-data" }, // SSRF
+		func(s *Subscription) { s.Endpoint = "https://evil.com/fcm.googleapis.com" },
+		func(s *Subscription) { s.Endpoint = "https://fcm.googleapis.com.evil.com/x" },
+		func(s *Subscription) { s.Endpoint = "https://fcm.googleapis.com:8443/x" },
+		func(s *Subscription) { s.P256dh = "AAAA" },
+		func(s *Subscription) { s.Auth = b64.EncodeToString(make([]byte, 8)) },
+		func(s *Subscription) { s.Lat = 95 },
+		func(s *Subscription) { s.Level = "everything" },
+	}
+	for i, f := range bad {
+		s := validSub(t)
+		f(&s)
+		if Validate(&s) == nil {
+			t.Errorf("case %d accepted: %+v", i, s.Endpoint)
+		}
+	}
+	w := validSub(t)
+	w.Endpoint = "https://wns2-par02p.notify.windows.com/w/?token=x"
+	if Validate(&w) != nil {
+		t.Errorf("Windows push endpoint rejected")
+	}
+}
+
+type fakeSend struct{ msgs []Message }
+
+func (f *fakeSend) send(_ context.Context, _ *Subscription, payload []byte) (int, error) {
+	var m Message
+	json.Unmarshal(payload, &m)
+	f.msgs = append(f.msgs, m)
+	return 201, nil
+}
+
+func newTestService(t *testing.T, prob uint8) (*Service, *fakeSend, *time.Time) {
+	t.Helper()
+	hub := feeds.NewHub(feeds.RegistryWith("test"))
+	grid := make([]uint8, parse.OvationLons*parse.OvationLats)
+	grid[parse.OvationIndex(-148, 65)] = prob
+	// A winter night in Fairbanks: dark sky.
+	now := time.Date(2026, 1, 15, 9, 50, 0, 0, time.UTC)
+	hub.State("ovation").Set(parse.Result{Data: parse.Ovation{Grid: grid, ObservationTime: now, ForecastTime: now}, DataTime: now}, now)
+	dir := t.TempDir()
+	s, err := NewService(dir, hub, slog.New(slog.NewTextHandler(io.Discard, nil)), "https://allinoneradar.com", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	clock := now
+	s.Now = func() time.Time { return clock }
+	f := &fakeSend{}
+	s.send = f.send
+	return s, f, &clock
+}
+
+func TestEvaluateAlertsOncePerWindowAndEscalates(t *testing.T) {
+	s, f, clock := newTestService(t, 25) // 25% overhead → "possible"
+	if err := s.Subscribe(validSub(t)); err != nil {
+		t.Fatal(err)
+	}
+	if n := s.Evaluate(context.Background()); n != 1 || len(f.msgs) != 1 || f.msgs[0].Title != "Aurora possible now near Fairbanksscript" {
+		t.Fatalf("first alert: n=%d %+v", n, f.msgs)
+	}
+	// A fresh model run 2 h later with the same conditions: no repeat.
+	fresh := func(p uint8) {
+		*clock = clock.Add(2 * time.Hour)
+		grid := make([]uint8, parse.OvationLons*parse.OvationLats)
+		grid[parse.OvationIndex(-148, 65)] = p
+		s.Hub.State("ovation").Set(parse.Result{Data: parse.Ovation{Grid: grid, ObservationTime: *clock, ForecastTime: *clock}, DataTime: *clock}, *clock)
+	}
+	fresh(25)
+	if s.Evaluate(context.Background()) != 0 {
+		t.Errorf("repeated within %v", RepeatAfter)
+	}
+	// Escalation to "likely" (≥ 1 h after the last alert): alert again.
+	fresh(60)
+	if s.Evaluate(context.Background()) != 1 || f.msgs[1].Title != "Aurora likely now near Fairbanksscript" {
+		t.Errorf("escalation not sent: %+v", f.msgs)
+	}
+}
+
+func TestNoAlertBelowThresholdOrOnStaleModel(t *testing.T) {
+	s, f, clock := newTestService(t, 8) // "low" only
+	s.Subscribe(validSub(t))
+	if s.Evaluate(context.Background()) != 0 || len(f.msgs) != 0 {
+		t.Errorf("alerted below threshold")
+	}
+	s2, f2, clock2 := newTestService(t, 80)
+	s2.Subscribe(validSub(t))
+	*clock2 = clock2.Add(2 * time.Hour) // model now older than its 30-min stale limit
+	if s2.Evaluate(context.Background()) != 0 || len(f2.msgs) != 0 {
+		t.Errorf("alerted on a stale model run")
+	}
+	_ = clock
+}
+
+func TestGoneSubscriptionIsDeletedAndStorePersists(t *testing.T) {
+	s, _, _ := newTestService(t, 80)
+	sub := validSub(t)
+	s.Subscribe(sub)
+	s.send = func(context.Context, *Subscription, []byte) (int, error) { return 410, nil }
+	s.Evaluate(context.Background())
+	if s.Count() != 0 {
+		t.Errorf("410 subscription kept")
+	}
+	// Persistence + stable VAPID key across restarts.
+	s.Subscribe(sub)
+	dir := filepath.Dir(s.path)
+	s2, err := NewService(dir, s.Hub, s.Log, s.Site, "")
+	if err != nil || s2.Count() != 1 || s2.VAPID.PublicKey() != s.VAPID.PublicKey() {
+		t.Errorf("reload: count=%d err=%v keys equal=%v", s2.Count(), err, s2.VAPID.PublicKey() == s.VAPID.PublicKey())
+	}
+	if fi, _ := os.Stat(filepath.Join(dir, "vapid.key")); fi == nil || fi.Mode().Perm() != 0o600 {
+		t.Errorf("VAPID key file must be 0600")
+	}
+	if s2.Unsubscribe(sub.Endpoint) != nil || s2.Unsubscribe(sub.Endpoint) != ErrUnknown {
+		t.Errorf("unsubscribe")
+	}
+}
+
+func TestTestNotificationRateLimit(t *testing.T) {
+	s, f, _ := newTestService(t, 0)
+	sub := validSub(t)
+	s.Subscribe(sub)
+	if err := s.Test(context.Background(), sub.Endpoint); err != nil || len(f.msgs) != 1 {
+		t.Fatalf("test: %v", err)
+	}
+	if err := s.Test(context.Background(), sub.Endpoint); err != ErrTooSoon {
+		t.Errorf("second test within a minute: %v", err)
+	}
+}

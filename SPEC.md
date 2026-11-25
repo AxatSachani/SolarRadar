@@ -85,6 +85,10 @@ say "as of …". Missing data is `null` — never zero, never a guess.
 | `/v1/sun/regions` | 5 min | active regions (newest day) with flare probabilities |
 | `/v1/sun/flares` | 60 s | 7-day flare list |
 | `/v1/sun/{band}.mp4` | immutable with `?t=` | 48 h SDO movie, Range requests |
+| `/v1/push/key` | 1 h | `{enabled, publicKey}` (VAPID, base64url) |
+| `POST /v1/push/subscribe` | — | JSON `{endpoint, keys{p256dh,auth}, lat, lon, level: low|possible|likely, label}` → 201; known push services only (D-017) |
+| `POST /v1/push/unsubscribe` | — | `{endpoint}` → 200 (idempotent) |
+| `POST /v1/push/test` | — | `{endpoint}` → sends a confirmation; 1/min |
 
 Behind Caddy these are served at `/api/...` (e.g. `/api/v1/now`).
 
@@ -123,7 +127,7 @@ vs. verdicts) and log the change in DECISIONS.md.
 | 2 | Dashboard: verdict hero, readouts, Kp + wind charts, Sun, alerts, night-vision mode | ✅ 2026-11-25 |
 | 3 | OG share images per page (`/opengraph-image`, live data, drawn oval) | ✅ 2026-11-26 |
 | 4 | City pages `/aurora/[city]` (119 places, ISR 5 min) + `/aurora` ranking + sitemap.xml + robots.txt | ✅ 2026-11-26 |
-| 5 | **Web Push alerts**: subscription endpoint (rate-limited), SQLite store (D-002 trigger), threshold-crossing sender | |
+| 5 | Web Push alerts: stdlib RFC 8291/8292, threshold notifier, JSON store, service worker, PWA manifest (D-017) | ✅ 2026-11-26 |
 | 6 | Explainer pages `/learn/*` with live values: Kp, Bz, OVATION, "why the forecast was wrong" | ✅ 2026-11-26 |
 | 7 | Aurora map from `/v1/aurora/grid` (canvas, Natural Earth coastlines, no map token) — D-011 | ✅ 2026-11-26 |
 | 8 | Space-physics layer + second-wave feeds + outlook API (D-012…D-014) | ✅ 2026-11-26 |
