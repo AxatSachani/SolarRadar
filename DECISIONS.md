@@ -317,3 +317,14 @@ Skill per lead: mean absolute error, bias, share within 1 Kp, storm (Kp ≥ 5)
 hits and false alarms. 60 days kept in `DATA_DIR/kp_verification.json`. Only
 predictions we actually saw are stored; bins we missed are absent, not inferred.
 Shown as "tracked by SolarRadar since …" so the sample size is always visible.
+
+## D-021 · Production images verified end to end (2026-11-26)
+
+Building and running the real images (not just `make dev`) found two deploy
+bugs, both fixed: (1) the Go container could not write its `/data` volume
+(distroless nonroot vs a root-owned volume): every persistence write failed,
+so feeds did not survive restarts and push/history/verification were off —
+the image now ships `/data` owned by uid 65532; (2) the web image lacked
+`public/` (standalone output omits it), so `/sw.js` and `/geo/*` would 404.
+Rule from now on: after deploy-affecting changes, `docker compose build` and
+smoke-test the containers (README "Deploy").

@@ -91,6 +91,9 @@ cp .env.example .env                    # set SITE_DOMAIN; optional NASA_API_KEY
 docker compose up -d --build
 ```
 
+Upgrading an older deployment whose data volume was created root-owned? Fix it
+once: `docker run --rm -v solarradar_ingest-data:/data alpine chown -R 65532:65532 /data`.
+
 Caddy terminates TLS and sends `/api/*` straight to the Go service, everything
 else to Next.js. Put Cloudflare in front for storm-night spikes (see
 [docs/storm-mode.md](docs/storm-mode.md)). Back up the data volume: it holds the
