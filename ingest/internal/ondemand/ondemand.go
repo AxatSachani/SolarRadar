@@ -210,18 +210,20 @@ type Clouds struct {
 	Model     string      `json:"model"`
 }
 
-// ParseClouds parses an Open-Meteo forecast with timezone=auto. Times come in
-// local wall time; we convert them to UTC with the returned offset.
+// ParseClouds parses an Open-Meteo hourly forecast. Times are either unix
+// seconds (timeformat=unixtime — what we request: absolute, so a daylight-
+// saving change inside the window can't shift hours) or ISO wall times in the
+// response's zone (only used with timezone=GMT, where the offset is 0).
 func ParseClouds(b []byte, lat, lon int, fetched time.Time) (Clouds, error) {
 	var raw struct {
 		Timezone string `json:"timezone"`
 		Offset   int    `json:"utc_offset_seconds"`
 		Hourly   struct {
-			Time  []string `json:"time"`
-			Total []*int   `json:"cloud_cover"`
-			Low   []*int   `json:"cloud_cover_low"`
-			Mid   []*int   `json:"cloud_cover_mid"`
-			High  []*int   `json:"cloud_cover_high"`
+			Time  []json.RawMessage `json:"time"`
+			Total []*int            `json:"cloud_cover"`
+			Low   []*int            `json:"cloud_cover_low"`
+			Mid   []*int            `json:"cloud_cover_mid"`
+			High  []*int            `json:"cloud_cover_high"`
 		} `json:"hourly"`
 	}
 	if err := json.Unmarshal(b, &raw); err != nil {
@@ -235,13 +237,24 @@ func ParseClouds(b []byte, lat, lon int, fetched time.Time) (Clouds, error) {
 	out := Clouds{Lat: lat, Lon: lon, Timezone: raw.Timezone, UTCOffset: raw.Offset, FetchedAt: fetched, Model: "Open-Meteo best-match forecast"}
 	ok := func(p *int) bool { return p != nil && *p >= 0 && *p <= 100 }
 	for i := 0; i < n; i++ {
-		t, err := time.ParseInLocation("2006-01-02T15:04", h.Time[i], time.UTC)
-		if err != nil || !ok(h.Total[i]) || !ok(h.Low[i]) || !ok(h.Mid[i]) || !ok(h.High[i]) {
+		var t time.Time
+		var unix int64
+		var iso string
+		if json.Unmarshal(h.Time[i], &unix) == nil {
+			t = time.Unix(unix, 0).UTC()
+		} else if json.Unmarshal(h.Time[i], &iso) == nil {
+			lt, err := time.ParseInLocation("2006-01-02T15:04", iso, time.UTC)
+			if err != nil {
+				continue
+			}
+			t = lt.Add(-time.Duration(raw.Offset) * time.Second)
+		} else {
+			continue
+		}
+		if !ok(h.Total[i]) || !ok(h.Low[i]) || !ok(h.Mid[i]) || !ok(h.High[i]) {
 			continue // a gap stays a gap
 		}
-		out.Hours = append(out.Hours, CloudHour{
-			Time: t.Add(-time.Duration(raw.Offset) * time.Second), Total: *h.Total[i], Low: *h.Low[i], Mid: *h.Mid[i], High: *h.High[i],
-		})
+		out.Hours = append(out.Hours, CloudHour{Time: t, Total: *h.Total[i], Low: *h.Low[i], Mid: *h.Mid[i], High: *h.High[i]})
 	}
 	if len(out.Hours) == 0 {
 		return Clouds{}, errors.New("clouds: no valid hours")
@@ -261,7 +274,8 @@ func (c *Client) Clouds(ctx context.Context, lat, lon int) (Clouds, error) {
 		// ignores forecast_days and returns 16 days (seen 2026-11-26).
 		q.Set("forecast_hours", "78")
 		q.Set("past_hours", "3")
-		q.Set("timezone", "auto")
+		q.Set("timezone", "auto") // for the zone name; times stay absolute:
+		q.Set("timeformat", "unixtime")
 		var raw json.RawMessage
 		if err := c.fetchJSON(ctx, c.ForecastURL+"?"+q.Encode(), &raw); err != nil {
 			return nil, err
@@ -453,6 +467,10 @@ func (c *Client) CloudsAround(ctx context.Context, lat, lon int) ([]CloudPoint, 
 				continue // a missing point stays missing
 			}
 			out = append(out, CloudPoint{Lat: pts[i][0], Lon: pts[i][1], Hours: cl.Hours})
+		}
+		if len(out) == 0 {
+			// Nothing usable: an error is cached for 1 min, not an empty "ok" for 1 h.
+			return nil, errors.New("clouds around: no valid points")
 		}
 		return out, nil
 	})

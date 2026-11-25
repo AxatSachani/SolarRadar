@@ -147,3 +147,42 @@ func TestCloudsAroundOneRequestCostPerPoint(t *testing.T) {
 		t.Errorf("not cached")
 	}
 }
+
+func TestParseCloudsUnixTime(t *testing.T) {
+	b, _ := os.ReadFile("testdata/clouds_unix.json")
+	c, err := ParseClouds(b, 70, 19, time.Now())
+	if err != nil || len(c.Hours) < 70 || c.Timezone != "Europe/Oslo" {
+		t.Fatalf("hours=%d tz=%s err=%v", len(c.Hours), c.Timezone, err)
+	}
+	for i := 1; i < len(c.Hours); i++ {
+		if c.Hours[i].Time.Sub(c.Hours[i-1].Time) != time.Hour {
+			t.Fatalf("hours not strictly hourly at %d", i)
+		}
+	}
+	// Synthetic DST fall-back window: absolute times stay one hour apart.
+	syn := []byte(`{"timezone":"Europe/Oslo","utc_offset_seconds":7200,"hourly":{"time":[1792976400,1792980000,1792983600],"cloud_cover":[1,2,3],"cloud_cover_low":[1,2,3],"cloud_cover_mid":[1,2,3],"cloud_cover_high":[1,2,3]}}`)
+	d, _ := ParseClouds(syn, 60, 11, time.Now())
+	if d.Hours[2].Time.Sub(d.Hours[0].Time) != 2*time.Hour {
+		t.Errorf("DST window shifted")
+	}
+}
+
+func TestCloudsAroundAllInvalidIsError(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		n := len(strings.Split(r.URL.Query().Get("latitude"), ","))
+		w.Write([]byte("["))
+		for i := 0; i < n; i++ {
+			if i > 0 {
+				w.Write([]byte(","))
+			}
+			w.Write([]byte(`{"hourly":{"time":[],"cloud_cover":[]}}`))
+		}
+		w.Write([]byte("]"))
+	}))
+	defer srv.Close()
+	c := New("test")
+	c.ForecastURL = srv.URL
+	if _, err := c.CloudsAround(context.Background(), 60, 25); err == nil {
+		t.Errorf("all-invalid response must be an error, not an empty ok")
+	}
+}

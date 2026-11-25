@@ -109,6 +109,7 @@ func (s *Service) EvaluateWatches(ctx context.Context) int {
 			}
 		}
 		s.mu.Unlock()
+		batch := make([]delivery, 0, len(targets))
 		for _, sub := range targets {
 			msg, _ := json.Marshal(Message{
 				Title: fmt.Sprintf("NOAA storm watch: G%d (%s) %s", w.G, gWord[w.G], when),
@@ -116,11 +117,9 @@ func (s *Service) EvaluateWatches(ctx context.Context) int {
 				URL:   s.link(sub),
 				Tag:   "watch",
 			})
-			code, err := s.send(ctx, &sub, msg)
-			if s.afterSend(sub.Endpoint, code, err, "", time.Time{}) {
-				total++
-			}
+			batch = append(batch, delivery{sub: sub, msg: msg})
 		}
+		total += s.sendAll(ctx, batch, time.Time{})
 		sent[w.Key] = now
 	}
 	// Forget watches older than a week; persist.

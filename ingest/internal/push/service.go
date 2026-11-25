@@ -70,10 +70,11 @@ type Service struct {
 	Now    func() time.Time
 	Site   string // e.g. https://allinoneradar.com (links in notifications)
 
-	path string
-	mu   sync.Mutex
-	subs map[string]*Subscription
-	send func(ctx context.Context, s *Subscription, payload []byte) (int, error)
+	path  string
+	mu    sync.Mutex
+	subs  map[string]*Subscription
+	dirty bool // delivery bookkeeping changed; flushed once per batch
+	send  func(ctx context.Context, s *Subscription, payload []byte) (int, error)
 }
 
 // NewService loads (or creates) the VAPID key and subscriptions under dir.
@@ -90,10 +91,19 @@ func NewService(dir string, hub *feeds.Hub, log *slog.Logger, site, envKey strin
 		Now: func() time.Time { return time.Now().UTC() }, Site: site,
 		path: filepath.Join(dir, "push_subscriptions.json"), subs: map[string]*Subscription{}}
 	s.send = s.deliver
-	if b, err := os.ReadFile(s.path); err == nil {
+	b, err := os.ReadFile(s.path)
+	switch {
+	case errors.Is(err, os.ErrNotExist):
+	case err != nil:
+		// Refuse to start rather than overwrite a store we couldn't read.
+		return nil, fmt.Errorf("push: reading subscriptions: %w", err)
+	default:
 		var list []*Subscription
-		if json.Unmarshal(b, &list) == nil {
-			for _, x := range list {
+		if err := json.Unmarshal(b, &list); err != nil {
+			return nil, fmt.Errorf("push: subscriptions file is corrupt (%w); refusing to start so it isn't overwritten", err)
+		}
+		for _, x := range list {
+			if x != nil && x.Endpoint != "" {
 				s.subs[x.Endpoint] = x
 			}
 		}
@@ -124,10 +134,17 @@ func loadVAPID(path, envKey, site string) (*VAPID, error) {
 	if err != nil || len(d) != 32 {
 		return nil, errors.New("push: VAPID key must be a base64url 32-byte scalar")
 	}
-	k := new(ecdsa.PrivateKey)
-	k.Curve = elliptic.P256()
-	k.D = new(big.Int).SetBytes(d)
-	k.X, k.Y = k.Curve.ScalarBaseMult(d) //nolint:staticcheck // stdlib has no non-deprecated scalar import for ecdsa yet
+	// ecdh validates the scalar (non-zero, below the curve order): a bad key
+	// fails at startup instead of making every push service reject us.
+	ek, err := ecdh.P256().NewPrivateKey(d)
+	if err != nil {
+		return nil, fmt.Errorf("push: invalid VAPID key: %w", err)
+	}
+	pub := ek.PublicKey().Bytes() // 0x04 || X || Y
+	k := &ecdsa.PrivateKey{
+		PublicKey: ecdsa.PublicKey{Curve: elliptic.P256(), X: new(big.Int).SetBytes(pub[1:33]), Y: new(big.Int).SetBytes(pub[33:])},
+		D:         new(big.Int).SetBytes(d),
+	}
 	return &VAPID{Key: k, Subject: site}, nil
 }
 
@@ -185,7 +202,12 @@ func (s *Service) Subscribe(in Subscription) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if old, ok := s.subs[in.Endpoint]; ok {
-		in.Created, in.LastAlert, in.LastLevel, in.LastTest = old.Created, old.LastAlert, old.LastLevel, old.LastTest
+		in.Created, in.LastTest = old.Created, old.LastTest
+		// Same place and threshold: keep the repeat window. A new place or
+		// level starts fresh, so the user isn't silenced for up to 6 h.
+		if old.Lat == in.Lat && old.Lon == in.Lon && old.Level == in.Level {
+			in.LastAlert, in.LastLevel = old.LastAlert, old.LastLevel
+		}
 	} else {
 		if len(s.subs) >= MaxSubscriptions {
 			return ErrFull
@@ -225,6 +247,16 @@ func (s *Service) saveLocked() error {
 	return os.Rename(tmp, s.path)
 }
 
+// flush writes the store once if delivery bookkeeping changed.
+func (s *Service) flush() {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.dirty {
+		_ = s.saveLocked()
+		s.dirty = false
+	}
+}
+
 // Message is the notification payload the service worker displays.
 type Message struct {
 	Title string `json:"title"`
@@ -252,6 +284,7 @@ func (s *Service) Test(ctx context.Context, endpoint string) error {
 	b, _ := json.Marshal(msg)
 	code, err := s.send(ctx, &cp, b)
 	s.afterSend(cp.Endpoint, code, err, "", time.Time{})
+	s.flush()
 	return err
 }
 
@@ -294,10 +327,13 @@ func (s *Service) Evaluate(ctx context.Context) int {
 		return 0
 	}
 	o := res.Data.(parse.Ovation)
+	// Kp only if its feed is fresh, and always with its own time (§2.1, §2.3).
 	kp := ""
-	if r := s.Hub.State("kp_1m").Get(); r != nil {
-		if p, ok := r.Data.(parse.KpSeries).Latest(); ok {
-			kp = fmt.Sprintf(" Kp ≈ %.1f.", p.Kp)
+	if st := s.Hub.State("kp_1m"); st != nil && st.Health(now).Status == feeds.Fresh {
+		if r := st.Get(); r != nil {
+			if p, ok := r.Data.(parse.KpSeries).Latest(); ok {
+				kp = fmt.Sprintf(" Kp ≈ %.1f at %s UTC.", p.Kp, p.Time.Format("15:04"))
+			}
 		}
 	}
 
@@ -334,27 +370,82 @@ func (s *Service) Evaluate(ctx context.Context) int {
 	}
 	s.mu.Unlock()
 
-	sent := 0
-	for _, j := range jobs {
-		code, err := s.send(ctx, &j.sub, j.msg)
-		if s.afterSend(j.sub.Endpoint, code, err, j.level, now) {
-			sent++
-		}
+	batch := make([]delivery, len(jobs))
+	for i, j := range jobs {
+		batch[i] = delivery{sub: j.sub, msg: j.msg, level: j.level}
 	}
+	sent := s.sendAll(ctx, batch, now)
 	if len(jobs) > 0 {
 		s.Log.Info("push alerts", "due", len(jobs), "sent", sent)
 	}
 	return sent
 }
 
-// afterSend records the outcome; returns true on success. Gone subscriptions
-// (404/410) are deleted at once; others after repeated failures.
-func (s *Service) afterSend(endpoint string, code int, err error, level string, at time.Time) bool {
+type delivery struct {
+	sub   Subscription
+	msg   []byte
+	level string
+}
+
+const (
+	sendWorkers  = 32
+	batchTimeout = 4 * time.Minute // well inside the 5-min tick and the 1-h TTL
+)
+
+// sendAll delivers concurrently with a bounded pool and an overall deadline.
+// A 429 from a push service stops the rest of the batch (they stay due and are
+// retried next tick: backoff, CLAUDE.md §2.5). The store is written once.
+func (s *Service) sendAll(ctx context.Context, batch []delivery, at time.Time) int {
+	ctx, cancel := context.WithTimeout(ctx, batchTimeout)
+	defer cancel()
+	jobs := make(chan delivery)
+	var wg sync.WaitGroup
+	var mu sync.Mutex
+	sent := 0
+	for w := 0; w < sendWorkers; w++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			for d := range jobs {
+				code, err := s.send(ctx, &d.sub, d.msg)
+				ok, throttled := s.afterSend(d.sub.Endpoint, code, err, d.level, at)
+				if ok {
+					mu.Lock()
+					sent++
+					mu.Unlock()
+				}
+				if throttled {
+					cancel()
+				}
+			}
+		}()
+	}
+feed:
+	for _, d := range batch {
+		select {
+		case jobs <- d:
+		case <-ctx.Done():
+			break feed
+		}
+	}
+	close(jobs)
+	wg.Wait()
+	s.flush()
+	return sent
+}
+
+// afterSend records one delivery outcome (in memory; flushed per batch).
+// ok: delivered. throttled: the push service asked us to slow down (429).
+//   - 404/410: the subscription is gone → delete now.
+//   - 400/403/413: our request was rejected → count; delete after 3.
+//   - 429, 5xx, network or context errors: transient → never counted, so an
+//     outage on either side can't wipe subscribers; they stay due.
+func (s *Service) afterSend(endpoint string, code int, err error, level string, at time.Time) (ok, throttled bool) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	sub, ok := s.subs[endpoint]
-	if !ok {
-		return false
+	sub, exists := s.subs[endpoint]
+	if !exists {
+		return false, code == http.StatusTooManyRequests
 	}
 	switch {
 	case err == nil && code >= 200 && code < 300:
@@ -362,18 +453,21 @@ func (s *Service) afterSend(endpoint string, code int, err error, level string, 
 		if level != "" {
 			sub.LastAlert, sub.LastLevel = at, level
 		}
-		_ = s.saveLocked()
-		return true
+		s.dirty = true
+		return true, false
 	case code == http.StatusNotFound || code == http.StatusGone:
 		delete(s.subs, endpoint)
-	default:
+		s.dirty = true
+	case code == http.StatusBadRequest || code == http.StatusForbidden || code == http.StatusRequestEntityTooLarge:
 		sub.Failures++
-		if sub.Failures >= 10 {
+		if sub.Failures >= 3 {
 			delete(s.subs, endpoint)
 		}
+		s.dirty = true
+	case code == http.StatusTooManyRequests:
+		return false, true
 	}
-	_ = s.saveLocked()
-	return false
+	return false, false
 }
 
 func (s *Service) deliver(ctx context.Context, sub *Subscription, payload []byte) (int, error) {

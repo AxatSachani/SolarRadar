@@ -59,6 +59,9 @@ func TestPushEndpoints(t *testing.T) {
 	if rec := post(h, "/v1/push/subscribe", "application/json", strings.Replace(good, "fcm.googleapis.com", "169.254.169.254", 1)); rec.Code != 400 {
 		t.Errorf("SSRF endpoint → %d", rec.Code)
 	}
+	if rec := post(h, "/v1/push/subscribe", "application/json", strings.Replace(good, `"lat":64.84,"lon":-147.72,`, "", 1)); rec.Code != 400 {
+		t.Errorf("missing lat/lon → %d, want 400", rec.Code)
+	}
 	if rec := post(h, "/v1/push/subscribe", "application/json", `{"endpoint":"x","extra":1}`); rec.Code != 400 {
 		t.Errorf("unknown fields → %d", rec.Code)
 	}

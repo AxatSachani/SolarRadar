@@ -64,7 +64,7 @@ own timestamp, not fetch time) beyond which the UI shows a staleness warning.
 
 | Use | URL | Cache | Notes |
 |---|---|---|---|
-| Cloud cover | `https://api.open-meteo.com/v1/forecast?latitude=<int>&longitude=<int>&hourly=cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high&forecast_hours=78&past_hours=3&timezone=auto` | 1 h per 1° cell | `timezone=auto` returns local wall times + `utc_offset_seconds` + IANA zone; we convert to UTC. **Use `forecast_hours`, not `forecast_days`**: with `past_hours`, `forecast_days` is ignored (16 days returned). |
+| Cloud cover | `https://api.open-meteo.com/v1/forecast?latitude=<int>&longitude=<int>&hourly=cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high&forecast_hours=78&past_hours=3&timezone=auto&timeformat=unixtime` | 1 h per 1° cell | `timeformat=unixtime` gives absolute times (DST-safe); `timezone=auto` still returns the IANA zone for display. **Use `forecast_hours`, not `forecast_days`**: with `past_hours`, `forecast_days` is ignored (16 days returned). |
 | Clouds around a place | same forecast URL with comma-separated `latitude`/`longitude` (13 points), `forecast_hours=36`, `timezone=GMT` | 1 h per centre cell | Returns a JSON **array**, one object per location, in request order. Charged as 13 calls against our daily budget (fair use). |
 | Place search | `https://geocoding-api.open-meteo.com/v1/search?name=<q>&count=8&language=en&format=json` | 24 h per query | Returns name, admin1, country, lat/lon, IANA timezone, population. |
 

@@ -348,3 +348,22 @@ rasterized once from our Natural Earth file (avoids clipping polygons across
 the limb), and the computed terminator; the view line and place marker are
 forward-projected with far-side breaks. While dragging it renders at ⅓
 resolution for smoothness on phones. No WebGL, no new dependency.
+
+## D-024 · Push hardening after code review (2026-11-26, supersedes parts of D-017)
+
+A review of the push and on-demand code found storm-night failure modes:
+- Delivery is now concurrent (32 workers, 4-min batch deadline inside the
+  5-min tick and 1-h TTL); the store is written once per batch, not per send.
+- Only permanent rejections count toward deletion (404/410 at once;
+  400/403/413 after 3). 429, 5xx, network and context errors never count, so
+  an outage on either side cannot wipe subscribers; a 429 stops the batch
+  and the rest stay due for the next tick (backoff, §2.5).
+- A corrupt or unreadable subscription store makes the service refuse to
+  start instead of silently overwriting it.
+- Re-subscribing with a new place or threshold resets the repeat window.
+- Alerts include Kp only when its feed is fresh, with the reading's time.
+- VAPID keys are validated at startup (ecdh rejects zero / out-of-range).
+- Subscribe requires lat/lon (missing ≠ 0°).
+- On-demand clouds use `timeformat=unixtime` (absolute times; a DST change
+  inside the 78 h window can't shift hours); an all-invalid neighbourhood
+  response is an error (cached 1 min), never an empty "ok" for 1 h.

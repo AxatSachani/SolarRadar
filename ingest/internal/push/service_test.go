@@ -1,6 +1,7 @@
 package push
 
 import (
+	"bytes"
 	"context"
 	"crypto/ecdh"
 	"crypto/rand"
@@ -9,6 +10,8 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
+	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -162,5 +165,112 @@ func TestTestNotificationRateLimit(t *testing.T) {
 	}
 	if err := s.Test(context.Background(), sub.Endpoint); err != ErrTooSoon {
 		t.Errorf("second test within a minute: %v", err)
+	}
+}
+
+func TestTransientFailuresNeverDeleteSubscribers(t *testing.T) {
+	s, _, clock := newTestService(t, 80)
+	s.Subscribe(validSub(t))
+	for _, code := range []int{503, 500, 429, 0} {
+		s.send = func(context.Context, *Subscription, []byte) (int, error) { return code, errTest }
+		for i := 0; i < 15; i++ { // far more than any failure limit
+			*clock = clock.Add(time.Minute)
+			s.Hub.State("ovation").Get() // model stays as set; freshness checked below
+			s.Evaluate(context.Background())
+		}
+	}
+	if s.Count() != 1 {
+		t.Fatalf("a transient outage deleted the subscriber")
+	}
+}
+
+var errTest = context.DeadlineExceeded
+
+func TestThrottleStopsBatchAndKeepsOthersDue(t *testing.T) {
+	s, _, _ := newTestService(t, 80)
+	for i := 0; i < 50; i++ {
+		sub := validSub(t)
+		sub.Endpoint = "https://fcm.googleapis.com/fcm/send/x" + string(rune('A'+i%26)) + string(rune('a'+i/26))
+		s.Subscribe(sub)
+	}
+	var calls int
+	var mu sync.Mutex
+	s.send = func(context.Context, *Subscription, []byte) (int, error) {
+		mu.Lock()
+		calls++
+		mu.Unlock()
+		return 429, nil
+	}
+	if n := s.Evaluate(context.Background()); n != 0 {
+		t.Fatalf("sent %d under throttling", n)
+	}
+	if calls >= 50 {
+		t.Errorf("batch not stopped after 429: %d calls", calls)
+	}
+	// Nobody marked as alerted: all still due next tick.
+	s.mu.Lock()
+	for _, sub := range s.subs {
+		if !sub.LastAlert.IsZero() {
+			t.Fatalf("throttled subscriber marked alerted")
+		}
+	}
+	s.mu.Unlock()
+}
+
+func TestCorruptStoreRefusesToStart(t *testing.T) {
+	dir := t.TempDir()
+	os.WriteFile(filepath.Join(dir, "push_subscriptions.json"), []byte("{not json"), 0o600)
+	if _, err := NewService(dir, feeds.NewHub(feeds.RegistryWith("x")), slog.New(slog.NewTextHandler(io.Discard, nil)), "https://x", ""); err == nil {
+		t.Fatalf("corrupt store accepted (would be overwritten)")
+	}
+}
+
+func TestResubscribeElsewhereResetsRepeatWindow(t *testing.T) {
+	s, f, _ := newTestService(t, 60)
+	sub := validSub(t)
+	s.Subscribe(sub)
+	s.Evaluate(context.Background()) // alerted for Fairbanks
+	// Same endpoint moves to a neighbouring cell that is also active.
+	s.Hub.State("ovation").Get().Data.(parse.Ovation).Grid[parse.OvationIndex(-147, 65)] = 60
+	sub.Lon = -147
+	s.Subscribe(sub)
+	if s.Evaluate(context.Background()) != 1 || len(f.msgs) != 2 {
+		t.Errorf("moving alerts kept the old 6 h silence: %d msgs", len(f.msgs))
+	}
+}
+
+func TestInvalidVAPIDKeysRejected(t *testing.T) {
+	for _, k := range []string{b64.EncodeToString(make([]byte, 32)), b64.EncodeToString(bytes.Repeat([]byte{0xff}, 32)), "short"} {
+		if _, err := loadVAPID(filepath.Join(t.TempDir(), "k"), k, "https://x"); err == nil {
+			t.Errorf("key %q accepted", k)
+		}
+	}
+	// A valid key round-trips to the same public key.
+	v, _ := NewVAPID("https://x")
+	d := make([]byte, 32)
+	v.Key.D.FillBytes(d)
+	v2, err := loadVAPID(filepath.Join(t.TempDir(), "k"), b64.EncodeToString(d), "https://x")
+	if err != nil || v2.PublicKey() != v.PublicKey() {
+		t.Errorf("valid key: %v", err)
+	}
+}
+
+func TestKpOnlyWhenFreshAndTimestamped(t *testing.T) {
+	s, f, clock := newTestService(t, 80)
+	s.Subscribe(validSub(t))
+	kpAt := clock.Add(-2 * time.Minute)
+	s.Hub.State("kp_1m").Set(parse.Result{Data: parse.KpSeries{Points: []parse.KpPoint{{Time: kpAt, Kp: 5.33, Kind: parse.KpEstimated, BinMinutes: 1}}}, DataTime: kpAt}, *clock)
+	s.Evaluate(context.Background())
+	if len(f.msgs) != 1 || !strings.Contains(f.msgs[0].Body, "Kp ≈ 5.3 at "+kpAt.Format("15:04")+" UTC") {
+		t.Fatalf("fresh Kp missing/untimed: %+v", f.msgs)
+	}
+	// Stale Kp (3 h old) must not appear.
+	s2, f2, c2 := newTestService(t, 80)
+	s2.Subscribe(validSub(t))
+	old := c2.Add(-3 * time.Hour)
+	s2.Hub.State("kp_1m").Set(parse.Result{Data: parse.KpSeries{Points: []parse.KpPoint{{Time: old, Kp: 7, Kind: parse.KpEstimated, BinMinutes: 1}}}, DataTime: old}, old)
+	s2.Evaluate(context.Background())
+	if len(f2.msgs) != 1 || strings.Contains(f2.msgs[0].Body, "Kp") {
+		t.Errorf("stale Kp leaked into the alert: %+v", f2.msgs)
 	}
 }

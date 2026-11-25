@@ -49,8 +49,8 @@ type subscribeReq struct {
 		Auth   string `json:"auth"`
 	} `json:"keys"`
 	ExpirationTime *float64 `json:"expirationTime"`
-	Lat            float64  `json:"lat"`
-	Lon            float64  `json:"lon"`
+	Lat            *float64 `json:"lat"` // required: a missing value must not become 0°
+	Lon            *float64 `json:"lon"`
 	Level          string   `json:"level"`
 	Label          string   `json:"label"`
 }
@@ -64,9 +64,13 @@ func (s *Server) pushSubscribe(w http.ResponseWriter, r *http.Request) {
 	if !readJSON(w, r, &req) {
 		return
 	}
+	if req.Lat == nil || req.Lon == nil {
+		writeError(w, http.StatusBadRequest, "lat and lon are required")
+		return
+	}
 	// Round again server-side: we never store anything finer than 1° (D-006).
-	lat, ok1 := parseCoord(ftoa(req.Lat), -90, 90)
-	lon, ok2 := parseCoord(ftoa(req.Lon), -180, 180)
+	lat, ok1 := parseCoord(ftoa(*req.Lat), -90, 90)
+	lon, ok2 := parseCoord(ftoa(*req.Lon), -180, 180)
 	if !ok1 || !ok2 {
 		writeError(w, http.StatusBadRequest, "bad location")
 		return
