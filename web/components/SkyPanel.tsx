@@ -297,9 +297,9 @@ function Welcome({
   return (
     <div className="sky-card" aria-labelledby="verdict-heading">
       <div className="verdict-block" style={{ paddingBottom: 18 }}>
-        <span className="label">Live aurora forecast · NOAA &amp; NASA data</span>
+        <span className="label">Northern &amp; southern lights · live NOAA &amp; NASA data</span>
         <h1 id="verdict-heading" style={{ fontSize: "var(--step-4)" }}>
-          Will you see the northern lights tonight?
+          Will you see the aurora tonight?
         </h1>
         <p className="reason" style={{ fontSize: "var(--step-1)" }}>
           SolarRadar reads the Sun, the solar wind and Earth&apos;s magnetic field in real time, then answers for your exact

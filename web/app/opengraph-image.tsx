@@ -25,7 +25,7 @@ export default async function Image() {
   const t = d ? new Date(d.generatedAt).toISOString().slice(0, 16).replace("T", " ") : "";
   return renderCard({
     kicker: "Live aurora forecast",
-    title: cme ? "A CME is heading for Earth" : "Will you see the northern lights tonight?",
+    title: cme ? "A CME is heading for Earth" : "Will you see the aurora tonight?",
     level,
     levelText,
     stats: d

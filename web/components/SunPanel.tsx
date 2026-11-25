@@ -24,6 +24,7 @@ export function SunPanel({ data, regions, now }: { data: Now; regions: RegionsRe
   const [band, setBand] = useState("0193");
   const [movie, setMovie] = useState(false);
   const [showRegions, setShowRegions] = useState(true);
+  const [picked, setPicked] = useState<number | null>(null);
   const lazy = useRef<HTMLDivElement>(null);
   const xray = useResource<XrayResponse>("/v1/xray?hours=24", { every: 5 * 60_000, lazyRef: lazy });
   const flares = useResource<{ status: string; items: FlareEvent[] }>("/v1/sun/flares", { every: 10 * 60_000, lazyRef: lazy });
@@ -89,9 +90,19 @@ export function SunPanel({ data, regions, now }: { data: Now; regions: RegionsRe
             <p className="unavailable">Solar image unavailable right now.</p>
           )}
           {showRegions && !movie && sun?.url && (
-            <svg viewBox="0 0 1 1" preserveAspectRatio="none" aria-hidden="true">
+            <svg viewBox="0 0 1 1" preserveAspectRatio="none" role="group" aria-label="Active regions on the disk">
               {marks.map(({ r, x, y }) => (
-                <g key={r.number}>
+                <g
+                  key={r.number}
+                  style={{ cursor: "pointer" }}
+                  role="button"
+                  tabIndex={0}
+                  aria-label={`Region ${r.number}: M-flare chance ${r.mFlareProbability}%`}
+                  onClick={() => setPicked(picked === r.number ? null : r.number)}
+                  onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && setPicked(picked === r.number ? null : r.number)}
+                >
+                  {/* Generous invisible touch target around the small marker. */}
+                  <circle cx={x} cy={y} r={0.05} fill="transparent" />
                   <circle cx={x} cy={y} r={0.022} fill="none" stroke={r.mFlareProbability >= 20 ? "#ffb347" : "#9cd0ff"} strokeWidth={0.003} />
                   <text
                     x={x > 0.82 ? x - 0.03 : x + 0.03}
@@ -105,6 +116,22 @@ export function SunPanel({ data, regions, now }: { data: Now; regions: RegionsRe
               ))}
             </svg>
           )}
+          {picked != null &&
+            !movie &&
+            (() => {
+              const r = regions?.items.find((x) => x.number === picked);
+              return r ? (
+                <div className="region-pop" role="status">
+                  <strong>AR {r.number}</strong> · {r.location} · {r.area} MH · {r.spotClass} · magnetic {r.magClass}
+                  <br />
+                  Flare odds (24 h): C {r.cFlareProbability}% · M {r.mFlareProbability}% · X {r.xFlareProbability}%
+                  {r.cFlares + r.mFlares + r.xFlares > 0 && ` · flares today: ${r.cFlares} C, ${r.mFlares} M, ${r.xFlares} X`}
+                  <button type="button" className="chip-x" aria-label="Close" onClick={() => setPicked(null)}>
+                    ×
+                  </button>
+                </div>
+              ) : null;
+            })()}
           <span className="badge">
             {movie ? "48 h movie" : sun?.label}
             {showRegions && !movie && regions ? ` · ${marks.length} regions` : ""}

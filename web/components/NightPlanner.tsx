@@ -3,6 +3,9 @@
 import type { Night, OutlookResponse } from "@/lib/types";
 import { fmtClock, fmtDay, kpThirds, nightName, zoneName } from "@/lib/format";
 import { MoonIcon } from "./ui";
+import { useResource } from "@/lib/useResource";
+
+type StormDay = { date: string; minor: number; moderate: number; strong: number };
 
 // Three nights, each a timeline from before dusk to after dawn. Three rows,
 // all on one time axis: darkness (computed), NOAA 3-hour Kp bins against the
@@ -27,6 +30,7 @@ function rank(l: string) {
 }
 
 export function NightPlanner({ outlook, placeTz, now }: { outlook: OutlookResponse | null; placeTz?: string; now: Date | null }) {
+  const probs = useResource<{ days: StormDay[] }>(outlook ? "/v1/space/stormprob" : null, { every: 30 * 60_000 });
   if (!outlook) return <p className="lede">Choose a place to plan the next three nights.</p>;
   if (outlook.nights.length === 0)
     return (
@@ -56,6 +60,7 @@ export function NightPlanner({ outlook, placeTz, now }: { outlook: OutlookRespon
             tz={tz}
             best={i === bestIdx && rank(n.level) >= 2}
             now={now}
+            storm={probs.data?.days.find((d) => n.darkStart && d.date === n.darkStart.slice(0, 10)) ?? null}
           />
         ))}
       </div>
@@ -105,6 +110,7 @@ function NightCard({
   tz,
   best,
   now,
+  storm,
 }: {
   n: Night;
   first: string;
@@ -114,6 +120,7 @@ function NightCard({
   tz?: string;
   best: boolean;
   now: Date | null;
+  storm: StormDay | null;
 }) {
   // Time axis: an hour either side of darkness, else the bins' extent.
   const t0 = n.darkStart ? Date.parse(n.darkStart) - 3600_000 : Date.parse(n.bins[0].start);
@@ -245,6 +252,12 @@ function NightCard({
         <dt>Dark sky</dt>
         <dd>
           {n.darkStart && n.darkEnd ? `${fmtClock(n.darkStart, tz)}–${fmtClock(n.darkEnd, tz)} · ${n.darkHours} h` : "none"}
+        </dd>
+        <dt>NOAA storm odds</dt>
+        <dd>
+          {storm
+            ? `${storm.minor}% G1 · ${storm.moderate}% G2 · ${storm.strong}% G3+ (${new Date(storm.date + "T12:00:00Z").toUTCString().slice(0, 11)} UTC)`
+            : "not issued for this date"}
         </dd>
         <dt>Clouds</dt>
         <dd>{cloudMean != null ? `${cloudMean}% average while dark` : "no forecast"}</dd>
