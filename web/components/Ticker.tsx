@@ -15,7 +15,7 @@ type Cell = {
   title: string;
 };
 
-export function Ticker({ data, now }: { data: Now; now: Date | null }) {
+export function Ticker({ data, now, stale = false }: { data: Now; now: Date | null; stale?: boolean }) {
   const sw = data.solarWind;
   const d = data.drivers;
   const kpE = data.kpEstimate.latest;
@@ -137,7 +137,7 @@ export function Ticker({ data, now }: { data: Now; now: Date | null }) {
         <div
           key={c.key}
           role="listitem"
-          className={`tick ${c.tone ?? ""} ${c.status !== "fresh" ? "stale" : ""}`}
+          className={`tick ${c.tone ?? ""} ${c.status !== "fresh" || stale ? "stale" : ""}`}
           title={c.title}
         >
           <span className="label">{c.label}</span>
@@ -145,7 +145,7 @@ export function Ticker({ data, now }: { data: Now; now: Date | null }) {
             {c.value ?? "—"}
             {c.value && c.unit && <small>{c.unit}</small>}
           </span>
-          <span className="s">{c.status === "fresh" ? c.state : c.status === "stale" ? `⚠ out of date` : "unavailable"}</span>
+          <span className="s">{c.status === "down" ? "unavailable" : c.status === "stale" || stale ? "⚠ out of date" : c.state}</span>
         </div>
       ))}
     </div>

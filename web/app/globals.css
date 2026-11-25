@@ -1687,3 +1687,12 @@ main:focus {
   border-radius: 6px;
   padding: 10px 12px;
 }
+
+.offline {
+  margin-top: 16px;
+  border: 1px solid var(--warn);
+  color: var(--warn);
+  border-radius: var(--radius);
+  padding: 10px 14px;
+  font-size: var(--step--1);
+}

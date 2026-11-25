@@ -87,6 +87,22 @@ export function Dashboard({
     save("sr.theme", theme);
   }, [theme]);
 
+  // Offline resilience: the service worker keeps the last real responses.
+  const [online, setOnline] = useState(true);
+  useEffect(() => {
+    if ("serviceWorker" in navigator && process.env.NODE_ENV === "production") {
+      navigator.serviceWorker.register("/sw.js").catch(() => {});
+    }
+    const up = () => setOnline(navigator.onLine);
+    up();
+    window.addEventListener("online", up);
+    window.addEventListener("offline", up);
+    return () => {
+      window.removeEventListener("online", up);
+      window.removeEventListener("offline", up);
+    };
+  }, []);
+
   // Storm mode: during G1+ conditions refresh twice as often (cheap: CDN-cached).
   const [storm, setStorm] = useState(false);
   const live = useResource<Now>("/v1/now", { every: storm ? 30_000 : 60_000, initial: initialNow });
@@ -177,7 +193,12 @@ export function Dashboard({
     );
   }
 
-  const windAge = data.solarWind.plasma.ageSeconds ?? null;
+  // Ages are computed HERE from each reading's own timestamp, never taken from
+  // the response: a response served from the offline cache would otherwise
+  // keep claiming the age it had when it was cached.
+  const windAge = data.solarWind.plasmaTime && now ? Math.max(0, (now.getTime() - Date.parse(data.solarWind.plasmaTime)) / 1000) : null;
+  const snapshotAgeMin = now ? (now.getTime() - Date.parse(data.generatedAt)) / 60_000 : 0;
+  const oldSnapshot = snapshotAgeMin > 10;
   const banner = stormBanner(data, now);
 
   return (
@@ -186,9 +207,16 @@ export function Dashboard({
         Skip to content
       </a>
       <TopBar theme={theme} setTheme={setTheme} onPlace={choose} onLocate={locate} dataAgeSec={windAge} />
-      <Ticker data={data} now={now} />
+      <Ticker data={data} now={now} stale={oldSnapshot} />
 
       <main className="wrap" id="main" tabIndex={-1}>
+        {(!online || oldSnapshot) && (
+          <div className="offline" role="status">
+            {!online ? "You're offline. " : "Couldn't refresh. "}
+            Showing the last data received, from {formatUTC(data.generatedAt, now ?? undefined)} ({Math.round(snapshotAgeMin)} min ago);
+            every value shows its own time. It refreshes automatically when the connection is back.
+          </div>
+        )}
         {banner && (
           <div className="cme-alert" role="note" style={{ marginTop: 16 }}>
             <span className="label" style={{ color: "var(--aurora-high)" }}>
