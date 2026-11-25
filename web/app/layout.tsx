@@ -11,6 +11,7 @@ export const metadata: Metadata = {
   title: "SolarRadar: can I see the aurora tonight?",
   description:
     "Live aurora outlook for your location, built on NOAA's OVATION model, plus real-time solar wind, Kp index, solar flares and NASA Sun imagery. Every value is timestamped.",
+  alternates: { types: { "application/atom+xml": [{ url: "/feed.xml", title: "SolarRadar space weather alerts" }] } },
   openGraph: {
     title: "SolarRadar: can I see the aurora tonight?",
     description: "Live aurora outlook for your location from NOAA data, with real-time space weather.",

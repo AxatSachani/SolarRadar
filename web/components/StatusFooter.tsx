@@ -69,6 +69,7 @@ export function StatusFooter({ attribution }: { attribution: string[] }) {
         <p style={{ display: "flex", gap: 20, marginTop: 10, flexWrap: "wrap" }}>
           <a href="/status">Data status &amp; verification</a>
           <a href="/developers">API for developers</a>
+          <a href="/feed.xml">Alerts feed (Atom)</a>
           <a href="/privacy">Privacy</a>
           <a href="/api/v1/health">Raw feed health (JSON)</a>
           <span className="faint">API {h.data?.version ?? ""}</span>
