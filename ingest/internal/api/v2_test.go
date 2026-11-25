@@ -79,7 +79,7 @@ func TestPointHasLocalSky(t *testing.T) {
 func TestSecondWaveSeries(t *testing.T) {
 	h := newTestServer(t)
 	for _, path := range []string{"/v1/space/hemipower", "/v1/space/dst", "/v1/space/protons", "/v1/space/outlook27",
-		"/v1/space/discussion", "/v1/space/cmes", "/v1/sun/regions", "/v1/sun/flares", "/v1/space/enlil"} {
+		"/v1/space/discussion", "/v1/space/cmes", "/v1/space/stormprob", "/v1/sun/regions", "/v1/sun/flares", "/v1/space/enlil"} {
 		var body map[string]any
 		rec := get(t, h, path, &body)
 		if rec.Code != 200 || body["status"] == nil {

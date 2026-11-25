@@ -33,6 +33,7 @@ func (s *Server) routesV2(mux *http.ServeMux, rl *rateLimiter) {
 	mux.HandleFunc("GET /v1/space/protons", s.protonSeries)
 	mux.HandleFunc("GET /v1/space/outlook27", s.outlook27)
 	mux.HandleFunc("GET /v1/space/discussion", s.discussion)
+	mux.HandleFunc("GET /v1/space/stormprob", s.stormProb)
 	mux.HandleFunc("GET /v1/space/cmes", s.cmes)
 	mux.HandleFunc("GET /v1/space/enlil", s.enlilFrames)
 	mux.Handle("GET /v1/space/enlil/{name}", rl.wrap(http.HandlerFunc(s.enlilFrame)))
@@ -823,4 +824,22 @@ func (s *Server) auroraMonth(w http.ResponseWriter, r *http.Request) {
 		out.Nights = aurora.BuildMonth(days, lat, lon, s.Now())
 	}
 	writeJSON(w, 200, cacheHour, out)
+}
+
+// ---------- /v1/space/stormprob ----------
+
+func (s *Server) stormProb(w http.ResponseWriter, _ *http.Request) {
+	var out struct {
+		feedView
+		Issued *time.Time           `json:"issued"`
+		Days   []parse.StormProbDay `json:"days"`
+	}
+	var res *parse.Result
+	out.feedView, res = s.view("geomag3")
+	out.Days = []parse.StormProbDay{}
+	if res != nil {
+		p := res.Data.(parse.StormProbs)
+		out.Issued, out.Days = ptr(p.Issued), p.Days
+	}
+	writeJSON(w, 200, cacheSlow, out)
 }

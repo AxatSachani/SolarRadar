@@ -78,6 +78,7 @@ func RegistryWith(nasaKey string) []Feed {
 		{ID: "flares7", URL: swpc + "/json/goes/primary/xray-flares-7-day.json", Cadence: 10 * time.Minute, StaleAfter: time.Hour, Parse: jsonParser(parse.ParseFlares7Day)},
 		{ID: "f107", URL: swpc + "/json/f107_cm_flux.json", Cadence: 6 * time.Hour, StaleAfter: 72 * time.Hour, Parse: jsonParser(parse.ParseF107)},
 		{ID: "outlook27", URL: swpc + "/text/27-day-outlook.txt", Cadence: 6 * time.Hour, StaleAfter: 9 * 24 * time.Hour, Parse: jsonParser(parse.Parse27DayOutlook)},
+		{ID: "geomag3", URL: swpc + "/text/3-day-geomag-forecast.txt", Cadence: 30 * time.Minute, StaleAfter: 30 * time.Hour, Parse: jsonParser(parse.ParseGeomag3Day)},
 		{ID: "discussion", URL: swpc + "/text/discussion.txt", Cadence: 30 * time.Minute, StaleAfter: 30 * time.Hour, Parse: jsonParser(parse.ParseDiscussion)},
 		// Data time = first frame, which is ~2 days BEFORE the model run (frames
 		// span about −2…+5 days), so "stale" means no new run for ~2 days.

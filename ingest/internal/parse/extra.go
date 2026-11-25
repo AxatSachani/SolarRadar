@@ -700,3 +700,76 @@ func ParseSunMovie(band string) func([]byte, http.Header) (Result, error) {
 		return Result{Data: m, DataTime: m.Time}, nil
 	}
 }
+
+// ---------- 3-day geomagnetic activity probabilities ----------
+
+type StormProbDay struct {
+	Date     string `json:"date"` // YYYY-MM-DD (UTC day)
+	Active   int    `json:"active"`
+	Minor    int    `json:"minor"`    // G1
+	Moderate int    `json:"moderate"` // G2
+	Strong   int    `json:"strong"`   // G3–G5
+}
+
+type StormProbs struct {
+	Issued time.Time      `json:"issued"`
+	Days   []StormProbDay `json:"days"`
+}
+
+var (
+	probRangeRe = regexp.MustCompile(`(?m)^NOAA Geomagnetic Activity Probabilities (\d{1,2}) ([A-Z][a-z]{2})-(\d{1,2}) ([A-Z][a-z]{2})`)
+	probRowRe   = regexp.MustCompile(`(?m)^(Active|Minor storm|Moderate storm|Strong-Extreme storm)\s+(\d{1,3})/(\d{1,3})/(\d{1,3})\s*$`)
+)
+
+// ParseGeomag3Day parses text/3-day-geomag-forecast.txt: NOAA's own
+// probabilities of active and storm conditions for the next three UTC days.
+func ParseGeomag3Day(b []byte) (Result, error) {
+	issued, err := parseIssued(b)
+	if err != nil {
+		return Result{}, fmt.Errorf("geomag3: %w", err)
+	}
+	m := probRangeRe.FindSubmatch(b)
+	if m == nil {
+		return Result{}, ErrNoValidData
+	}
+	// First day: same year as issue, unless the forecast crosses New Year.
+	first, err := time.ParseInLocation("2 Jan 2006", fmt.Sprintf("%s %s %d", m[1], m[2], issued.Year()), time.UTC)
+	if err != nil {
+		return Result{}, fmt.Errorf("geomag3 date: %w", err)
+	}
+	if first.Before(issued.AddDate(0, 0, -2)) {
+		first = first.AddDate(1, 0, 0)
+	}
+	out := StormProbs{Issued: issued}
+	for i := 0; i < 3; i++ {
+		out.Days = append(out.Days, StormProbDay{Date: first.AddDate(0, 0, i).Format("2006-01-02")})
+	}
+	found := 0
+	for _, r := range probRowRe.FindAllSubmatch(b, -1) {
+		var v [3]int
+		for i := 0; i < 3; i++ {
+			n, _ := strconv.Atoi(string(r[2+i]))
+			if n < 0 || n > 100 {
+				return Result{}, fmt.Errorf("geomag3: probability %d out of range", n)
+			}
+			v[i] = n
+		}
+		for i := 0; i < 3; i++ {
+			switch string(r[1]) {
+			case "Active":
+				out.Days[i].Active = v[i]
+			case "Minor storm":
+				out.Days[i].Minor = v[i]
+			case "Moderate storm":
+				out.Days[i].Moderate = v[i]
+			case "Strong-Extreme storm":
+				out.Days[i].Strong = v[i]
+			}
+		}
+		found++
+	}
+	if found != 4 {
+		return Result{}, ErrNoValidData
+	}
+	return Result{Data: out, DataTime: issued}, nil
+}

@@ -78,6 +78,7 @@ say "as of …". Missing data is `null` — never zero, never a guess.
 | `/v1/space/dst` | 60 s | Kyoto Dst, hourly, ~7 d |
 | `/v1/space/protons` | 60 s | GOES ≥10/≥100 MeV, 24 h |
 | `/v1/space/outlook27` | 30 min | 27-day F10.7 / Ap / max Kp table |
+| `/v1/space/stormprob` | 5 min | NOAA 3-day probabilities of active / G1 / G2 / G3+ per UTC day |
 | `/v1/space/discussion` | 5 min | NOAA forecast discussion sections |
 | `/v1/space/cmes` | 5 min | DONKI CMEs, 7 days (newest Enlil run only) |
 | `/v1/space/enlil?step=` | 5 min | Enlil frame list with our proxy URLs |

@@ -189,3 +189,30 @@ func TestSunMovieValidation(t *testing.T) {
 		t.Errorf("movie without timestamp accepted")
 	}
 }
+
+func TestGeomag3Day(t *testing.T) {
+	r, err := ParseGeomag3Day(fixture(t, "geomag_3day.txt"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	p := r.Data.(StormProbs)
+	if !p.Issued.Equal(time.Date(2026, 11, 25, 22, 5, 0, 0, time.UTC)) || len(p.Days) != 3 {
+		t.Fatalf("issued %v days %d", p.Issued, len(p.Days))
+	}
+	// Active 30/25/35, Minor 35/35/20, Moderate 15/20/05, Strong 01/05/01.
+	d := p.Days[1]
+	if d.Date != "2026-11-27" || d.Active != 25 || d.Minor != 35 || d.Moderate != 20 || d.Strong != 5 {
+		t.Errorf("Nov 27 = %+v", d)
+	}
+	if p.Days[2].Date != "2026-11-28" || p.Days[2].Moderate != 5 {
+		t.Errorf("Nov 28 = %+v", p.Days[2])
+	}
+	// New Year crossing: issued Dec 31, days start Jan 1 of the next year.
+	ny := []byte(":Issued: 2026 Dec 31 2205 UTC\nNOAA Geomagnetic Activity Probabilities 01 Jan-03 Jan\nActive 10/10/10\nMinor storm 5/5/5\nModerate storm 1/1/1\nStrong-Extreme storm 1/1/1\n")
+	if r, err := ParseGeomag3Day(ny); err != nil || r.Data.(StormProbs).Days[0].Date != "2027-01-01" {
+		t.Errorf("new year: %v %+v", err, r.Data)
+	}
+	if _, err := ParseGeomag3Day([]byte(":Issued: 2026 Nov 25 2205 UTC\nno table\n")); err == nil {
+		t.Errorf("missing table accepted")
+	}
+}

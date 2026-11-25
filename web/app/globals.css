@@ -1715,3 +1715,29 @@ main:focus {
   padding: 0 0 0 4px;
   line-height: 1;
 }
+
+/* storm probabilities */
+.prob-day {
+  display: grid;
+  gap: 6px;
+}
+
+.prob-row {
+  display: grid;
+  grid-template-columns: 9.5rem 1fr 2.5rem;
+  gap: 8px;
+  align-items: center;
+}
+
+.prob-bar {
+  height: 8px;
+  border-radius: 4px;
+  background: var(--line);
+  overflow: hidden;
+}
+
+.prob-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+}

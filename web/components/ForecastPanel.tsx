@@ -13,6 +13,10 @@ export function ForecastPanel({ data, now }: { data: Now; now: Date | null }) {
   const lazy = useRef<HTMLDivElement>(null);
   const disc = useResource<DiscussionResponse>("/v1/space/discussion", { every: 30 * 60_000, lazyRef: lazy });
   const o27 = useResource<Outlook27Response>("/v1/space/outlook27", { every: 6 * 3600_000, lazyRef: lazy });
+  const probs = useResource<{ issued: string | null; days: { date: string; active: number; minor: number; moderate: number; strong: number }[] }>(
+    "/v1/space/stormprob",
+    { every: 30 * 60_000, lazyRef: lazy },
+  );
   const days = (data.scales.days ?? []).filter((d) => d.offset >= 1);
 
   // Current levels from live measurements (NOAA thresholds).
@@ -51,6 +55,44 @@ export function ForecastPanel({ data, now }: { data: Now; now: Date | null }) {
           &quot;Kp needed&quot; uses a horizon-view rule of thumb, which reaches about 3° farther from the pole.
         </p>
       </div>
+
+      {probs.data && probs.data.days.length > 0 && (
+        <div className="panel">
+          <div className="panel-head">
+            <h3>NOAA storm probabilities, next 3 days</h3>
+            {probs.data.issued && <span className="chip">issued {formatUTC(probs.data.issued, now ?? undefined)}</span>}
+          </div>
+          <div className="grid three">
+            {probs.data.days.map((d) => (
+              <div key={d.date} className="prob-day">
+                <strong>{new Date(d.date + "T12:00:00Z").toUTCString().slice(0, 11)}</strong>
+                {(
+                  [
+                    ["Active (Kp 4)", d.active, "var(--text-3)"],
+                    ["Minor storm (G1)", d.minor, "var(--aurora)"],
+                    ["Moderate storm (G2)", d.moderate, "var(--warn)"],
+                    ["Strong–extreme (G3+)", d.strong, "var(--aurora-high)"],
+                  ] as [string, number, string][]
+                ).map(([label, v, color]) => (
+                  <div key={label} className="prob-row">
+                    <span className="small">{label}</span>
+                    <span className="prob-bar" aria-hidden="true">
+                      <i style={{ width: `${v}%`, background: color }} />
+                    </span>
+                    <span className="mono small" style={{ textAlign: "right" }}>
+                      {v}%
+                    </span>
+                  </div>
+                ))}
+              </div>
+            ))}
+          </div>
+          <p className="provenance" style={{ marginTop: 8 }}>
+            NOAA SWPC 3-day geomagnetic forecast: the chance that each UTC day reaches each level. A G1 storm typically brings
+            aurora to about 60° magnetic latitude, G2 to 55°, G3 to 50°.
+          </p>
+        </div>
+      )}
 
       <div className="grid three">
         {days.map((d) => (
