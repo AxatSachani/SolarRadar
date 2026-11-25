@@ -14,32 +14,42 @@ Live at **[allinoneradar.com](https://allinoneradar.com)** (once deployed).
 
 **For aurora watchers**
 - **Your sky, right now.** A computed view toward the pole from your location:
-  the real Sun and Moon positions, and NOAA's aurora model projected as light
+  the real Sun and Moon positions, and NOAA's aurora model ray-traced as light
   100–250 km up, at the elevation it would actually appear from where you stand.
-- **The verdict, with reasons.** Live odds overhead and on your horizon, whether
-  it's dark enough, the Moon, cloud cover, and the Kp your latitude needs.
-- **The next 3 nights.** Timelines of darkness × NOAA's 3-hour Kp forecast ×
-  clouds × moonlight, with the best window picked out.
+- **The verdict, with reasons.** Live odds overhead and on your horizon, how far
+  away the nearest aurora is, darkness, the Moon, cloud cover, and the Kp your
+  latitude needs.
+- **The next 3 nights** — darkness × NOAA's 3-hour Kp forecast × clouds ×
+  moonlight, best window picked — and **the best nights in the next 4 weeks**
+  for trip planning (NOAA's 27-day outlook × your darkness and moonlight).
 - **Clearer skies within a drive.** Cloud forecasts for 13 points up to ~250 km
   away; if one is much clearer, it tells you which way to head.
-- **Alerts.** "Tell me when aurora may be visible here": web push, checked every
-  5 minutes against the live model, only when your sky is dark.
-- **Where it's happening now.** Every major aurora destination, ranked live.
-- **Camera settings** for tonight's conditions, **night-vision mode** (red on
-  black, keeps your eyes dark-adapted), and pages for 119 places
-  (`/aurora/tromso`, `/aurora/edinburgh` …) with live share images.
+- **Alerts** for up to 5 places: web push, checked every 5 minutes against the
+  live model, only when that sky is dark — plus an advance notice when NOAA
+  issues a storm watch strong enough to reach you.
+- **Watch mode** for waiting outside: screen stays on, red light, and a soft
+  chime when the forecast for your spot improves.
+- **Works with weak signal:** the last real data stays available offline, always
+  shown with its age. **Night-vision mode** keeps your eyes dark-adapted.
+- **Where it's happening now**, a daily plain-language briefing, camera
+  settings for tonight, pages for 119 places with live share images, and an
+  embeddable widget for tour operators and hotels.
 
 **For space-weather enthusiasts**
-- **Sun → Earth, link by link:** X-ray flares and active regions, the solar wind
-  at L1 with its arrival time at Earth, the IMF clock angle, Newell coupling,
-  Dst, hemispheric auroral power — each with a plain-language reading.
-- **The Sun:** SDO imagery in four wavelengths, 48-hour movies, NOAA's numbered
-  regions overlaid on the disk (checked against the live sunspots), flare log.
+- **Sun → Earth, link by link:** flares and active regions, the solar wind at L1
+  and **what's already on its way** (time-shifted to Earth arrival), IMF clock
+  angle, Newell coupling, Dst, hemispheric power — each with a plain reading.
+- **Aurora map** (polar or a **3-D globe**, drag to rotate) with the view line
+  and a **replay** of recorded model runs.
+- **The Sun:** SDO imagery in four wavelengths, 48-hour movies, NOAA regions
+  overlaid on the disk (checked against the live sunspots), flare log.
 - **CMEs:** NASA DONKI events, WSA-Enlil modeled Earth arrival with a countdown,
-  and the Enlil model animation.
-- **Instruments:** interactive 1-minute solar wind, field and coupling charts;
-  Kp, Dst, auroral power, proton flux; a replay of the aurora oval from model
-  runs we record; NOAA's forecasters' discussion and 27-day outlook.
+  and the Enlil animation.
+- **Forecast honesty:** NOAA's R/S/G levels with plain impacts, the forecasters'
+  discussion, and **how accurate NOAA's Kp forecast has been** — predictions
+  we record and later compare with what was observed.
+- **Verify us:** `/status` lists every feed's age and source with links to
+  NOAA's own pages; interactive 1-minute charts with CSV export.
 
 ## What's real
 
