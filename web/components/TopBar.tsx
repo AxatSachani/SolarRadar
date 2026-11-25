@@ -87,11 +87,12 @@ export function TopBar({
             aria-pressed={theme === "red"}
             onClick={() => setTheme(theme === "red" ? "night" : "red")}
             title="Red light keeps your eyes adapted to the dark"
+            aria-label="Night vision (red light)"
           >
             <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true">
               <path d="M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9z" fill="currentColor" />
             </svg>
-            <span>Night vision</span>
+            <span className="nv-text">Night vision</span>
           </button>
         </div>
         <nav className="secnav" aria-label="Sections">
