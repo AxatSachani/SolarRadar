@@ -12,6 +12,7 @@ import type {
 import { formatLat, formatLon, formatUTC, roundCoord } from "@/lib/format";
 import { decodeGrid } from "@/lib/auroraMap";
 import { useResource } from "@/lib/useResource";
+import { citiesBySlug } from "@/lib/cities";
 import { AuroraMap } from "./AuroraMap";
 import { Chain } from "./Chain";
 import { CmeTracker } from "./CmeTracker";
@@ -59,7 +60,12 @@ export function Dashboard({
   useEffect(() => {
     setNow(new Date());
     const id = setInterval(() => setNow(new Date()), 30_000);
-    const p = load<SelectedPlace>("sr.place");
+    // A link from a city page (?city=tromso) wins over the remembered place.
+    const slug = new URLSearchParams(window.location.search).get("city");
+    const c = slug ? citiesBySlug.get(slug) : undefined;
+    const p = c
+      ? { lat: Math.round(c.lat), lon: Math.round(c.lon), label: `${c.name}, ${c.region}`, tz: c.tz }
+      : load<SelectedPlace>("sr.place");
     if (p && Number.isInteger(p.lat) && Number.isInteger(p.lon) && typeof p.label === "string") setPlace(p);
     if (load<string>("sr.theme") === "red") setTheme("red");
     return () => clearInterval(id);

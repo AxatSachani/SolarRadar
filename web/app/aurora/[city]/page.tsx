@@ -1,0 +1,169 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { NightPlanner } from "@/components/NightPlanner";
+import { SiteHeader } from "@/components/SiteHeader";
+import { getNow, getOutlook, getPoint } from "@/lib/api";
+import { citiesBySlug, nearby, type City } from "@/lib/cities";
+import { fmtClock, formatUTC, kpThirds, nightName, zoneName } from "@/lib/format";
+import type { OutlookResponse } from "@/lib/types";
+
+// Rendered on first request, then regenerated at most every 5 minutes (ISR):
+// real data, crawlable, and cheap at storm-time traffic (CLAUDE.md §7, §8).
+export const revalidate = 300;
+export async function generateStaticParams() {
+  return []; // all cities at runtime; unknown slugs 404 below
+}
+
+type Props = { params: Promise<{ city: string }> };
+
+function lights(c: City) {
+  return c.lat < 0 ? "Southern lights" : "Northern lights";
+}
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const c = citiesBySlug.get((await params).city);
+  if (!c) return {};
+  const title = `${lights(c)} in ${c.name} tonight: live aurora forecast`;
+  return {
+    title: `${title} | SolarRadar`,
+    description: `Can you see the aurora in ${c.name}, ${c.region} tonight? Live odds from NOAA's aurora model, the Kp ${c.name} needs, darkness, moonlight and clouds for the next three nights.`,
+    alternates: { canonical: `/aurora/${c.slug}` },
+    openGraph: { title, type: "article", url: `/aurora/${c.slug}` },
+  };
+}
+
+function bestNight(o: OutlookResponse | null) {
+  const rank: Record<string, number> = { good: 4, possible: 3, camera: 2, unlikely: 1, daylight: 0 };
+  return o?.nights.filter((n) => n.best).sort((a, b) => rank[b.level] - rank[a.level] || b.maxKp - a.maxKp)[0] ?? null;
+}
+
+export default async function CityPage({ params }: Props) {
+  const c = citiesBySlug.get((await params).city);
+  if (!c) notFound();
+  const lat = Math.round(c.lat);
+  const lon = Math.round(c.lon);
+  const [point, outlook, now] = await Promise.all([getPoint(lat, lon), getOutlook(lat, lon), getNow()]);
+  const v = point.ok ? point.data.verdict : null;
+  const local = point.ok ? point.data.local : null;
+  const o = outlook.ok ? outlook.data : null;
+  const n = now.ok ? now.data : null;
+  const best = bestNight(o);
+  const zn = zoneName(c.tz);
+  const hemi = c.lat < 0 ? "south" : "north";
+
+  return (
+    <div className="app">
+      <SiteHeader />
+      <main className="wrap" style={{ paddingBottom: 40 }}>
+        <nav className="small faint" style={{ paddingTop: 20 }} aria-label="Breadcrumb">
+          <a href="/">SolarRadar</a> / <a href="/aurora">Aurora by city</a> / {c.name}
+        </nav>
+        <section className="section" style={{ paddingTop: 12 }}>
+          <div className="label">
+            {c.region} · {Math.abs(c.lat).toFixed(1)}°{c.lat >= 0 ? "N" : "S"} {Math.abs(c.lon).toFixed(1)}°{c.lon >= 0 ? "E" : "W"}
+          </div>
+          <h1 style={{ fontSize: "var(--step-4)", margin: "8px 0 12px" }}>
+            {lights(c)} in {c.name} tonight
+          </h1>
+          {v ? (
+            <p style={{ fontSize: "var(--step-1)", maxWidth: "60ch" }}>
+              <strong className={`lvl-${v.level}`}>{v.headline}.</strong> <span className="muted">{v.reason}</span>
+            </p>
+          ) : (
+            <p className="unavailable">The live aurora model is unavailable right now; the outlook below still uses NOAA&apos;s Kp forecast.</p>
+          )}
+          <div className="stats" style={{ marginTop: 20 }}>
+            <div className="stat">
+              <span className="label">Kp needed here</span>
+              <span className="v">{local ? (local.reachable ? `≈ ${kpThirds(local.kpNeeded)}` : "> 9") : "—"}</span>
+              <span className="m">magnetic latitude {local ? `${local.geomagneticLat.toFixed(1)}°` : "—"}</span>
+            </div>
+            <div className="stat">
+              <span className="label">Kp now</span>
+              <span className="v">{n?.kpEstimate.latest ? kpThirds(n.kpEstimate.latest.kp) : "—"}</span>
+              <span className="m">NOAA 1-minute estimate</span>
+            </div>
+            <div className="stat">
+              <span className="label">Dark sky</span>
+              <span className="v">
+                {local?.darkNow ? "now" : local?.nextDarkStart ? fmtClock(local.nextDarkStart, c.tz) : "none"}
+              </span>
+              <span className="m">
+                {local?.nextDarkEnd ? `until ${fmtClock(local.nextDarkEnd, c.tz)} ${zn}` : "Sun stays above −12°"}
+              </span>
+            </div>
+            <div className="stat">
+              <span className="label">Moon</span>
+              <span className="v">{local ? `${Math.round(local.moon.illumination * 100)}%` : "—"}</span>
+              <span className="m">{local ? `${local.moonPhase}, ${local.moon.altitude > 0 ? "up" : "down"}` : ""}</span>
+            </div>
+            <div className="stat">
+              <span className="label">Best of the next 3 nights</span>
+              <span className="v" style={{ fontSize: "var(--step-1)" }}>
+                {best?.best && best.best.level !== "unlikely" && o
+                  ? `${nightName(best.date, o.nights[0].date)} ${fmtClock(best.best.start, c.tz)}`
+                  : "No good window"}
+              </span>
+              <span className="m">{best?.best ? `NOAA Kp ${kpThirds(best.best.kp)} ${best.best.kind}` : ""}</span>
+            </div>
+          </div>
+          <p className="provenance" style={{ marginTop: 10 }}>
+            {v && `Aurora model: NOAA OVATION for ${formatUTC(v.forecastTime)}. `}Kp needed: rule of thumb from magnetic latitude. Times in{" "}
+            {c.tz.replace("_", " ")} ({zn}). Page refreshed {n ? formatUTC(n.generatedAt) : "—"}.
+          </p>
+          <p style={{ marginTop: 18 }}>
+            <a className="button primary" href={`/?city=${c.slug}`}>
+              Open the live sky view for {c.name} →
+            </a>
+          </p>
+        </section>
+
+        <section className="section" aria-labelledby="h-n">
+          <h2 id="h-n" style={{ fontSize: "var(--step-2)", marginBottom: 14 }}>
+            The next 3 nights in {c.name}
+          </h2>
+          <NightPlanner outlook={o} placeTz={c.tz} now={null} />
+        </section>
+
+        <section className="section" aria-labelledby="h-w" style={{ maxWidth: "var(--measure)" }}>
+          <h2 id="h-w" style={{ fontSize: "var(--step-2)", marginBottom: 10 }}>
+            How often can you see the aurora from {c.name}?
+          </h2>
+          {local && (
+            <p className="muted">
+              Aurora follows Earth&apos;s magnetic field, not geography. {c.name} sits at {local.geomagneticLat.toFixed(1)}° magnetic
+              latitude, so{" "}
+              {!local.reachable
+                ? "the auroral oval would have to reach farther than even a Kp 9 storm usually pushes it. Sightings here are historic events."
+                : local.kpNeeded < 1
+                  ? "it is under or beside the auroral oval on most nights: any clear, dark night can show aurora."
+                  : local.kpNeeded < 4
+                    ? `the oval reaches it at roughly Kp ${kpThirds(local.kpNeeded)}, which happens on many nights each month.`
+                    : local.kpNeeded < 6
+                      ? `the oval needs to reach about Kp ${kpThirds(local.kpNeeded)}, a minor storm: a few times a month near solar maximum, mostly low on the ${hemi}ern horizon.`
+                      : `it takes about Kp ${kpThirds(local.kpNeeded)}, a strong storm. Those come a handful of times a year near solar maximum; watch for CME warnings.`}{" "}
+              Look {hemi}, away from city lights, after dark, and give your eyes 15 minutes. A phone camera on night mode often shows
+              colour the eye can&apos;t.
+            </p>
+          )}
+        </section>
+
+        <section className="section" aria-labelledby="h-near">
+          <h2 id="h-near" style={{ fontSize: "var(--step-1)", marginBottom: 10 }}>
+            Nearby
+          </h2>
+          <div className="place-line">
+            {nearby(c).map((x) => (
+              <a key={x.slug} className="button" href={`/aurora/${x.slug}`}>
+                {x.name}
+              </a>
+            ))}
+            <a className="button ghost" href="/aurora">
+              All places →
+            </a>
+          </div>
+        </section>
+      </main>
+    </div>
+  );
+}

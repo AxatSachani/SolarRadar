@@ -1,4 +1,4 @@
-import type { KpResponse, Now, SolarWindResponse } from "./types";
+import type { AuroraGridResponse, AuroraPointResponse, KpResponse, Now, OutlookResponse, SolarWindResponse } from "./types";
 
 // Server-side only: the Next.js server talks to Go over the internal network.
 // The browser always uses same-origin /api/v1/* (never upstream providers, §2.2).
@@ -23,3 +23,6 @@ async function getJSON<T>(path: string, revalidate: number): Promise<Loaded<T>> 
 export const getNow = () => getJSON<Now>("/v1/now", 30);
 export const getKp = () => getJSON<KpResponse>("/v1/kp", 60);
 export const getSolarWind = () => getJSON<SolarWindResponse>("/v1/solarwind?hours=6", 60);
+export const getGrid = () => getJSON<AuroraGridResponse>("/v1/aurora/grid", 300);
+export const getPoint = (lat: number, lon: number) => getJSON<AuroraPointResponse>(`/v1/aurora/point?lat=${lat}&lon=${lon}`, 300);
+export const getOutlook = (lat: number, lon: number) => getJSON<OutlookResponse>(`/v1/aurora/outlook?lat=${lat}&lon=${lon}`, 900);

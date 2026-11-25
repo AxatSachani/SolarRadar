@@ -1427,3 +1427,25 @@ code {
 .footer a {
   color: var(--text-2);
 }
+
+/* ---------- articles ---------- */
+
+.article p,
+.article li {
+  color: var(--text-2);
+  line-height: 1.65;
+}
+
+.article p + p {
+  margin-top: 12px;
+}
+
+.article h2 {
+  font-size: var(--step-1);
+  margin: 28px 0 10px;
+  color: var(--text);
+}
+
+.article strong {
+  color: var(--text);
+}

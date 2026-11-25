@@ -26,6 +26,10 @@ const csp = [
 
 const config: NextConfig = {
   output: "standalone",
+  // Share images read the self-hosted font from disk at request time.
+  outputFileTracingIncludes: {
+    "/**/opengraph-image": ["./node_modules/@fontsource/atkinson-hyperlegible/files/*-latin-*-normal.woff"],
+  },
   poweredByHeader: false,
   reactStrictMode: true,
   async rewrites() {
