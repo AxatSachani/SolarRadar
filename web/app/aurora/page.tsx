@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { SiteHeader } from "@/components/SiteHeader";
-import { getNow } from "@/lib/api";
+import { getGrid, getNow } from "@/lib/api";
+import { decodeGrid } from "@/lib/auroraMap";
+import { verdictsFor } from "@/lib/verdict";
 import { CITIES } from "@/lib/cities";
 import { formatUTC, kpThirds } from "@/lib/format";
 import { geomagneticLatitude, kpNeeded } from "@/lib/geomag";
@@ -15,8 +17,19 @@ export const metadata: Metadata = {
 };
 
 export default async function CitiesIndex() {
-  const now = await getNow();
+  const [now, grid] = await Promise.all([getNow(), getGrid()]);
   const n = now.ok ? now.data : null;
+  // Live verdict for every place from one model grid (same rules as the API).
+  let live: Map<string, string> | null = null;
+  if (grid.ok && grid.data.data && grid.data.status !== "down" && grid.data.forecastTime) {
+    try {
+      const cells = decodeGrid(grid.data.data);
+      live = new Map(verdictsFor(cells, CITIES, new Date(grid.data.forecastTime)).map((v) => [v.place.slug, v.level]));
+    } catch {
+      live = null;
+    }
+  }
+  const happening = live ? [...live.values()].filter((l) => l === "likely" || l === "possible").length : null;
   const max24 = n?.kpOutlook.max24h?.kp ?? null;
   const kpNow = n?.kpEstimate.latest?.kp ?? null;
   const rows = CITIES.map((c) => {
@@ -40,6 +53,12 @@ export default async function CitiesIndex() {
                 NOAA&apos;s highest Kp forecast for the next 24 hours is <strong>{kpThirds(max24)}</strong>
                 {kpNow != null && <> (now {kpThirds(kpNow)})</>}. That reaches <strong>{inRange}</strong> of the {CITIES.length} places
                 below, if skies are dark and clear.
+                {happening != null && (
+                  <>
+                    {" "}
+                    Right now NOAA&apos;s live model gives a possible-or-better chance under a dark sky at <strong>{happening}</strong>.
+                  </>
+                )}
               </>
             ) : (
               "NOAA's Kp forecast is unavailable right now; the Kp each place needs is still shown."
@@ -58,6 +77,7 @@ export default async function CitiesIndex() {
                 <th>Region</th>
                 <th className="num">Magnetic lat.</th>
                 <th className="num">Kp needed</th>
+                <th>Right now</th>
                 <th>Next 24 h</th>
               </tr>
             </thead>
@@ -70,6 +90,15 @@ export default async function CitiesIndex() {
                   <td className="muted">{c.region}</td>
                   <td className="num mono">{gm.toFixed(1)}°</td>
                   <td className="num">{need.reachable ? kpThirds(need.kp) : "> 9"}</td>
+                  <td>
+                    {live ? (
+                      <span className={`small lvl-${live.get(c.slug)}`}>
+                        {{ likely: "● likely", possible: "● possible", low: "◐ small chance", unlikely: "–", not_now: "daylight" }[live.get(c.slug) ?? "unlikely"]}
+                      </span>
+                    ) : (
+                      <span className="faint">—</span>
+                    )}
+                  </td>
                   <td>
                     {margin == null ? (
                       <span className="faint">{need.reachable ? "—" : "out of range"}</span>

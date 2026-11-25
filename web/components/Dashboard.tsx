@@ -19,6 +19,7 @@ import { CmeTracker } from "./CmeTracker";
 import { FieldPanel } from "./FieldPanel";
 import { ForecastPanel } from "./ForecastPanel";
 import { NightPlanner } from "./NightPlanner";
+import { NowSpots } from "./NowSpots";
 import { SkyPanel } from "./SkyPanel";
 import { StatusFooter } from "./StatusFooter";
 import { SunPanel } from "./SunPanel";
@@ -84,7 +85,14 @@ export function Dashboard({
     save("sr.theme", theme);
   }, [theme]);
 
-  const live = useResource<Now>("/v1/now", { every: 60_000, initial: initialNow });
+  // Storm mode: during G1+ conditions refresh twice as often (cheap: CDN-cached).
+  const [storm, setStorm] = useState(false);
+  const live = useResource<Now>("/v1/now", { every: storm ? 30_000 : 60_000, initial: initialNow });
+  useEffect(() => {
+    const kp = live.data?.kpEstimate.latest?.kp ?? 0;
+    setStorm(kp >= 5);
+    document.documentElement.dataset.storm = kp >= 5 ? "1" : "";
+  }, [live.data]);
   const kp = useResource<KpResponse>("/v1/kp", { every: 5 * 60_000, initial: initialKp });
   const grid = useResource<AuroraGridResponse>("/v1/aurora/grid", { every: 5 * 60_000 });
   const regions = useResource<RegionsResponse>("/v1/sun/regions", { every: 30 * 60_000 });
@@ -205,6 +213,10 @@ export function Dashboard({
             </div>
           </div>
         </section>
+
+        <div style={{ marginTop: 16 }}>
+          <NowSpots cells={cells} forecastTime={grid.data?.forecastTime ?? null} onPick={choose} now={now} />
+        </div>
 
         <section className="section" id="s-nights" aria-labelledby="h-nights">
           <SectionHead

@@ -15,6 +15,7 @@ import (
 
 	"solarradar/ingest/internal/aurora"
 	"solarradar/ingest/internal/feeds"
+	"solarradar/ingest/internal/history"
 	"solarradar/ingest/internal/ondemand"
 	"solarradar/ingest/internal/parse"
 	"solarradar/ingest/internal/physics"
@@ -28,9 +29,10 @@ type Server struct {
 	TrustProxy     bool
 	Now            func() time.Time
 	Version        string
-	Weather        *ondemand.Client // Open-Meteo clouds + geocoding (nil = unavailable)
-	Images         *ondemand.Client // NOAA image frames (nil = unavailable)
-	Push           *push.Service    // web push alerts (nil = disabled)
+	Weather        *ondemand.Client  // Open-Meteo clouds + geocoding (nil = unavailable)
+	Images         *ondemand.Client  // NOAA image frames (nil = unavailable)
+	Push           *push.Service     // web push alerts (nil = disabled)
+	History        *history.Recorder // OVATION replay (nil = unavailable)
 }
 
 // Handler builds the full routed handler.

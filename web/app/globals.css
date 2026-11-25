@@ -1474,3 +1474,28 @@ code {
   opacity: 0.6;
   cursor: default;
 }
+
+/* ---------- now spots ---------- */
+
+.spot {
+  min-height: 34px;
+  gap: 8px;
+}
+
+.spot .dot {
+  width: 8px;
+  height: 8px;
+}
+
+.spot.lvl-likely {
+  border-color: color-mix(in srgb, var(--aurora) 60%, transparent);
+}
+
+.spot.lvl-possible {
+  border-color: color-mix(in srgb, var(--aurora) 35%, transparent);
+}
+
+/* Storm mode: the ticker gets an alert edge so it reads at a glance. */
+:root[data-storm="1"] .ticker {
+  box-shadow: inset 0 -2px 0 var(--aurora-high);
+}

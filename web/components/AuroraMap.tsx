@@ -5,6 +5,7 @@ import type { AuroraGridResponse, Place } from "@/lib/types";
 import { formatLat, formatLon, formatUTC, roundCoord } from "@/lib/format";
 import {
   BANDS,
+  CELLS,
   activityAt,
   bandOf,
   decodeGrid,
@@ -126,8 +127,46 @@ export function AuroraMap({
     return () => ro.disconnect();
   }, []);
 
-  const cells = grid?.cells ?? null;
-  const forecastTime = grid?.resp.forecastTime ? new Date(grid.resp.forecastTime) : null;
+  // ---- replay: OVATION runs our server recorded (/v1/aurora/history) ----
+  type RFrame = { forecast: string; observation: string; cells: Uint8Array };
+  const [replay, setReplay] = useState<{ frames: RFrame[]; i: number; playing: boolean } | null>(null);
+  const [replayMsg, setReplayMsg] = useState<string | null>(null);
+  const startReplay = async () => {
+    setReplayMsg("Loading recorded model runs…");
+    try {
+      const r = await fetch("/api/v1/aurora/history?hours=6&step=10", { cache: "no-store" });
+      const j = (await r.json()) as { frames: { forecastTime: string; observationTime: string; cells: string }[] };
+      const frames = j.frames.map((f) => {
+        const g = new Uint8Array(CELLS);
+        const bin = atob(f.cells);
+        for (let k = 0; k + 2 < bin.length; k += 3) {
+          const idx = bin.charCodeAt(k) | (bin.charCodeAt(k + 1) << 8);
+          if (idx < CELLS) g[idx] = bin.charCodeAt(k + 2);
+        }
+        return { forecast: f.forecastTime, observation: f.observationTime, cells: g };
+      });
+      if (frames.length < 2) {
+        setReplayMsg("Not enough history yet: our server records each model run as it arrives. Check back in an hour.");
+        return;
+      }
+      setReplayMsg(null);
+      setReplay({ frames, i: 0, playing: true });
+    } catch {
+      setReplayMsg("Replay is unavailable right now.");
+    }
+  };
+  useEffect(() => {
+    if (!replay?.playing) return;
+    const id = setInterval(
+      () => setReplay((r) => (r ? { ...r, i: r.i + 1 >= r.frames.length ? r.frames.length - 1 : r.i + 1, playing: r.i + 1 < r.frames.length - 1 } : r)),
+      500,
+    );
+    return () => clearInterval(id);
+  }, [replay?.playing]);
+  const frame = replay ? replay.frames[replay.i] : null;
+
+  const cells = frame?.cells ?? grid?.cells ?? null;
+  const forecastTime = frame ? new Date(frame.forecast) : grid?.resp.forecastTime ? new Date(grid.resp.forecastTime) : null;
   const sun = useMemo(() => (forecastTime ? sunAt(forecastTime) : null), [forecastTime?.getTime()]); // eslint-disable-line react-hooks/exhaustive-deps
   const line = useMemo(() => (cells ? viewLine(cells, hemi) : null), [cells, hemi]);
 
@@ -375,8 +414,45 @@ export function AuroraMap({
             </button>
           ))}
         </div>
-        <span className="small faint">Tap anywhere to check that spot</span>
+        {replay ? (
+          <button className="button" type="button" onClick={() => setReplay(null)}>
+            ● Back to live
+          </button>
+        ) : (
+          <button className="button" type="button" onClick={startReplay} disabled={!grid?.cells}>
+            ⟲ Replay last 6 h
+          </button>
+        )}
       </div>
+      {replay && frame && (
+        <div className="player" style={{ marginTop: 0, marginBottom: 8 }}>
+          <button
+            className="button"
+            type="button"
+            aria-pressed={replay.playing}
+            onClick={() => setReplay((r) => r && { ...r, playing: !r.playing, i: !r.playing && r.i >= r.frames.length - 1 ? 0 : r.i })}
+          >
+            {replay.playing ? "❚❚" : "▶"}
+          </button>
+          <input
+            type="range"
+            min={0}
+            max={replay.frames.length - 1}
+            value={replay.i}
+            aria-label="Model run"
+            onChange={(e) => setReplay((r) => r && { ...r, i: Number(e.target.value), playing: false })}
+          />
+          <span className="mono small" style={{ whiteSpace: "nowrap" }}>
+            {formatUTC(frame.forecast, now ?? undefined)}
+          </span>
+        </div>
+      )}
+      {replayMsg && <p className="small muted" role="status">{replayMsg}</p>}
+      <span className="small faint">
+        {replay
+          ? `Replay: NOAA OVATION run ${replay.i + 1} of ${replay.frames.length}, recorded by SolarRadar (every 10 min, gaps = missed runs)`
+          : "Tap anywhere to check that spot"}
+      </span>
 
       <div className="map-wrap" ref={wrapRef}>
         {down ? (
@@ -436,7 +512,9 @@ export function AuroraMap({
           </ul>
           <p className="provenance">
             Modeled by NOAA OVATION Prime
-            {resp?.forecastTime && ` for ${formatUTC(resp.forecastTime, now ?? undefined)}`}
+            {frame
+              ? ` for ${formatUTC(frame.forecast, now ?? undefined)} (replay)`
+              : resp?.forecastTime && ` for ${formatUTC(resp.forecastTime, now ?? undefined)}`}
             {resp?.observationTime && `, from solar wind measured ${formatUTC(resp.observationTime, now ?? undefined)}`}.
             A forecast, not a guarantee. <AsOf time={resp?.dataTime} status={resp?.status ?? "down"} now={now} prefix="model run" />
             {error && <span className="asof stale"> ⚠ {error} Showing the last map we received.</span>}

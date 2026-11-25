@@ -281,3 +281,15 @@ superseded for now: a file holds 200k subscriptions (~80 MB worst case) and
 avoids a CGO/large dependency. **Revisit trigger:** > 20k subscribers, or
 evaluation + fan-out exceeding ~30 s per 5-min tick → SQLite (modernc) and a
 send queue with worker pool (see Scale triggers).
+
+## D-018 · Record OVATION runs for replay (2026-11-26)
+
+NOAA publishes only the latest OVATION run. `internal/history` records each new
+run (checked every 30 s) as compact cells ≥ 5% — the map's lowest band and the
+verdict's lowest threshold, so nothing drawn is lost — keeping 12 h (144 runs,
+~4 MB) in memory and in `DATA_DIR/history_ovation.json`. Replay frames are
+exactly the runs received; a missed run is a gap, never interpolated. The
+"happening now" list uses a tested TS port of the verdict's sky rule
+(`lib/verdict.ts`) over the same grid, so it matches the API's verdict.
+**Revisit:** if replays beyond 12 h or "this night last year" are wanted →
+SQLite archive (D-002 trigger).

@@ -17,6 +17,7 @@ import (
 	"time"
 
 	"solarradar/ingest/internal/aurora"
+	"solarradar/ingest/internal/history"
 	"solarradar/ingest/internal/ondemand"
 	"solarradar/ingest/internal/parse"
 	"solarradar/ingest/internal/physics"
@@ -37,6 +38,7 @@ func (s *Server) routesV2(mux *http.ServeMux, rl *rateLimiter) {
 	mux.HandleFunc("GET /v1/sun/flares", s.flares7)
 	mux.Handle("GET /v1/aurora/outlook", rl.wrap(http.HandlerFunc(s.auroraOutlook)))
 	mux.Handle("GET /v1/places/search", rl.wrap(http.HandlerFunc(s.placeSearch)))
+	mux.HandleFunc("GET /v1/aurora/history", s.auroraHistory)
 }
 
 // ---------- drivers (part of /v1/now) ----------
@@ -603,4 +605,32 @@ func (s *Server) localSky(lat, lon int) localSky {
 	start, end := aurora.NextDark(now, float64(lat), float64(lon), 36*time.Hour)
 	ls.NextDarkStart, ls.NextDarkEnd = start, end
 	return ls
+}
+
+// ---------- /v1/aurora/history ----------
+
+// auroraHistory returns the OVATION runs SolarRadar recorded (compact cells,
+// base64: repeated uint16 LE index + uint8 probability, cells ≥ history.MinProb).
+func (s *Server) auroraHistory(w http.ResponseWriter, r *http.Request) {
+	hours := hoursParam(r, 3, 12)
+	step := 15
+	if v, err := strconv.Atoi(r.URL.Query().Get("step")); err == nil && v >= 5 && v <= 60 {
+		step = v
+	}
+	var out struct {
+		Hours    int             `json:"hours"`
+		StepMin  int             `json:"stepMinutes"`
+		MinProb  int             `json:"minProb"`
+		Layout   string          `json:"layout"`
+		Frames   []history.Frame `json:"frames"`
+		Recorded bool            `json:"recorded"`
+	}
+	out.Hours, out.StepMin, out.MinProb = hours, step, history.MinProb
+	out.Layout = "cells: base64 of repeated [uint16 LE index, uint8 prob]; index = lon*181 + (lat+90)"
+	out.Frames = []history.Frame{}
+	if s.History != nil {
+		out.Recorded = true
+		out.Frames = s.History.Frames(s.Now().Add(-time.Duration(hours)*time.Hour), time.Duration(step)*time.Minute)
+	}
+	writeJSON(w, 200, "public, max-age=60, s-maxage=120", out)
 }

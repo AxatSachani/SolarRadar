@@ -85,6 +85,7 @@ say "as of …". Missing data is `null` — never zero, never a guess.
 | `/v1/sun/regions` | 5 min | active regions (newest day) with flare probabilities |
 | `/v1/sun/flares` | 60 s | 7-day flare list |
 | `/v1/sun/{band}.mp4` | immutable with `?t=` | 48 h SDO movie, Range requests |
+| `/v1/aurora/history?hours=1..12&step=5..60` | 2 min | OVATION runs recorded by SolarRadar (compact cells ≥ 5%), for the map replay; missed runs are gaps |
 | `/v1/push/key` | 1 h | `{enabled, publicKey}` (VAPID, base64url) |
 | `POST /v1/push/subscribe` | — | JSON `{endpoint, keys{p256dh,auth}, lat, lon, level: low|possible|likely, label}` → 201; known push services only (D-017) |
 | `POST /v1/push/unsubscribe` | — | `{endpoint}` → 200 (idempotent) |
@@ -132,7 +133,8 @@ vs. verdicts) and log the change in DECISIONS.md.
 | 7 | Aurora map from `/v1/aurora/grid` (canvas, Natural Earth coastlines, no map token) — D-011 | ✅ 2026-11-26 |
 | 8 | Space-physics layer + second-wave feeds + outlook API (D-012…D-014) | ✅ 2026-11-26 |
 | 9 | Dashboard v2 (D-015) + volumetric sky view (D-016) | ✅ 2026-11-26 |
-| 10 | Storm mode: high-traffic template, CDN cache rules | |
+| 10 | Aurora replay (recorded OVATION runs), "happening now" places, storm-mode refresh | ✅ 2026-11-26 |
+| 11 | Storm mode CDN rules + load test | |
 
 Definition of done for every slice: tests pass (`make test`), the app runs locally
 end to end, numbers spot-checked against NOAA by the maintainer, docs updated.
