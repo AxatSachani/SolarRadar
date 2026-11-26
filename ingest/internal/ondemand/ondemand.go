@@ -34,6 +34,7 @@ type Client struct {
 	Now         func() time.Time
 	ForecastURL string // default Open-Meteo; tests override
 	GeocodeURL  string
+	APIKey      string // Open-Meteo commercial plan key (appended as apikey=); "" = free API
 
 	mu      sync.Mutex
 	cache   map[string]*entry
@@ -173,6 +174,11 @@ func (c *Client) evictLocked(now time.Time) {
 }
 
 func (c *Client) fetchJSON(ctx context.Context, u string, into any) error {
+	if c.APIKey != "" {
+		// Open-Meteo requires the key as a query parameter; our errors never
+		// contain URLs, so it can't leak to clients or /v1/health.
+		u += "&apikey=" + url.QueryEscape(c.APIKey)
+	}
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u, nil)
 	if err != nil {
 		return err
@@ -198,6 +204,14 @@ type CloudHour struct {
 	Low   int       `json:"low"`
 	Mid   int       `json:"mid"`
 	High  int       `json:"high"`
+	// Conditions for people standing outside (same request, no extra calls).
+	// Each is null when the provider didn't send a valid value.
+	TempC      *float64 `json:"tempC"`
+	FeelsC     *float64 `json:"feelsC"`
+	WindKmh    *float64 `json:"windKmh"`
+	GustKmh    *float64 `json:"gustKmh"`
+	PrecipProb *int     `json:"precipProb"` // %
+	VisKm      *float64 `json:"visKm"`
 }
 
 type Clouds struct {
@@ -224,6 +238,12 @@ func ParseClouds(b []byte, lat, lon int, fetched time.Time) (Clouds, error) {
 			Low   []*int            `json:"cloud_cover_low"`
 			Mid   []*int            `json:"cloud_cover_mid"`
 			High  []*int            `json:"cloud_cover_high"`
+			Temp  []*float64        `json:"temperature_2m"`
+			Feels []*float64        `json:"apparent_temperature"`
+			Wind  []*float64        `json:"wind_speed_10m"`
+			Gust  []*float64        `json:"wind_gusts_10m"`
+			Prec  []*float64        `json:"precipitation_probability"`
+			Vis   []*float64        `json:"visibility"`
 		} `json:"hourly"`
 	}
 	if err := json.Unmarshal(b, &raw); err != nil {
@@ -254,13 +274,38 @@ func ParseClouds(b []byte, lat, lon int, fetched time.Time) (Clouds, error) {
 		if !ok(h.Total[i]) || !ok(h.Low[i]) || !ok(h.Mid[i]) || !ok(h.High[i]) {
 			continue // a gap stays a gap
 		}
-		out.Hours = append(out.Hours, CloudHour{Time: t, Total: *h.Total[i], Low: *h.Low[i], Mid: *h.Mid[i], High: *h.High[i]})
+		ch := CloudHour{Time: t, Total: *h.Total[i], Low: *h.Low[i], Mid: *h.Mid[i], High: *h.High[i]}
+		// Optional weather: range-checked; out of range or missing → null.
+		ch.TempC = opt(h.Temp, i, -90, 60)
+		ch.FeelsC = opt(h.Feels, i, -110, 70)
+		ch.WindKmh = opt(h.Wind, i, 0, 400)
+		ch.GustKmh = opt(h.Gust, i, 0, 500)
+		if p := opt(h.Prec, i, 0, 100); p != nil {
+			v := int(math.Round(*p))
+			ch.PrecipProb = &v
+		}
+		if v := opt(h.Vis, i, 0, 500_000); v != nil {
+			km := math.Round(*v/100) / 10
+			ch.VisKm = &km
+		}
+		out.Hours = append(out.Hours, ch)
 	}
 	if len(out.Hours) == 0 {
 		return Clouds{}, errors.New("clouds: no valid hours")
 	}
 	return out, nil
 }
+
+// opt returns arr[i] if present and within [lo, hi], else nil.
+func opt(arr []*float64, i int, lo, hi float64) *float64 {
+	if i >= len(arr) || arr[i] == nil || math.IsNaN(*arr[i]) || *arr[i] < lo || *arr[i] > hi {
+		return nil
+	}
+	v := *arr[i]
+	return &v
+}
+
+const weatherVars = "cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high,temperature_2m,apparent_temperature,wind_speed_10m,wind_gusts_10m,precipitation_probability,visibility"
 
 // Clouds returns the hourly cloud forecast for a 1° cell (cached 1 h).
 func (c *Client) Clouds(ctx context.Context, lat, lon int) (Clouds, error) {
@@ -269,7 +314,7 @@ func (c *Client) Clouds(ctx context.Context, lat, lon int) (Clouds, error) {
 		q := url.Values{}
 		q.Set("latitude", fmt.Sprint(lat))
 		q.Set("longitude", fmt.Sprint(lon))
-		q.Set("hourly", "cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high")
+		q.Set("hourly", weatherVars)
 		// forecast_hours (not forecast_days): with past_hours, Open-Meteo
 		// ignores forecast_days and returns 16 days (seen 2026-11-26).
 		q.Set("forecast_hours", "78")
@@ -478,4 +523,20 @@ func (c *Client) CloudsAround(ctx context.Context, lat, lon int) ([]CloudPoint, 
 		return nil, err
 	}
 	return v.([]CloudPoint), nil
+}
+
+// WithCommercialKey switches to Open-Meteo's customer endpoints (paid plan)
+// and sets the daily budget (0 keeps the default).
+func (c *Client) WithCommercialKey(key string, dailyBudget int) *Client {
+	if key == "" {
+		return c
+	}
+	c.APIKey = key
+	c.ForecastURL = "https://customer-api.open-meteo.com/v1/forecast"
+	c.GeocodeURL = "https://customer-geocoding-api.open-meteo.com/v1/search"
+	if dailyBudget > 0 {
+		c.budget = dailyBudget
+	}
+	c.rate, c.burst, c.tokens = 10, 40, 40
+	return c
 }

@@ -186,3 +186,41 @@ func TestCloudsAroundAllInvalidIsError(t *testing.T) {
 		t.Errorf("all-invalid response must be an error, not an empty ok")
 	}
 }
+
+func TestWeatherFieldsAndCommercialKey(t *testing.T) {
+	b, _ := os.ReadFile("testdata/clouds_unix.json")
+	c, err := ParseClouds(b, 70, 19, time.Now())
+	if err != nil {
+		t.Fatal(err)
+	}
+	h := c.Hours[0]
+	if h.TempC == nil || h.FeelsC == nil || h.WindKmh == nil || h.PrecipProb == nil || h.VisKm == nil {
+		t.Fatalf("weather fields missing: %+v", h)
+	}
+	// Out-of-range values become null, not clamped.
+	bad := []byte(`{"timezone":"GMT","hourly":{"time":[1795658400],"cloud_cover":[1],"cloud_cover_low":[1],"cloud_cover_mid":[1],"cloud_cover_high":[1],"temperature_2m":[999],"visibility":[null]}}`)
+	d, _ := ParseClouds(bad, 0, 0, time.Now())
+	if d.Hours[0].TempC != nil || d.Hours[0].VisKm != nil {
+		t.Errorf("bad values not nulled: %+v", d.Hours[0])
+	}
+	// Commercial key: customer endpoint + apikey param; never in errors.
+	var gotKey string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		gotKey = r.URL.Query().Get("apikey")
+		w.Write(b)
+	}))
+	defer srv.Close()
+	k := New("t").WithCommercialKey("SECRET123", 50000)
+	if k.ForecastURL != "https://customer-api.open-meteo.com/v1/forecast" || k.budget != 50000 {
+		t.Errorf("customer endpoint/budget not set")
+	}
+	k.ForecastURL = srv.URL
+	if _, err := k.Clouds(context.Background(), 70, 19); err != nil || gotKey != "SECRET123" {
+		t.Errorf("key not sent: %v %q", err, gotKey)
+	}
+	k2 := New("t").WithCommercialKey("SECRET123", 0)
+	k2.ForecastURL = "http://127.0.0.1:1"
+	if _, err := k2.Clouds(context.Background(), 1, 1); err == nil || strings.Contains(err.Error(), "SECRET") {
+		t.Errorf("error leaks key: %v", err)
+	}
+}

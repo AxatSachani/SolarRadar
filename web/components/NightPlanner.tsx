@@ -5,6 +5,7 @@ import { fmtClock, fmtDay, kpThirds, nightName, zoneName } from "@/lib/format";
 import { MoonIcon } from "./ui";
 import { useResource } from "@/lib/useResource";
 import { bestNightIndex, levelRank } from "@/lib/nights";
+import { darkWeather, degC } from "@/lib/decision";
 
 type StormDay = { date: string; minor: number; moderate: number; strong: number };
 
@@ -263,6 +264,18 @@ function NightCard({
         </dd>
         <dt>Clouds</dt>
         <dd>{cloudMean != null ? `${cloudMean}% average while dark` : "no forecast"}</dd>
+        <dt>Out there</dt>
+        <dd>
+          {(() => {
+            const w = clouds ? darkWeather(clouds.hours, n) : null;
+            if (!w || w.minTemp == null) return "no forecast";
+            const parts = [`down to ${degC(w.minTemp)}`];
+            if (w.minFeels != null && w.minFeels < w.minTemp - 2) parts.push(`feels ${degC(w.minFeels)}`);
+            if (w.maxWind != null) parts.push(`wind to ${Math.round(w.maxWind)} km/h`);
+            if (w.maxPrecip != null && w.maxPrecip >= 20) parts.push(`${w.maxPrecip}% rain/snow`);
+            return parts.join(" · ");
+          })()}
+        </dd>
         <dt>Moon</dt>
         <dd style={{ display: "flex", alignItems: "center", gap: 6 }}>
           <MoonIcon illumination={n.moonIllumination} waxing={/waxing|first/.test(n.moonPhase)} size={14} />

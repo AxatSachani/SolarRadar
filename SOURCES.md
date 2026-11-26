@@ -17,7 +17,7 @@ the same change (CLAUDE.md §2.5). Every URL below was fetched and inspected on
 | NASA SDO | NASA imagery is generally not copyrighted; NASA asks for credit | "Images courtesy of NASA/SDO and the AIA, EVE, and HMI science teams" |
 | Natural Earth | Public domain (no attribution required; we credit it anyway) | "Coastlines: Natural Earth" (under the aurora map) |
 | NASA CCMC DONKI (via api.nasa.gov) | US government work; NASA asks for credit | "CME analyses: NASA CCMC DONKI" |
-| Open-Meteo | Data CC BY 4.0; **free API is for non-commercial use** — a commercial launch needs their paid plan (maintainer decision) | "Weather and place search: Open-Meteo.com (CC BY 4.0)" |
+| Open-Meteo | Data CC BY 4.0; **free API is for non-commercial use** — maintainer has chosen to stay on Open-Meteo; for a commercial launch buy their plan and set `OPEN_METEO_API_KEY` (switches to `customer-api.open-meteo.com` / `customer-geocoding-api.open-meteo.com`, key as `apikey=` query param, never logged or returned in errors) | "Weather and place search: Open-Meteo.com (CC BY 4.0)" |
 
 Approval: the maintainer explicitly approved additional sources on 2026-11-26
 (CLAUDE.md §5). Each was fetched and inspected that day; fixtures saved.
@@ -65,12 +65,12 @@ own timestamp, not fetch time) beyond which the UI shows a staleness warning.
 
 | Use | URL | Cache | Notes |
 |---|---|---|---|
-| Cloud cover | `https://api.open-meteo.com/v1/forecast?latitude=<int>&longitude=<int>&hourly=cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high&forecast_hours=78&past_hours=3&timezone=auto&timeformat=unixtime` | 1 h per 1° cell | `timeformat=unixtime` gives absolute times (DST-safe); `timezone=auto` still returns the IANA zone for display. **Use `forecast_hours`, not `forecast_days`**: with `past_hours`, `forecast_days` is ignored (16 days returned). |
+| Cloud cover + conditions | `https://api.open-meteo.com/v1/forecast?latitude=<int>&longitude=<int>&hourly=cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high,temperature_2m,apparent_temperature,wind_speed_10m,wind_gusts_10m,precipitation_probability,visibility&forecast_hours=78&past_hours=3&timezone=auto&timeformat=unixtime` | 1 h per 1° cell | `timeformat=unixtime` gives absolute times (DST-safe); `timezone=auto` still returns the IANA zone for display. **Use `forecast_hours`, not `forecast_days`**: with `past_hours`, `forecast_days` is ignored (16 days returned). |
 | Clouds around a place | same forecast URL with comma-separated `latitude`/`longitude` (13 points), `forecast_hours=36`, `timezone=GMT` | 1 h per centre cell | Returns a JSON **array**, one object per location, in request order. Charged as 13 calls against our daily budget (fair use). |
 | Place search | `https://geocoding-api.open-meteo.com/v1/search?name=<q>&count=8&language=en&format=json` | 24 h per query | Returns name, admin1, country, lat/lon, IANA timezone, population. |
 
 Global limits (code: `ingest/internal/ondemand`): 2 req/s sustained, burst 10,
-8,000 calls/UTC day (Open-Meteo free tier: 10,000). Beyond that the API answers
+8,000 calls/UTC day (Open-Meteo free tier: 10,000; with a key, `OPEN_METEO_DAILY_BUDGET`). Weather variables ride the same cloud request (no extra calls); each is range-checked and null when missing or implausible. Beyond that the API answers
 "unavailable" and the UI says so.
 
 ### Static geography (vendored, not polled)

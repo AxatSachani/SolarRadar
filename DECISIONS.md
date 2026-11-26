@@ -390,3 +390,20 @@ middle of the plateau of maximum jump (tested on a synthetic step: within
 automatic detection" with the ≈ arrival time at Earth; never pushed.
 **Revisit:** false positives in real data → raise thresholds or add a
 temperature-ratio criterion.
+
+## D-027 · Stay on Open-Meteo; outdoor conditions; "Tonight's call" (2026-11-26)
+
+Maintainer chose to keep Open-Meteo. An optional `OPEN_METEO_API_KEY` moves
+requests to the customer endpoints (and raises the local rate limit); the
+key is only appended server-side and transport errors are replaced by a
+generic message, so it never reaches clients, logs or `/v1/health` (tested).
+The cloud request now also asks for temperature, feels-like, wind, gusts,
+precipitation probability and visibility — same call, no extra budget —
+each range-checked and null when missing (never substituted).
+
+"Tonight's call" (go / maybe / stay) is a fixed, tested rule set over values
+already on the page: live verdict (overrides), darkness, NOAA's best Kp
+tonight vs the Kp needed here, mean cloud while dark (≥ 85% → stay), Moon.
+It adds no new estimate; every reason quotes its inputs. **Revisit:** if
+users report the call disagrees with what they saw, log inputs per call and
+tune thresholds — never by adding a hidden score.

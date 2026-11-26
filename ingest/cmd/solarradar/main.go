@@ -13,6 +13,8 @@
 //	SITE_URL         public origin used in alert links (default https://allinoneradar.com)
 //	VAPID_PRIVATE_KEY base64url P-256 scalar for Web Push (default: generated once into DATA_DIR/push)
 //	PUSH_DISABLED    "1" to turn alerts off
+//	OPEN_METEO_API_KEY      Open-Meteo commercial key (uses customer endpoints); unset = free API
+//	OPEN_METEO_DAILY_BUDGET upstream calls per UTC day (default 8000 free / as set with a key)
 package main
 
 import (
@@ -23,6 +25,7 @@ import (
 	"os"
 	"os/signal"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"syscall"
 	"time"
@@ -41,6 +44,13 @@ var version = "dev"
 
 func env(key, def string) string {
 	if v := strings.TrimSpace(os.Getenv(key)); v != "" {
+		return v
+	}
+	return def
+}
+
+func envInt(key string, def int) int {
+	if v, err := strconv.Atoi(env(key, "")); err == nil && v > 0 {
 		return v
 	}
 	return def
@@ -96,7 +106,7 @@ func main() {
 		Handler: (&api.Server{
 			Hub: hub, Log: log, AllowedOrigins: origins,
 			TrustProxy: env("TRUST_PROXY", "") == "1", Version: version,
-			Weather: ondemand.New(ua), Images: ondemand.NewNOAA(ua), Push: pushSvc, History: hist, Verify: ver,
+			Weather: ondemand.New(ua).WithCommercialKey(os.Getenv("OPEN_METEO_API_KEY"), envInt("OPEN_METEO_DAILY_BUDGET", 0)), Images: ondemand.NewNOAA(ua), Push: pushSvc, History: hist, Verify: ver,
 		}).Handler(),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       10 * time.Second,

@@ -281,6 +281,12 @@ export interface CloudHour {
   low: number;
   mid: number;
   high: number;
+  tempC: number | null;
+  feelsC: number | null;
+  windKmh: number | null;
+  gustKmh: number | null;
+  precipProb: number | null;
+  visKm: number | null;
 }
 
 export interface OutlookResponse extends FeedView {

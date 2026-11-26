@@ -1762,3 +1762,87 @@ main:focus {
   top: 8px;
   font-size: 18px;
 }
+
+/* ---------- tonight's call ---------- */
+
+.tonight {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+  margin: 16px 0 0;
+  padding: 16px;
+  border-radius: var(--radius);
+  border: 1px solid var(--line-2);
+  background: var(--bg-raise);
+}
+
+.tonight-badge {
+  display: grid;
+  place-items: center;
+  width: 76px;
+  height: 76px;
+  border-radius: 50%;
+  border: 2px solid currentColor;
+  text-align: center;
+  line-height: 1.1;
+}
+
+.tonight-badge span {
+  font-size: 22px;
+}
+
+.tonight-badge b {
+  font-size: var(--step--1);
+  letter-spacing: 0.02em;
+}
+
+.call-go {
+  border-color: color-mix(in srgb, var(--aurora) 55%, var(--line));
+  background: color-mix(in srgb, var(--aurora) 6%, var(--bg-raise));
+}
+.call-go .tonight-badge {
+  color: var(--aurora);
+}
+.call-maybe .tonight-badge {
+  color: var(--warn);
+}
+.call-stay .tonight-badge {
+  color: var(--text-2);
+}
+
+.tonight-title {
+  font-size: var(--step-1);
+  font-weight: 700;
+  margin: 4px 0 6px;
+  text-wrap: balance;
+}
+
+.tonight-reasons {
+  margin: 0;
+  padding-left: 18px;
+  color: var(--text-2);
+  font-size: var(--step--1);
+  display: grid;
+  gap: 2px;
+}
+
+.tonight-reasons .dress {
+  color: var(--text);
+  list-style: "◇ ";
+}
+
+@media (max-width: 480px) {
+  .tonight {
+    grid-template-columns: 1fr;
+  }
+  .tonight-badge {
+    width: auto;
+    height: auto;
+    border-radius: 999px;
+    padding: 4px 14px;
+    justify-self: start;
+    display: flex;
+    gap: 8px;
+  }
+}

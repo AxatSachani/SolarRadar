@@ -7,6 +7,8 @@ import type { SelectedPlace } from "./TopBar";
 import { AlertButton } from "./AlertButton";
 import { ShareButton } from "./ShareButton";
 import { WatchMode } from "./WatchMode";
+import { TonightCall } from "./TonightCall";
+import { decide, degC } from "@/lib/decision";
 import { SkyView } from "./SkyView";
 import { MoonIcon } from "./ui";
 import { cameraAdvice } from "@/lib/camera";
@@ -80,6 +82,7 @@ export function SkyPanel({
   const sameCell = near10 && near30 && near10.lat === near30.lat && near10.lon === near30.lon;
 
   const need = local?.kpNeeded ?? outlook?.kpNeeded ?? null;
+  const call = outlook ? decide(v, outlook.nights[0] ?? null, cloudNow?.total ?? null, outlook.clouds?.hours ?? [], need, tz) : null;
   const reachable = local?.reachable ?? outlook?.reachable ?? true;
   const maxTonight = tonight?.maxKp ?? null;
 
@@ -95,6 +98,7 @@ export function SkyPanel({
             </span>
             <h1 id="verdict-heading">{v.headline}</h1>
             <p className="reason">{v.reason}</p>
+            {call && <TonightCall d={call} />}
           </>
         ) : point?.status === "down" ? (
           <>
@@ -220,12 +224,16 @@ export function SkyPanel({
         </div>
 
         <div className="fact" style={{ gridColumn: "1 / -1", borderRight: 0 }}>
-          <span className="label">Cloud cover now</span>
+          <span className="label">Weather now</span>
           {cloudNow ? (
             <>
               <span className="v">{cloudNow.total}%</span>
               <span className="m">
-                low {cloudNow.low}% · mid {cloudNow.mid}% · high {cloudNow.high}% · Open-Meteo forecast
+                low {cloudNow.low}% · mid {cloudNow.mid}% · high {cloudNow.high}%
+                {cloudNow.tempC != null && ` · ${degC(cloudNow.tempC)}`}
+                {cloudNow.feelsC != null && cloudNow.tempC != null && cloudNow.feelsC < cloudNow.tempC - 2 && ` (feels ${degC(cloudNow.feelsC)})`}
+                {cloudNow.windKmh != null && ` · wind ${Math.round(cloudNow.windKmh)} km/h`}
+                {cloudNow.precipProb != null && cloudNow.precipProb >= 20 && ` · ${cloudNow.precipProb}% rain/snow`} · Open-Meteo forecast
               </span>
             </>
           ) : (
