@@ -460,13 +460,13 @@ export function AuroraMap({
         </div>
       )}
       {replayMsg && <p className="small muted" role="status">{replayMsg}</p>}
-      <span className="small faint">
-        {replay
-          ? `Replay: NOAA OVATION run ${replay.i + 1} of ${replay.frames.length}, recorded by SolarRadar (every 10 min, gaps = missed runs)`
-          : mode === "globe"
-            ? "Drag to rotate · tap to check a spot"
-            : "Tap anywhere to check that spot"}
-      </span>
+      {(replay || mode === "globe") && (
+        <span className="small faint">
+          {replay
+            ? `Replay: NOAA OVATION run ${replay.i + 1} of ${replay.frames.length}, recorded by SolarRadar (every 10 min, gaps = missed runs)`
+            : "Drag to rotate · tap to check a spot"}
+        </span>
+      )}
 
       <div className="map-wrap" ref={wrapRef}>
         {down ? (
@@ -511,15 +511,13 @@ export function AuroraMap({
         )}
       </div>
 
-      <p className="map-readout" aria-hidden="true" style={{ display: cells && !down ? undefined : "none" }}>
-        {hover ?? "\u00a0"}
+      {/* Hover readout; on touch screens (no hover) the slot holds the hint. */}
+      <p className={`map-readout${hover ? "" : " hint"}`} aria-hidden="true" style={{ display: cells && !down && mode === "polar" ? undefined : "none" }}>
+        {hover ?? "Tap anywhere on the map to check that spot"}
       </p>
       </div>
       {cells && !down && (
         <div className="panel">
-          <p className="map-readout" aria-hidden="true" style={{ display: "none" }}>
-            {hover ?? " "}
-          </p>
           {summary && <p className="map-summary">{summary}</p>}
           <ul className="legend" aria-label="Map key">
             {BANDS.map((b, i) => (

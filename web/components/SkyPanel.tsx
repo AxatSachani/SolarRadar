@@ -9,6 +9,9 @@ import { ShareButton } from "./ShareButton";
 import { WatchMode } from "./WatchMode";
 import { TonightCall } from "./TonightCall";
 import { decide, degC } from "@/lib/decision";
+
+/** Rounded with a true minus sign: "−23". */
+const degNum = (n: number) => `${Math.round(n) < 0 ? "−" : ""}${Math.abs(Math.round(n))}`;
 import { tonightHours } from "@/lib/hourly";
 import { HourStrip } from "./HourStrip";
 import { SkyView } from "./SkyView";
@@ -173,14 +176,14 @@ export function SkyPanel({
                 <span className="v">Dark now</span>
                 <span className="m">
                   {local.nextDarkEnd ? `until ${fmtClock(local.nextDarkEnd, tz)} ${zn}` : "all night"} · Sun{" "}
-                  {local.sunElevation.toFixed(0)}°
+                  {degNum(local.sunElevation)}°
                 </span>
               </>
             ) : local.nextDarkStart ? (
               <>
                 <span className="v">From {fmtClock(local.nextDarkStart, tz)}</span>
                 <span className="m">
-                  {zn} · until {local.nextDarkEnd ? fmtClock(local.nextDarkEnd, tz) : "—"} · Sun now {local.sunElevation.toFixed(0)}°
+                  {zn} · until {local.nextDarkEnd ? fmtClock(local.nextDarkEnd, tz) : "—"} · Sun now {degNum(local.sunElevation)}°
                 </span>
               </>
             ) : (
