@@ -94,11 +94,14 @@ export async function renderCard({
   stats,
   footer,
   oval,
+  call,
 }: {
   kicker: string;
   title: string;
   level: CardLevel;
   levelText: string;
+  /** Optional second pill: tonight's go/maybe/stay (lib/decision). */
+  call?: { text: string; level: CardLevel } | null;
   stats: { label: string; value: string }[];
   footer: string;
   oval: { faint: string; main: string } | null;
@@ -119,13 +122,28 @@ export async function renderCard({
             SolarRadar
           </div>
           <div style={{ display: "flex", marginTop: 44, fontSize: 24, color: "#7d889c", letterSpacing: 2, textTransform: "uppercase" }}>{kicker}</div>
-          <div style={{ display: "flex", marginTop: 12, fontSize: 60, fontWeight: 700, lineHeight: 1.05 }}>{title}</div>
-          <div style={{ display: "flex", marginTop: 26 }}>
+          <div style={{ display: "flex", marginTop: 12, fontSize: call ? 54 : 60, fontWeight: 700, lineHeight: 1.05 }}>{title}</div>
+          <div style={{ display: "flex", marginTop: call ? 20 : 26, gap: 12, flexWrap: "wrap" }}>
             <div style={{ display: "flex", border: `3px solid ${color}`, color, borderRadius: 999, padding: "8px 24px", fontSize: 34, fontWeight: 700 }}>
               {levelText}
             </div>
+            {call ? (
+              <div
+                style={{
+                  display: "flex",
+                  background: LEVEL_COLOR[call.level],
+                  color: "#05070c",
+                  borderRadius: 999,
+                  padding: "6px 22px",
+                  fontSize: 30,
+                  fontWeight: 700,
+                }}
+              >
+                {call.text}
+              </div>
+            ) : null}
           </div>
-          <div style={{ display: "flex", gap: 36, marginTop: "auto" }}>
+          <div style={{ display: "flex", gap: 36, marginTop: "auto", paddingTop: 20 }}>
             {stats.map((s) => (
               <div key={s.label} style={{ display: "flex", flexDirection: "column" }}>
                 <div style={{ fontSize: 20, color: "#7d889c" }}>{s.label}</div>
