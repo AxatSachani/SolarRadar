@@ -15,7 +15,9 @@ function makeAudio(): AudioContext | null {
   try {
     const Ctx = window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
     const ctx = new Ctx();
-    void ctx.resume();
+    // resume() rejects if the context is closed before it settles (stopping
+    // right after starting) — expected, not an error.
+    ctx.resume().catch(() => {});
     return ctx;
   } catch {
     return null;
@@ -23,8 +25,8 @@ function makeAudio(): AudioContext | null {
 }
 
 function chime(ctx: AudioContext | null) {
-  if (!ctx) return; // audio unavailable: vibration and the notice still work
-  void ctx.resume();
+  if (!ctx || ctx.state === "closed") return; // audio unavailable: vibration and the notice still work
+  ctx.resume().catch(() => {});
   // Two soft sine notes (a rising fifth), quick attack, long decay.
   [659.25, 987.77].forEach((f, i) => {
     const o = ctx.createOscillator();
@@ -101,7 +103,7 @@ export function WatchMode({ level, headline, setRed }: { level: string | null; h
     } else {
       setNote(null);
       document.title = "SolarRadar: can I see the aurora tonight?";
-      void audio.current?.close();
+      audio.current?.close().catch(() => {});
       audio.current = null;
     }
     setOn(!on);

@@ -139,12 +139,12 @@ export default async function CityPage({ params }: Props) {
             {v && `Aurora model: NOAA OVATION for ${formatUTC(v.forecastTime)}. `}Kp needed: rule of thumb from magnetic latitude. Times in{" "}
             {c.tz.replace("_", " ")} ({zn}). Page refreshed {n ? formatUTC(n.generatedAt) : "—"}.
           </p>
-          <p style={{ marginTop: 18 }}>
+          <div className="place-line" style={{ marginTop: 18 }}>
             <a className="button primary" href={`/?city=${c.slug}`}>
               Open the live sky view for {c.name} →
-            </a>{" "}
+            </a>
             <ShareButton place={{ lat, lon, label: `${c.name}, ${c.region}` }} call={call} best={hours.find((h) => h.best) ? `${fmtClock(hours.find((h) => h.best)!.time, c.tz)} ${zn}` : null} />
-          </p>
+          </div>
         </section>
 
         <section className="section" aria-labelledby="h-n">

@@ -449,3 +449,23 @@ No paid promotion: growth has to come from people sharing what they see.
   pages' og:image and build-time files still need `SITE_URL`.
 **Revisit:** measure which card/format is shared (privacy-preserving counts
 only) before adding more card types.
+
+## D-030 · HTML validity guard; overlays are evidence (2026-11-26)
+
+A share button placed inside a `<p>` put its `<dialog>` (with div/h2/p)
+inside the paragraph: 9 React dev errors and a hydration failure on every
+city page. `next build` and `tsc` can't see element nesting — React checks it
+only at runtime in the browser — and the browser verification at the time
+removed the Next dev overlay before screenshots, hiding the errors.
+- `ShareSheet` now renders only its trigger `<button>` in place; the
+  `<dialog>` is portalled to `<body>` and exists only while open, so no
+  caller placement can create invalid nesting or a hydration mismatch.
+- `lib/htmlRules.mjs` (unit-tested against the exact failing markup) +
+  `make check-html`: fetches every sitemap page plus unlisted ones from a
+  running server and fails on block elements in `<p>`, `<a>` in `<a>`,
+  interactive content in `<button>`, and duplicate ids.
+- Browser verification must read the dev overlay's issue count, never
+  remove it. The sweep that did so found one more real bug: Watch mode threw
+  "AudioContext is closed" when stopped right after starting (a discarded
+  `resume()` promise); fixed, and no other discarded promises remain.
+**Revisit:** if client-only markup grows, add a headless-browser pass to CI.

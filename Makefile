@@ -1,6 +1,6 @@
 WEB_PORT ?= 3003
 
-.PHONY: dev check ingest web test test-go test-web build
+.PHONY: dev check ingest web test test-go test-web build check-html
 
 # Run both services locally. Needs Go 1.22+ and Node 22.6+.
 dev: check
@@ -27,3 +27,8 @@ test-web:
 
 build:
 	docker compose build
+
+# Invalid HTML nesting / duplicate ids on every page (needs `make dev` running).
+# The build can't see these; React only reports them in the browser.
+check-html:
+	cd web && node scripts/check-html.mjs $(BASE)

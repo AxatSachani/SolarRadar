@@ -106,6 +106,10 @@ curl "localhost:8080/v1/aurora/outlook?lat=56&lon=-3"   # 3-night planner
 curl localhost:8080/v1/health                           # every feed's freshness
 ```
 
+`make check-html` (with `make dev` running) checks every page for invalid
+HTML nesting and duplicate ids: things the build can't see and React only
+reports in the browser.
+
 ## Deploy (single small VPS)
 
 ```sh
