@@ -65,6 +65,7 @@ export function TopBar({
   const stale = dataAgeSec != null && dataAgeSec > 900;
 
   return (
+    <>
     <header className="topbar">
       <div className="wrap">
         <div className="topbar-row">
@@ -104,8 +105,30 @@ export function TopBar({
         </nav>
       </div>
     </header>
+    <nav className="tabbar" aria-label="Sections (quick)">
+      {TABS.map(([id, name, icon]) => (
+        <a key={id} href={`#s-${id}`} aria-current={active === id || (id === "chain" && SPACE.has(active)) ? "true" : undefined}>
+          <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+            {icon}
+          </svg>
+          <span>{name}</span>
+        </a>
+      ))}
+    </nav>
+    </>
   );
 }
+
+// Thumb-reach tabs on phones (CSS shows them under 640 px). Five stops; the
+// space-weather sections share "Space".
+const SPACE = new Set(["chain", "sun", "cme", "field"]);
+const TABS: [string, string, React.ReactNode][] = [
+  ["sky", "Sky", <path key="a" d="M3 18c3-6 6-9 9-9s6 3 9 9M12 3v2M5.6 5.6l1.4 1.4M18.4 5.6 17 7M3 21h18" />],
+  ["nights", "Nights", <path key="a" d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" />],
+  ["map", "Map", <g key="a"><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18" /></g>],
+  ["chain", "Space", <g key="a"><circle cx="6" cy="12" r="3" /><path d="M10 12h4M17 9l3 3-3 3" /></g>],
+  ["forecast", "Forecast", <path key="a" d="M4 19V9M10 19V5M16 19v-7M22 19H2" />],
+];
 
 function PlaceSearch({ onPlace, onLocate }: { onPlace: (p: SelectedPlace) => void; onLocate: () => void }) {
   const [q, setQ] = useState("");

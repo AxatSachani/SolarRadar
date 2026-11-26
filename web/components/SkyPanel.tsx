@@ -108,6 +108,8 @@ export function SkyPanel({
         ) : (
           <h1 id="verdict-heading">Reading the sky over {place.label}…</h1>
         )}
+      </div>
+      <div className="verdict-actions">
         <div className="place-line">
           <span className="chip">
             ⌖ {place.label} · {formatLat(place.lat)} {formatLon(place.lon)}

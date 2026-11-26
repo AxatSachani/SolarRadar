@@ -245,13 +245,13 @@ export function Dashboard({
           </div>
         )}
         {banner && (
-          <div className="cme-alert" role="note" style={{ marginTop: 16 }}>
+          <a className="cme-alert" role="note" href="#s-cme" style={{ marginTop: 16 }}>
             <span className="label" style={{ color: "var(--aurora-high)" }}>
               {banner.kicker}
             </span>
-            <strong style={{ fontSize: "var(--step-1)" }}>{banner.title}</strong>
-            <span className="small muted">{banner.body}</span>
-          </div>
+            <strong className="cme-alert-title">{banner.title}</strong>
+            <span className="small muted cme-alert-body">{banner.body}</span>
+          </a>
         )}
 
         <section className="section" id="s-sky" aria-label="Your sky" style={{ paddingTop: 20 }}>
