@@ -62,6 +62,7 @@ type drivers struct {
 	Southward  physics.SouthwardRun `json:"southward"`
 	BzMean30   *float64             `json:"bzMean30"`   // nT, last 30 min of data
 	Coupling3h []couplingPoint      `json:"coupling3h"` // 10-min means for a sparkline
+	Shock      *physics.Shock       `json:"shock"`      // possible interplanetary shock in the last 12 h (automatic detection)
 }
 
 type couplingPoint struct {

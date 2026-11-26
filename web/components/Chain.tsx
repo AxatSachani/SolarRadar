@@ -134,6 +134,14 @@ export function Chain({ data, regions, now }: { data: Now; regions: RegionsRespo
           </div>
           <h3 id="st-2">Solar wind</h3>
           <p className="say">{windSay}</p>
+          {d.shock && (
+            <p className="small" style={{ color: "var(--aurora-high)" }} role="note">
+              ⚡ Possible shock at L1 {formatUTC(d.shock.time, now ?? undefined)}: speed {d.shock.speedBefore}→{d.shock.speedAfter} km/s, density
+              ×{d.shock.densityRatio}, field ×{d.shock.btRatio}
+              {now && Date.parse(d.shock.arrivesAt) > now.getTime() ? ` — reaches Earth ≈ ${formatUTC(d.shock.arrivesAt, now)}` : ""}. Automatic
+              detection: often a CME arriving; watch Bz.
+            </p>
+          )}
           <div style={{ display: "flex", gap: 14, alignItems: "center" }}>
             <ClockDial by={d.byGsm} bz={sw.bzGsm} />
             <dl style={{ flex: 1 }}>

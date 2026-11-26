@@ -180,6 +180,7 @@ export interface Drivers {
   southward: SouthwardRun;
   bzMean30: number | null;
   coupling3h: { time: string; coupling: number }[] | null;
+  shock: { time: string; speedBefore: number; speedAfter: number; densityRatio: number; btRatio: number; arrivesAt: string } | null;
 }
 
 export interface HemiPowerNow extends FeedView {

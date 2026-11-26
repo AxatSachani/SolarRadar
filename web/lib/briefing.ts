@@ -28,6 +28,10 @@ export function briefing(d: Now, nowMs: number): string[] {
       bz == null ? "" : south >= 30 ? `, and its magnetic field has pointed south for ${south} minutes — good for aurora` : bz < -5 ? ", with a southward field — good for aurora" : bz > 0 ? ", with a northward field that keeps Earth's magnetosphere mostly closed" : "";
     out.push(`The solar wind reaching Earth is ${speed} (${Math.round(v)} km/s)${field}.`);
   }
+  const sh = d.drivers.shock;
+  if (sh && nowMs - Date.parse(sh.time) < 3 * 3600_000) {
+    out.push(`A possible shock (speed ${sh.speedBefore}→${sh.speedAfter} km/s) hit the L1 monitor at ${new Date(sh.time).toISOString().slice(11, 16)} UTC — often a CME arriving.`);
+  }
   const kp = d.kpEstimate.latest?.kp;
   if (kp != null) {
     out.push(

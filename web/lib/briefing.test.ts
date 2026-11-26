@@ -5,7 +5,7 @@ import { briefing } from "./briefing.ts";
 const base = {
   xray: { class: "B1.4", latestFlare: { latestEvent: { maxClass: "B5.0" } } },
   solarWind: { speed: 380, bzGsm: 3 },
-  drivers: { southward: { minutes: 0 } },
+  drivers: { southward: { minutes: 0 }, shock: null },
   kpEstimate: { latest: { kp: 1.33 } },
   scales: { days: [{ offset: 1, time: "2026-11-26T00:00:00Z", g: 1, gText: "minor" }] },
   cmes: { earthDirected: [{ earthArrival: "2026-11-28T11:00:00Z" }] },
