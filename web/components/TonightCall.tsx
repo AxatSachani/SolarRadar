@@ -5,7 +5,7 @@ import type { Decision } from "@/lib/decision";
 const WORD = { go: "Go", maybe: "Maybe", stay: "Stay in" } as const;
 const ICON = { go: "✦", maybe: "◐", stay: "○" } as const;
 
-export function TonightCall({ d }: { d: Decision }) {
+export function TonightCall({ d, action }: { d: Decision; action?: React.ReactNode }) {
   return (
     <section className={`tonight call-${d.call}`} aria-label={`Tonight's call: ${WORD[d.call]}. ${d.title}`}>
       <div className="tonight-badge">
@@ -13,7 +13,10 @@ export function TonightCall({ d }: { d: Decision }) {
         <b>{WORD[d.call]}</b>
       </div>
       <div style={{ minWidth: 0 }}>
-        <div className="label">Tonight&apos;s call</div>
+        <div className="tonight-top">
+          <div className="label">Tonight&apos;s call</div>
+          {action}
+        </div>
         <p className="tonight-title">{d.title}</p>
         <ul className="tonight-reasons">
           {d.reasons.map((r) => (

@@ -1,5 +1,6 @@
 "use client";
 
+import { ShareSheet } from "./ShareSheet";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { AuroraGridResponse, Place } from "@/lib/types";
 import { formatLat, formatLon, formatUTC, roundCoord } from "@/lib/format";
@@ -435,6 +436,7 @@ export function AuroraMap({
             ⟲ Replay last 6 h
           </button>
         )}
+        <ShareSheet kind="now" path="/now" name="aurora-map" text="Where the aurora is right now, from NOAA's live model:" defaultFormat="square" label="Share map" />
       </div>
       {replay && frame && (
         <div className="player" style={{ marginTop: 0, marginBottom: 8 }}>

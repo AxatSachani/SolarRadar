@@ -2356,3 +2356,50 @@ a.cme-alert:hover {
   color: var(--text-2);
   text-align: right;
 }
+
+/* ---------- share placement ---------- */
+
+.hero-actions {
+  margin-top: 16px;
+}
+
+.header-share .button {
+  min-height: 36px;
+  padding: 6px 12px;
+}
+
+.tonight-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+.tonight-share {
+  min-height: 34px;
+  padding: 5px 14px;
+}
+
+@media (max-width: 640px) {
+  /* Content pages: brand + Share on the first row, the full nav as a
+     scrollable second row (nothing hidden). */
+  .topbar-row:has(.site-nav) {
+    flex-wrap: wrap;
+    height: auto;
+    row-gap: 4px;
+    padding: 8px 0 6px;
+  }
+  .topbar .site-nav {
+    flex-basis: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .topbar .site-nav::-webkit-scrollbar {
+    display: none;
+  }
+  .topbar .site-nav a {
+    flex: none;
+    min-height: 36px;
+    padding: 6px 10px;
+  }
+}

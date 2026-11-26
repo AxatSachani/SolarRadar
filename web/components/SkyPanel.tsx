@@ -91,6 +91,7 @@ export function SkyPanel({
   const need = local?.kpNeeded ?? outlook?.kpNeeded ?? null;
   const hours = outlook && now ? tonightHours(now.getTime(), outlook.nights[0] ?? null, outlook.clouds?.hours ?? [], place.lat, place.lon) : [];
   const bestHour = hours.find((h) => h.best) ?? null;
+  const bestStr = bestHour ? `${fmtClock(bestHour.time, tz)} ${zn}` : null;
   const call = outlook ? decide(v, outlook.nights[0] ?? null, cloudNow?.total ?? null, outlook.clouds?.hours ?? [], need, tz, hours.find((h) => h.best) ?? null) : null;
   const reachable = local?.reachable ?? outlook?.reachable ?? true;
   const maxTonight = tonight?.maxKp ?? null;
@@ -107,7 +108,12 @@ export function SkyPanel({
             </span>
             <h1 id="verdict-heading">{v.headline}</h1>
             <p className="reason">{v.reason}</p>
-            {call && <TonightCall d={call} />}
+            {call && (
+              <TonightCall
+                d={call}
+                action={<ShareButton place={place} call={call} best={bestStr} label="Share" className="button primary tonight-share" />}
+              />
+            )}
             {now && <HourStrip hours={hours} nowMs={now.getTime()} tz={tz} />}
           </>
         ) : point?.status === "down" ? (
@@ -128,7 +134,7 @@ export function SkyPanel({
           <button className="button ghost" type="button" onClick={onLocate}>
             Use my location
           </button>
-          <ShareButton place={place} call={call} best={bestHour ? `${fmtClock(bestHour.time, tz)} ${zn}` : null} />
+          {!call && <ShareButton place={place} call={null} />}
         </div>
         <div style={{ marginTop: 14 }}>
           <AlertButton place={place} />

@@ -12,6 +12,7 @@ import { ShareButton } from "@/components/ShareButton";
 import { HourStrip } from "@/components/HourStrip";
 import { decide } from "@/lib/decision";
 import { tonightHours } from "@/lib/hourly";
+import { freshNights } from "@/lib/nights";
 
 // Rendered on first request, then regenerated at most every 5 minutes (ISR):
 // real data, crawlable, and cheap at storm-time traffic (CLAUDE.md §7, §8).
@@ -51,17 +52,20 @@ export default async function CityPage({ params }: Props) {
   const [point, outlook, now] = await Promise.all([getPoint(lat, lon), getOutlook(lat, lon), getNow()]);
   const v = point.ok ? point.data.verdict : null;
   const local = point.ok ? point.data.local : null;
-  const o = outlook.ok ? outlook.data : null;
+  // eslint-disable-next-line react-hooks/purity -- server render time
+  const renderMs = Date.now();
+  // A cached outlook can still lead with the night that just ended (lib/nights).
+  const o = outlook.ok ? { ...outlook.data, nights: freshNights(outlook.data.nights, renderMs) } : null;
   const n = now.ok ? now.data : null;
   const best = bestNight(o);
   const zn = zoneName(c.tz);
   const hemi = c.lat < 0 ? "south" : "north";
-  // Rendered at (ISR) request time; the page revalidates every 5 minutes.
-  // eslint-disable-next-line react-hooks/purity -- server render time, not a client render
-  const renderMs = Date.now();
   const hourMs = Math.floor(renderMs / 3600_000) * 3600_000;
   const cloudNow = o?.clouds?.hours.find((h) => Math.floor(Date.parse(h.time) / 3600_000) * 3600_000 === hourMs)?.total ?? null;
   const hours = o ? tonightHours(renderMs, o.nights[0] ?? null, o.clouds?.hours ?? [], lat, lon) : [];
+  const bestHour = hours.find((h) => h.best) ?? null;
+  const bestStr = bestHour ? `${fmtClock(bestHour.time, c.tz)} ${zn}` : null;
+  const sharePlace = { lat, lon, label: `${c.name}, ${c.region}` };
   const call = o ? decide(v, o.nights[0] ?? null, cloudNow, o.clouds?.hours ?? [], local?.kpNeeded ?? o.kpNeeded ?? null, c.tz, hours.find((h) => h.best) ?? null) : null;
 
   // Structured data: a web page about a place (helps search engines show it).
@@ -77,7 +81,7 @@ export default async function CityPage({ params }: Props) {
   return (
     <div className="app">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
-      <SiteHeader />
+      <SiteHeader share={<ShareButton place={sharePlace} call={call} best={bestStr} />} />
       <main id="main" className="wrap" style={{ paddingBottom: 40 }}>
         <nav className="small faint" style={{ paddingTop: 20 }} aria-label="Breadcrumb">
           <a href="/">SolarRadar</a> / <a href="/aurora">Aurora by city</a> / {c.name}
@@ -86,7 +90,7 @@ export default async function CityPage({ params }: Props) {
           <div className="label">
             {c.region} · {Math.abs(c.lat).toFixed(1)}°{c.lat >= 0 ? "N" : "S"} {Math.abs(c.lon).toFixed(1)}°{c.lon >= 0 ? "E" : "W"}
           </div>
-          <h1 style={{ fontSize: "var(--step-4)", margin: "8px 0 12px" }}>
+          <h1 style={{ fontSize: "clamp(2rem, 8vw, var(--step-4))", margin: "8px 0 12px", textWrap: "balance" }}>
             {lights(c)} in {c.name} tonight
           </h1>
           {v ? (
@@ -96,6 +100,12 @@ export default async function CityPage({ params }: Props) {
           ) : (
             <p className="unavailable">The live aurora model is unavailable right now; the outlook below still uses NOAA&apos;s Kp forecast.</p>
           )}
+          <div className="place-line hero-actions">
+            <ShareButton place={sharePlace} call={call} best={bestStr} label={`Share ${c.name}'s forecast`} className="button primary" />
+            <a className="button" href={`/?city=${c.slug}`}>
+              Open the live sky view →
+            </a>
+          </div>
           <div style={{ maxWidth: 760 }}>
             {call && <TonightCall d={call} />}
             <HourStrip hours={hours} nowMs={renderMs} tz={c.tz} />
@@ -139,12 +149,6 @@ export default async function CityPage({ params }: Props) {
             {v && `Aurora model: NOAA OVATION for ${formatUTC(v.forecastTime)}. `}Kp needed: rule of thumb from magnetic latitude. Times in{" "}
             {c.tz.replace("_", " ")} ({zn}). Page refreshed {n ? formatUTC(n.generatedAt) : "—"}.
           </p>
-          <div className="place-line" style={{ marginTop: 18 }}>
-            <a className="button primary" href={`/?city=${c.slug}`}>
-              Open the live sky view for {c.name} →
-            </a>
-            <ShareButton place={{ lat, lon, label: `${c.name}, ${c.region}` }} call={call} best={hours.find((h) => h.best) ? `${fmtClock(hours.find((h) => h.best)!.time, c.tz)} ${zn}` : null} />
-          </div>
         </section>
 
         <section className="section" aria-labelledby="h-n">

@@ -25,7 +25,19 @@ export function placeCaption(name: string, call: Decision | null, best?: string 
   return `Aurora tonight in ${name}: ${WORD[call.call]}. ${call.title}.${best && call.call !== "stay" ? ` Best hour ${best}.` : ""} Live:`;
 }
 
-export function ShareButton({ place, call, best }: { place: Place; call: Decision | null; best?: string | null }) {
+export function ShareButton({
+  place,
+  call,
+  best,
+  label,
+  className,
+}: {
+  place: Place;
+  call: Decision | null;
+  best?: string | null;
+  label?: string;
+  className?: string;
+}) {
   const s = placeShare(place);
-  return <ShareSheet kind="place" query={s.query} path={s.path} name={s.name} text={placeCaption(s.name, call, best)} />;
+  return <ShareSheet kind="place" query={s.query} path={s.path} name={s.name} text={placeCaption(s.name, call, best)} label={label} className={className} />;
 }

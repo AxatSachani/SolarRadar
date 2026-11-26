@@ -6,6 +6,7 @@ import { getGrid, getMonth, getNow, getOutlook, getPoint } from "./api";
 import { CITIES, citiesBySlug } from "./cities";
 import { decide, darkWeather } from "./decision";
 import { tonightHours } from "./hourly";
+import { freshNights } from "./nights";
 import { decodeGrid, CELLS } from "./auroraMap";
 import { verdictsFor } from "./verdict";
 import { fmtClock, kpThirds, nightName, zoneName } from "./format";
@@ -50,9 +51,10 @@ export async function placeCard(q: { city?: string | null; lat?: number; lon?: n
   const [point, outlook, grid] = await Promise.all([getPoint(lat, lon), getOutlook(lat, lon), getGrid()]);
   const v = point.ok ? point.data.verdict : null;
   const local = point.ok ? point.data.local : null;
-  const o = outlook.ok ? outlook.data : null;
-  const tz = c?.tz ?? o?.timezone ?? "UTC";
   const nowMs = Date.now();
+  // A cached outlook can still lead with the night that just ended (lib/nights).
+  const o = outlook.ok ? { ...outlook.data, nights: freshNights(outlook.data.nights, nowMs) } : null;
+  const tz = c?.tz ?? o?.timezone ?? "UTC";
   const hourMs = Math.floor(nowMs / 3600_000) * 3600_000;
   const clouds = o?.clouds?.hours ?? [];
   const cloudNow = clouds.find((h) => Math.floor(Date.parse(h.time) / 3600_000) * 3600_000 === hourMs)?.total ?? null;

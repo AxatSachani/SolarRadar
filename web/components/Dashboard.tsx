@@ -26,6 +26,7 @@ import { TopBar, type SelectedPlace } from "./TopBar";
 import { Logo, SectionHead } from "./ui";
 import { LazyMount, Loading } from "./LazyMount";
 import { ShareSheet } from "./ShareSheet";
+import { freshNights } from "@/lib/nights";
 import { placeShare } from "./ShareButton";
 
 // Below-the-fold sections are code-split and mounted near the viewport.
@@ -145,6 +146,12 @@ export function Dashboard({
   const q = place ? `lat=${place.lat}&lon=${place.lon}` : null;
   const point = useResource<AuroraPointResponse>(q && `/v1/aurora/point?${q}`, { every: 60_000 });
   const outlook = useResource<OutlookResponse>(q && `/v1/aurora/outlook?${q}`, { every: 10 * 60_000 });
+  // Drop a night once its darkness has ended (the outlook is refetched only
+  // every 10 min; the 30 s clock moves "tonight" on at dawn) — lib/nights.
+  const outlookData = useMemo(
+    () => (outlook.data && now ? { ...outlook.data, nights: freshNights(outlook.data.nights, now.getTime()) } : outlook.data),
+    [outlook.data, now],
+  );
 
   const cells = useMemo(() => {
     const g = grid.data;
@@ -261,7 +268,7 @@ export function Dashboard({
             <SkyPanel
               place={place}
               point={point.data}
-              outlook={outlook.data}
+              outlook={outlookData}
               data={data}
               cells={cells}
               theme={theme}
@@ -305,7 +312,7 @@ export function Dashboard({
               ) : undefined
             }
           />
-          <NightPlanner outlook={place ? outlook.data : null} placeTz={place?.tz} now={now} />
+          <NightPlanner outlook={place ? outlookData : null} placeTz={place?.tz} now={now} />
           {place && (
             <div style={{ marginTop: 16 }}>
               <LazyMount minHeight={300}>
@@ -340,6 +347,7 @@ export function Dashboard({
             kicker="Source"
             title="The Sun right now"
             lede="NASA's Solar Dynamics Observatory, refreshed every 15 minutes, with NOAA's numbered sunspot regions and flare odds."
+            right={<ShareSheet kind="space" path="/#s-sun" name="space-weather" text={spaceCaption(data)} defaultFormat="square" />}
           />
           <LazyMount minHeight={900}>
             <SunPanel data={data} regions={regions.data} now={now} />
@@ -365,6 +373,7 @@ export function Dashboard({
             kicker="Instruments"
             title="Solar wind & magnetosphere"
             lede="The raw measurements behind every forecast on this page. Hover or touch a chart for exact values."
+            right={<ShareSheet kind="space" path="/#s-field" name="space-weather" text={spaceCaption(data)} defaultFormat="square" />}
           />
           <LazyMount minHeight={1200}>
             <FieldPanel kp={kp.data} now={now} />
@@ -372,7 +381,13 @@ export function Dashboard({
         </section>
 
         <section className="section" id="s-forecast" aria-labelledby="h-forecast">
-          <SectionHead id="h-forecast" kicker="NOAA SWPC" title="Official forecast" lede="Probabilities and words from the forecasters at NOAA's Space Weather Prediction Center." />
+          <SectionHead
+            id="h-forecast"
+            kicker="NOAA SWPC"
+            title="Official forecast"
+            lede="Probabilities and words from the forecasters at NOAA's Space Weather Prediction Center."
+            right={<ShareSheet kind="space" path="/#s-forecast" name="space-weather" text={spaceCaption(data)} defaultFormat="square" />}
+          />
           <LazyMount minHeight={900}>
             <ForecastPanel data={data} now={now} />
           </LazyMount>

@@ -17,3 +17,12 @@ export function bestNightIndex(nights: Night[]): number {
 }
 
 export const levelRank = (l: string) => RANK[l] ?? 0;
+
+/** Nights whose darkness hasn't ended yet (polar-day nights are kept).
+ *  The API already drops finished nights, but pages and cards reuse an
+ *  outlook for minutes (ISR / fetch cache); near dawn a cached copy can still
+ *  lead with the night that just ended. Everything that treats nights[0] as
+ *  "tonight" goes through this, so call, strip, planner and cards agree. */
+export function freshNights(nights: Night[], nowMs: number): Night[] {
+  return nights.filter((n) => n.noDarkness || (n.darkEnd != null && Date.parse(n.darkEnd) > nowMs));
+}

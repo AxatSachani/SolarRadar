@@ -1,7 +1,9 @@
 import { Logo } from "./ui";
 
 // Header for content pages (cities, explainers). The live dashboard has its own.
-export function SiteHeader() {
+// `share`: a page-specific Share button kept in the sticky header, so it's
+// one tap away however far down the page you are.
+export function SiteHeader({ share }: { share?: React.ReactNode } = {}) {
   return (
     <>
     <a className="skip" href="#main">
@@ -15,7 +17,8 @@ export function SiteHeader() {
             SolarRadar <small>aurora &amp; space weather</small>
           </a>
           <div className="spacer" />
-          <nav style={{ display: "flex", gap: 6 }} aria-label="Site">
+          {share && <div className="header-share">{share}</div>}
+          <nav className="site-nav" style={{ display: "flex", gap: 6 }} aria-label="Site">
             <a className="button ghost" href="/">
               Live dashboard
             </a>

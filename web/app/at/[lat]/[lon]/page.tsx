@@ -10,6 +10,7 @@ import { ShareButton } from "@/components/ShareButton";
 import { getOutlook, getPoint } from "@/lib/api";
 import { decide } from "@/lib/decision";
 import { tonightHours } from "@/lib/hourly";
+import { freshNights } from "@/lib/nights";
 import { fmtClock, formatUTC, kpThirds, zoneName } from "@/lib/format";
 
 // A shared place that isn't one of our city pages: /at/<lat>/<lon>?n=<name>.
@@ -51,26 +52,28 @@ export default async function AtPage({ params, searchParams }: Props) {
   const [point, outlook] = await Promise.all([getPoint(lat, lon), getOutlook(lat, lon)]);
   const v = point.ok ? point.data.verdict : null;
   const local = point.ok ? point.data.local : null;
-  const o = outlook.ok ? outlook.data : null;
-  const tz = o?.timezone ?? "UTC";
   // eslint-disable-next-line react-hooks/purity -- server render time
   const renderMs = Date.now();
+  // A cached outlook can still lead with the night that just ended (lib/nights).
+  const o = outlook.ok ? { ...outlook.data, nights: freshNights(outlook.data.nights, renderMs) } : null;
+  const tz = o?.timezone ?? "UTC";
   const hourMs = Math.floor(renderMs / 3600_000) * 3600_000;
   const cloudNow = o?.clouds?.hours.find((h) => Math.floor(Date.parse(h.time) / 3600_000) * 3600_000 === hourMs)?.total ?? null;
   const hours = o ? tonightHours(renderMs, o.nights[0] ?? null, o.clouds?.hours ?? [], lat, lon) : [];
   const best = hours.find((h) => h.best) ?? null;
   const call = o ? decide(v, o.nights[0] ?? null, cloudNow, o.clouds?.hours ?? [], local?.kpNeeded ?? o.kpNeeded ?? null, tz, best) : null;
+  const bestStr = best ? `${fmtClock(best.time, tz)} ${zoneName(tz)}` : null;
   const live = `/?lat=${lat}&lon=${lon}&label=${encodeURIComponent(name)}`;
 
   return (
     <div className="app">
-      <SiteHeader />
+      <SiteHeader share={<ShareButton place={{ lat, lon, label: name }} call={call} best={bestStr} />} />
       <main id="main" className="wrap" style={{ paddingBottom: 40 }}>
         <section className="section" style={{ paddingTop: 20 }}>
           <div className="label">
             {lat < 0 ? "Southern" : "Northern"} lights · {Math.abs(lat)}°{lat >= 0 ? "N" : "S"} {Math.abs(lon)}°{lon >= 0 ? "E" : "W"} (~100 km area)
           </div>
-          <h1 style={{ fontSize: "var(--step-4)", margin: "8px 0 12px" }}>Aurora tonight in {name}</h1>
+          <h1 style={{ fontSize: "clamp(2rem, 8vw, var(--step-4))", margin: "8px 0 12px", textWrap: "balance" }}>Aurora tonight in {name}</h1>
           {v ? (
             <p style={{ fontSize: "var(--step-1)", maxWidth: "60ch" }}>
               <strong className={`lvl-${v.level}`}>{v.headline}.</strong> <span className="muted">{v.reason}</span>
@@ -78,6 +81,12 @@ export default async function AtPage({ params, searchParams }: Props) {
           ) : (
             <p className="unavailable">The live aurora model is unavailable right now; the outlook below still uses NOAA&apos;s Kp forecast.</p>
           )}
+          <div className="place-line hero-actions">
+            <ShareButton place={{ lat, lon, label: name }} call={call} best={bestStr} label={`Share ${name}'s forecast`} className="button primary" />
+            <a className="button" href={live}>
+              Open the live sky view →
+            </a>
+          </div>
           <div style={{ maxWidth: 760 }}>
             {call && <TonightCall d={call} />}
             <HourStrip hours={hours} nowMs={renderMs} tz={tz} />
@@ -86,12 +95,7 @@ export default async function AtPage({ params, searchParams }: Props) {
             {v && `NOAA OVATION for ${formatUTC(v.forecastTime)}. `}
             {local && `Kp needed here ≈ ${kpThirds(local.kpNeeded)}. `}Times {zoneName(tz)}.{best && ` Best hour ${fmtClock(best.time, tz)}.`}
           </p>
-          <div className="place-line" style={{ marginTop: 16 }}>
-            <a className="button primary" href={live}>
-              Open the live sky view →
-            </a>
-            <ShareButton place={{ lat, lon, label: name }} call={call} best={best ? `${fmtClock(best.time, tz)} ${zoneName(tz)}` : null} />
-          </div>
+
         </section>
         <section className="section" aria-labelledby="h-n">
           <h2 id="h-n" style={{ fontSize: "var(--step-2)", marginBottom: 14 }}>
