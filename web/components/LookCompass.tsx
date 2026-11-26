@@ -149,9 +149,12 @@ export function LookCompass({ target, moon }: { target: LookTarget; moon: Moon |
       <div className="look-text">
         <span className="label">Where to look</span>
         {instruction && (
-          <strong className="look-instr" aria-live="polite">
-            {instruction}
-          </strong>
+          <>
+            <strong className="look-instr" aria-live="polite">
+              {instruction}
+            </strong>
+            <span className="small faint">Hold the phone flat, top edge pointing ahead.</span>
+          </>
         )}
         <span className="m">{say}</span>
         {moon && (
