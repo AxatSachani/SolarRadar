@@ -36,6 +36,9 @@ Live at **[allinoneradar.com](https://allinoneradar.com)** (once deployed).
   issues a storm watch strong enough to reach you.
 - **Watch mode** for waiting outside: screen stays on, red light, and a soft
   chime when the forecast for your spot improves.
+- **Share what you see:** live cards for your place, tonight's nights, space
+  weather, a CME countdown and "where the aurora is right now", as a story,
+  square or link image, sent straight to WhatsApp, Instagram and friends.
 - **Built for one hand, outdoors:** on phones the answer comes first and the
   sections sit in a bottom tab bar.
 - **Works with weak signal:** the last real data stays available offline, always

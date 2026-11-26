@@ -5,7 +5,7 @@ import type { Alert, CME } from "@/lib/types";
 // our API; cached so feed readers never reach NOAA.
 
 const INGEST = process.env.INGEST_URL ?? "http://localhost:8080";
-const SITE = process.env.SITE_URL ?? "https://allinoneradar.com";
+import { siteOrigin } from "@/lib/site";
 
 const x = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
@@ -18,7 +18,8 @@ async function get<T>(path: string): Promise<T | null> {
   }
 }
 
-export async function GET() {
+export async function GET(req: Request) {
+  const SITE = siteOrigin(req);
   const [alerts, cmes] = await Promise.all([get<{ items: Alert[] }>("/v1/alerts"), get<{ items: CME[] }>("/v1/space/cmes")]);
   type Entry = { id: string; title: string; updated: string; summary: string; link: string };
   const entries: Entry[] = [];

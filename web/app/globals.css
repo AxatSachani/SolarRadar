@@ -238,7 +238,8 @@ code {
   border-left: 1px solid var(--line-2);
 }
 
-.seg button[aria-pressed="true"] {
+.seg button[aria-pressed="true"],
+.seg button[aria-checked="true"] {
   background: var(--panel-2);
   color: var(--text);
   box-shadow: inset 0 -2px 0 var(--accent);
@@ -2186,5 +2187,134 @@ a.cme-alert:hover {
   .look-dial {
     width: 200px;
     height: 200px;
+  }
+}
+
+/* ---------- copyable snippet ---------- */
+
+.snippet-wrap {
+  position: relative;
+}
+
+.snippet-wrap .snippet {
+  padding-right: 92px;
+}
+
+.snippet-copy {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  min-height: 32px;
+  padding: 4px 12px;
+}
+
+/* ---------- share sheet ---------- */
+
+.share-sheet {
+  width: min(560px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  padding: 0;
+  border: 1px solid var(--line-2);
+  border-radius: 18px;
+  background: var(--panel);
+  color: var(--text);
+  overflow: auto;
+}
+
+.share-sheet::backdrop {
+  background: rgba(2, 4, 10, 0.72);
+  backdrop-filter: blur(3px);
+}
+
+.share-body {
+  padding: 16px 18px 18px;
+  display: grid;
+}
+
+.share-body .seg {
+  display: flex;
+}
+
+.share-body .seg button {
+  flex: 1;
+}
+
+.share-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10px;
+}
+
+.share-head h2 {
+  font-size: var(--step-1);
+  margin: 0;
+}
+
+.share-preview {
+  position: relative;
+  display: grid;
+  place-items: center;
+  max-height: 46dvh;
+  margin: 0 auto;
+  width: 100%;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: #05070c;
+  overflow: hidden;
+}
+
+.share-preview img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  transition: opacity 0.2s;
+}
+
+.share-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.share-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.share-links .chip {
+  font-family: inherit;
+  letter-spacing: 0;
+  text-decoration: none;
+  color: var(--text);
+  min-height: 36px;
+  display: inline-flex;
+  align-items: center;
+}
+
+.share-caption {
+  margin: 10px 0 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--text) 4%, transparent);
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 640px) {
+  .share-sheet {
+    width: 100vw;
+    max-width: 100vw;
+    margin: auto 0 0;
+    border-radius: 18px 18px 0 0;
+    border-bottom: 0;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .share-preview {
+    max-height: 40dvh;
   }
 }

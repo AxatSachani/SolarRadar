@@ -5,6 +5,7 @@ import { CITIES, type City } from "@/lib/cities";
 import { formatUTC } from "@/lib/format";
 import { verdictsFor } from "@/lib/verdict";
 import type { SelectedPlace } from "./TopBar";
+import { ShareSheet } from "./ShareSheet";
 
 // "Where is it happening right now?" — the live verdict for every place in
 // our list, computed in the browser from the same OVATION grid and the same
@@ -43,7 +44,20 @@ export function NowSpots({
               ? `Only a small chance anywhere on our list right now`
               : "Nowhere on our list has a chance right now"}
         </h3>
-        <span className="small faint">NOAA OVATION for {formatUTC(forecastTime!, now ?? undefined)} · dark-sky places only</span>
+        <span className="place-line" style={{ marginTop: 0 }}>
+          <span className="small faint">NOAA OVATION for {formatUTC(forecastTime!, now ?? undefined)} · dark-sky places only</span>
+          <ShareSheet
+            kind="now"
+            path="/#s-map"
+            name="aurora-now"
+            text={
+              strong.length
+                ? `Aurora possible right now in ${strong.slice(0, 3).map((x) => x.place.name).join(", ")}${strong.length > 3 ? ` and ${strong.length - 3} more` : ""} (NOAA model). Live map:`
+                : "Where the aurora is right now, from NOAA's live model:"
+            }
+            defaultFormat="square"
+          />
+        </span>
       </div>
       {visible.length > 0 ? (
         <div className="place-line" style={{ marginTop: 0 }}>

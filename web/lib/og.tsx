@@ -12,7 +12,7 @@ export const OG_SIZE = { width: 1200, height: 630 };
 
 const FONT_DIR = join(process.cwd(), "node_modules/@fontsource/atkinson-hyperlegible/files");
 let fonts: Promise<{ name: string; data: Buffer; weight: 400 | 700; style: "normal" }[]> | null = null;
-function loadFonts() {
+export function loadFonts() {
   fonts ??= Promise.all([
     readFile(join(FONT_DIR, "atkinson-hyperlegible-latin-400-normal.woff")).then((data) => ({ name: "Atkinson", data, weight: 400 as const, style: "normal" as const })),
     readFile(join(FONT_DIR, "atkinson-hyperlegible-latin-700-normal.woff")).then((data) => ({ name: "Atkinson", data, weight: 700 as const, style: "normal" as const })),
@@ -20,7 +20,7 @@ function loadFonts() {
   return fonts;
 }
 
-const polar = (r: number) => (lon: number, lat: number) => {
+export const polar = (r: number) => (lon: number, lat: number) => {
   const rr = ((90 - lat) / 50) * r;
   const th = (lon * Math.PI) / 180;
   return `${(r + rr * Math.sin(th)).toFixed(1)} ${(r + rr * Math.cos(th)).toFixed(1)}`;

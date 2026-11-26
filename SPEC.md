@@ -91,6 +91,8 @@ say "as of …". Missing data is `null` — never zero, never a guess.
 | `/v1/kp/verification?days=1..60` | 5 min | per 3-h bin: NOAA's prediction seen 21–27 h and 0–6 h ahead, observed Kp; skill (MAE, bias, % within 1 Kp, storm hits/false alarms) per lead (D-020) |
 | `/v1/aurora/month?lat=&lon=` | 30 min, rate-limited | each remaining day of NOAA's 27-day outlook: largest Kp, this place's dark hours, Moon illumination and moon-up hours while dark, level vs Kp needed, ranking score |
 | web `/calendar.ics?lat=&lon=&label=&min=` | 30 min | Subscribable iCalendar of aurora windows for a place: merged dark 3-h bins ≥ threshold from the outlook, plus top long-range nights (all-day); stable UIDs; REFRESH-INTERVAL 3 h |
+| web `/card/{place,space,cme,now}?f=og\|square\|story` | 2–5 min | Live share PNG (D-029). place: `city=<slug>` or `lat=&lon=&label=`; 503 when its data is unavailable |
+| web `/at/<lat>/<lon>?n=<name>` | per request | Shareable page for any whole-degree place (noindex), og:image = place card |
 | `/v1/push/key` | 1 h | `{enabled, publicKey}` (VAPID, base64url) |
 | `POST /v1/push/subscribe` | — | JSON `{endpoint, keys{p256dh,auth}, lat, lon, level: low|possible|likely, label}` → 201; known push services only (D-017); up to 5 places per endpoint, 409 beyond (D-025) |
 | `POST /v1/push/unsubscribe` | — | `{endpoint, lat?, lon?}` → 200 (idempotent); with lat/lon removes one place, without removes all (D-025) |
@@ -146,6 +148,7 @@ vs. verdicts) and log the change in DECISIONS.md.
 | 13 | NOAA Kp forecast skill tracking (D-020), NOAA R/S/G "levels now" with impacts | ✅ 2026-11-26 |
 | 12 | Storm mode: CDN rules, capped page staleness, cacheable share images, measured origin capacity (docs/storm-mode.md) | ✅ 2026-11-26 |
 | 16 | Atom alerts feed, L1 shock detection (D-026), calendar subscription, developers page | ✅ 2026-11-26 |
+| 18 | Share cards (4 kinds × 3 formats), share sheet with image sharing, section share buttons, /at pages, domain-agnostic snippets/feeds (D-029) | ✅ 2026-11-26 |
 | 17 | Tonight's call + outdoor conditions + Open-Meteo commercial key (D-027); hour-by-hour strip and "where to look" compass (D-028); phone layout (answer first, bottom tab bar); city pages and share cards carry the call | ✅ 2026-11-26 |
 
 Definition of done for every slice: tests pass (`make test`), the app runs locally

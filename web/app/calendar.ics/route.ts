@@ -9,12 +9,13 @@ import type { OutlookResponse } from "@/lib/types";
 // Only real forecast windows are listed, each labeled as a forecast.
 
 const INGEST = process.env.INGEST_URL ?? "http://localhost:8080";
-const SITE = process.env.SITE_URL ?? "https://allinoneradar.com";
+import { siteOrigin } from "@/lib/site";
 const RANK: Record<string, number> = { good: 3, possible: 2, camera: 1 };
 
 type MonthNight = { date: string; maxKp: number; moonIllumination: number; level: string; score: number };
 
 export async function GET(req: Request) {
+  const SITE = siteOrigin(req);
   const q = new URL(req.url).searchParams;
   const lat = Number(q.get("lat"));
   const lon = Number(q.get("lon"));

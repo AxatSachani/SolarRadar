@@ -7,6 +7,8 @@ import { citiesBySlug, nearby, type City } from "@/lib/cities";
 import { fmtClock, formatUTC, kpThirds, nightName, zoneName } from "@/lib/format";
 import type { OutlookResponse } from "@/lib/types";
 import { TonightCall } from "@/components/TonightCall";
+import { CopySnippet } from "@/components/CopySnippet";
+import { ShareButton } from "@/components/ShareButton";
 import { HourStrip } from "@/components/HourStrip";
 import { decide } from "@/lib/decision";
 import { tonightHours } from "@/lib/hourly";
@@ -140,7 +142,8 @@ export default async function CityPage({ params }: Props) {
           <p style={{ marginTop: 18 }}>
             <a className="button primary" href={`/?city=${c.slug}`}>
               Open the live sky view for {c.name} →
-            </a>
+            </a>{" "}
+            <ShareButton place={{ lat, lon, label: `${c.name}, ${c.region}` }} call={call} best={hours.find((h) => h.best) ? `${fmtClock(hours.find((h) => h.best)!.time, c.tz)} ${zn}` : null} />
           </p>
         </section>
 
@@ -181,7 +184,7 @@ export default async function CityPage({ params }: Props) {
           <p className="small muted" style={{ marginBottom: 8 }}>
             Free for tour operators, hotels and blogs. It updates itself and links back here.
           </p>
-          <pre className="snippet">{`<iframe src="https://allinoneradar.com/embed/${c.slug}" width="440" height="170" style="border:0" title="Aurora forecast for ${c.name}" loading="lazy"></iframe>`}</pre>
+          <CopySnippet template={`<iframe src="{origin}/embed/${c.slug}" width="440" height="170" style="border:0" title="Aurora forecast for ${c.name}" loading="lazy"></iframe>`} label="Copy code" />
         </section>
 
         <section className="section" aria-labelledby="h-near">

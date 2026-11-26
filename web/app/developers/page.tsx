@@ -1,3 +1,4 @@
+import { CopySnippet } from "@/components/CopySnippet";
 import type { Metadata } from "next";
 import { SiteHeader } from "@/components/SiteHeader";
 
@@ -38,8 +39,10 @@ export default function Developers() {
             <code>null</code>, never zero or a guess. Please use it instead of polling NOAA or NASA directly: responses are cached, so
             your traffic doesn&apos;t reach them.
           </p>
-          <pre className="snippet" style={{ margin: "16px 0", maxWidth: "var(--measure)" }}>{`curl https://allinoneradar.com/api/v1/now
-curl "https://allinoneradar.com/api/v1/aurora/point?lat=69.6&lon=19"`}</pre>
+          <div style={{ margin: "16px 0", maxWidth: "var(--measure)" }}>
+            <CopySnippet template={`curl {origin}/api/v1/now
+curl "{origin}/api/v1/aurora/point?lat=69.6&lon=19"`} />
+          </div>
           <div className="panel table-scroll" style={{ marginTop: 16 }}>
             <table className="table">
               <thead>

@@ -25,6 +25,8 @@ import { Ticker } from "./Ticker";
 import { TopBar, type SelectedPlace } from "./TopBar";
 import { Logo, SectionHead } from "./ui";
 import { LazyMount, Loading } from "./LazyMount";
+import { ShareSheet } from "./ShareSheet";
+import { placeShare } from "./ShareButton";
 
 // Below-the-fold sections are code-split and mounted near the viewport.
 const ClearSkies = dynamic(() => import("./ClearSkies").then((m) => m.ClearSkies), { loading: () => <Loading minHeight={300} /> });
@@ -286,7 +288,22 @@ export function Dashboard({
             kicker="Planner"
             title={place ? `The next 3 nights in ${place.label.split(",")[0]}` : "The next 3 nights"}
             lede="When to go out: NOAA's 3-hour Kp forecast against the Kp your latitude needs, only while it's actually dark, with clouds and moonlight."
-            right={place ? <CalendarLinks place={place} /> : undefined}
+            right={
+              place ? (
+                <div className="place-line" style={{ marginTop: 0 }}>
+                  <CalendarLinks place={place} />
+                  <ShareSheet
+                    kind="place"
+                    {...(() => {
+                      const ps = placeShare(place);
+                      return { query: ps.query, path: ps.path, name: ps.name, text: `The next 3 aurora nights in ${ps.name}, from NOAA's live forecast:` };
+                    })()}
+                    defaultFormat="square"
+                    label="Share nights"
+                  />
+                </div>
+              ) : undefined
+            }
           />
           <NightPlanner outlook={place ? outlook.data : null} placeTz={place?.tz} now={now} />
           {place && (
@@ -312,6 +329,7 @@ export function Dashboard({
             kicker="Why · live chain"
             title="From the Sun to your sky"
             lede="Aurora is the end of a chain: the Sun releases plasma, the solar wind carries it past a monitor 1.5 million km away, and if its magnetic field points south it couples into Earth's. Here is every link, measured now."
+            right={<ShareSheet kind="space" path="/#s-chain" name="space-weather" text={spaceCaption(data)} defaultFormat="square" label="Share space weather" />}
           />
           <Chain data={data} regions={regions.data} now={now} />
         </section>
@@ -334,6 +352,7 @@ export function Dashboard({
             kicker="Incoming"
             title="Coronal mass ejections"
             lede="Billion-ton clouds of plasma that cause the biggest storms. NASA tracks each one; the WSA-Enlil model forecasts if and when it reaches Earth."
+            right={<ShareSheet kind="cme" path="/#s-cme" name="cme" text={cmeCaption(data)} label="Share CME countdown" />}
           />
           <LazyMount minHeight={600}>
             <CmeTracker now={now} />
@@ -393,4 +412,19 @@ function stormBanner(data: Now, now: Date | null) {
     };
   }
   return null;
+}
+
+// Captions quote the same live values the cards show.
+function spaceCaption(d: Now) {
+  const k = d.kpEstimate.latest ?? d.kp.latest;
+  const sw = d.solarWind;
+  const parts = [k ? `Kp ${k.kp.toFixed(1)} now` : null, sw.bzGsm != null ? `Bz ${sw.bzGsm.toFixed(1)} nT` : null, sw.speed != null ? `solar wind ${Math.round(sw.speed)} km/s` : null].filter(Boolean);
+  return `Space weather right now: ${parts.join(", ") || "live NOAA data"}.`;
+}
+
+function cmeCaption(d: Now) {
+  const c = (d.cmes?.earthDirected ?? []).filter((x) => x.earthArrival && Date.parse(x.earthArrival) > Date.now()).sort((a, b) => Date.parse(a.earthArrival!) - Date.parse(b.earthArrival!))[0];
+  return c
+    ? `A CME is modeled to reach Earth ${new Date(c.earthArrival!).toUTCString().slice(0, 22)} UTC (±10 h, NASA WSA-Enlil). Countdown:`
+    : "No Earth-directed CME is modeled right now. Live CME tracker:";
 }

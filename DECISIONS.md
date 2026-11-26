@@ -423,3 +423,29 @@ Both only re-present values already computed; neither adds an estimate.
   are magnetic and often ≥ 15° off, so the target is a ±22.5° wedge and the
   UI says so. No magnetic-declination model (WMM) yet.
   **Revisit:** if users rely on it for precise pointing, add WMM declination.
+
+## D-029 · Share cards and word-of-mouth growth (2026-11-26)
+
+No paid promotion: growth has to come from people sharing what they see.
+- **Cards** (`/card/{place|space|cme|now}?f=og|square|story`, `lib/cards.tsx`
+  + `lib/cardData.ts`): drawn per request with next/og from our own API,
+  reusing the page's tested rules (tonight's call, hourly, verdicts), so a
+  card can never say something the page doesn't. Each states its data time
+  and sources; missing feeds show as missing; a card whose data is
+  unavailable returns 503 rather than a guess. Story 1080×1920 (status
+  posts), square 1080×1080 (feeds), wide 1200×630 (link previews). Cached
+  public 2–5 min; the share sheet buckets requests per minute so a storm-night
+  spike hits the CDN, not the origin. Only bundled fonts are used (a missing
+  glyph made next/og fetch fonts from the internet — removed).
+- **Share sheet** (`components/ShareSheet.tsx`): native `<dialog>`; "Share
+  image" sends the PNG through the OS share sheet (Web Share Level 2), plus
+  download, copy link/caption and platform links opened by the user. We call
+  no third-party API.
+- **Any place is shareable**: `/at/<lat>/<lon>?n=` (whole degrees, ~100 km,
+  `noindex`), with its own og:image.
+- **Domain-agnostic links**: snippets and calendar links use the browser's
+  origin; route handlers (feed, calendar, cards) use the request's Host —
+  never X-Forwarded-Host, which isn't in CDN cache keys (poisoning). Static
+  pages' og:image and build-time files still need `SITE_URL`.
+**Revisit:** measure which card/format is shared (privacy-preserving counts
+only) before adding more card types.

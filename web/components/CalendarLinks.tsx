@@ -1,12 +1,13 @@
 "use client";
 
 import type { Place } from "@/lib/types";
+import { useOrigin } from "@/lib/useOrigin";
 
 // Subscribe to this place's aurora windows in a calendar app (auto-updating).
 export function CalendarLinks({ place }: { place: Place }) {
   const label = place.label.split("(")[0].split(",")[0].trim().slice(0, 60);
   const path = `/calendar.ics?lat=${place.lat}&lon=${place.lon}&label=${encodeURIComponent(label)}`;
-  const host = typeof window !== "undefined" ? window.location.host : "allinoneradar.com";
+  const host = useOrigin("https://allinoneradar.com").replace(/^https?:\/\//, "");
   const webcal = `webcal://${host}${path}`;
   return (
     <div className="place-line" style={{ marginTop: 0 }}>
