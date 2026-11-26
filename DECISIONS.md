@@ -407,3 +407,19 @@ tonight vs the Kp needed here, mean cloud while dark (≥ 85% → stay), Moon.
 It adds no new estimate; every reason quotes its inputs. **Revisit:** if
 users report the call disagrees with what they saw, log inputs per call and
 tune thresholds — never by adding a hidden score.
+
+## D-028 · Hour strip and "where to look" compass (2026-11-26)
+
+Both only re-present values already computed; neither adds an estimate.
+- **Hour strip** (`lib/hourly.ts`): Sun elevation per hour from the TS port of
+  `aurora/sun.go`, NOAA's per-place 3-hour bin, Open-Meteo weather. "Best" =
+  highest NOAA level while dark → fewest clouds → earliest; tonight's call
+  quotes the same hour so the two can't disagree.
+- **Compass** (`lib/compass.ts`): bearing to the nearest OVATION cell ≥ 10%
+  (or, if none, the dipole geomagnetic pole) and the elevation of a 250 km
+  curtain top at that distance — "below your horizon" is said explicitly.
+  Live heading from `webkitCompassHeading` (iOS, permission on tap) or
+  `deviceorientationabsolute` (Android), circular low-pass. Phone compasses
+  are magnetic and often ≥ 15° off, so the target is a ±22.5° wedge and the
+  UI says so. No magnetic-declination model (WMM) yet.
+  **Revisit:** if users rely on it for precise pointing, add WMM declination.

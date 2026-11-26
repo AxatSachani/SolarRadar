@@ -14,6 +14,8 @@ import { decide, degC } from "@/lib/decision";
 const degNum = (n: number) => `${Math.round(n) < 0 ? "−" : ""}${Math.abs(Math.round(n))}`;
 import { tonightHours } from "@/lib/hourly";
 import { HourStrip } from "./HourStrip";
+import { LookCompass } from "./LookCompass";
+import { lookTarget } from "@/lib/compass";
 import { SkyView } from "./SkyView";
 import { MoonIcon } from "./ui";
 import { cameraAdvice } from "@/lib/camera";
@@ -231,6 +233,12 @@ export function SkyPanel({
             <span className="m">{cells ? "No cell reaches 10% anywhere right now" : "Loading the model…"}</span>
           )}
         </div>
+
+        {cells && (
+          <div className="fact" style={{ gridColumn: "1 / -1", borderRight: 0 }}>
+            <LookCompass target={lookTarget(near10, place.lat, place.lon)} moon={local?.moon ?? null} />
+          </div>
+        )}
 
         <div className="fact" style={{ gridColumn: "1 / -1", borderRight: 0 }}>
           <span className="label">Weather now</span>

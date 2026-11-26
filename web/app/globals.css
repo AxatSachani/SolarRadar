@@ -2096,3 +2096,94 @@ a.cme-alert:hover {
     scroll-behavior: smooth;
   }
 }
+
+/* ---------- where to look (compass) ---------- */
+
+.look {
+  display: grid;
+  grid-template-columns: 168px minmax(0, 1fr);
+  gap: 18px;
+  align-items: center;
+}
+
+.look-dial {
+  width: 168px;
+  height: 168px;
+  overflow: visible;
+}
+
+.look-ring {
+  fill: color-mix(in srgb, var(--bg) 70%, #03050c);
+  stroke: var(--line-2);
+  stroke-width: 1.5;
+}
+
+.look-tick {
+  stroke: var(--text-2);
+  stroke-width: 1;
+  opacity: 0.6;
+}
+.look-tick.major {
+  stroke-width: 2;
+  opacity: 1;
+}
+
+.look-label {
+  fill: var(--text-2);
+  font: 600 13px var(--mono);
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+.look-label.n {
+  fill: var(--text);
+}
+
+.look-wedge {
+  fill: color-mix(in srgb, var(--aurora) 30%, transparent);
+  stroke: var(--aurora);
+  stroke-width: 1.5;
+}
+.look-wedge.pole {
+  fill: color-mix(in srgb, var(--aurora) 14%, transparent);
+  stroke-dasharray: 4 4;
+}
+
+.look-moon {
+  fill: #e8ecf4;
+  stroke: #03050c;
+  stroke-width: 1;
+}
+.look-moon.down {
+  fill: none;
+  stroke: var(--text-2);
+  stroke-dasharray: 2 2;
+}
+
+.look-you {
+  fill: var(--text);
+}
+
+.look-text {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.look-instr {
+  font-size: var(--step-1);
+}
+
+:root[data-theme="red"] .look-moon {
+  fill: var(--text);
+}
+
+@media (max-width: 480px) {
+  .look {
+    grid-template-columns: 1fr;
+    justify-items: center;
+  }
+  .look-dial {
+    width: 200px;
+    height: 200px;
+  }
+}
