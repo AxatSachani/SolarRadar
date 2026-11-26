@@ -35,7 +35,16 @@ export function darkWeather(hours: CloudHour[], night: Night | null) {
   };
 }
 
-export function decide(v: Verdict | null, night: Night | null, cloudNow: number | null, hours: CloudHour[], needKp: number | null, tz?: string): Decision | null {
+export function decide(
+  v: Verdict | null,
+  night: Night | null,
+  cloudNow: number | null,
+  hours: CloudHour[],
+  needKp: number | null,
+  tz?: string,
+  /** The hour strip's best hour (lib/hourly), so both name the same time. */
+  bestHour?: { time: string; cloud: number | null } | null,
+): Decision | null {
   if (!night) return null;
   const w = darkWeather(hours, night);
   const cloud = w?.meanCloud ?? null;
@@ -66,11 +75,18 @@ export function decide(v: Verdict | null, night: Night | null, cloudNow: number 
   if (cloud != null && cloud >= 85) {
     return { call: "stay", title: "Clouds will likely hide it", reasons: [`${cloud}% cloud forecast while dark`, `Activity would be enough (Kp ${best!.kp.toFixed(1)}; this place needs ${needText(needKp)})`, "Check “clearer skies within a drive” below"], dress };
   }
-  const window = `${fmtClock(best!.start, tz)}–${fmtClock(best!.end, tz)} ${zoneName(tz)}`;
-  reasons.push(`NOAA forecasts Kp ${best!.kp.toFixed(1)} (${best!.kind}); this place needs ${needText(needKp)}; best ${window}`);
+  const window = bestHour
+    ? `best hour ${fmtClock(bestHour.time, tz)} ${zoneName(tz)}${bestHour.cloud != null ? ` (${bestHour.cloud}% cloud)` : ""}`
+    : `best ${fmtClock(best!.start, tz)}–${fmtClock(best!.end, tz)} ${zoneName(tz)}`;
+  reasons.push(`NOAA forecasts Kp ${best!.kp.toFixed(1)} (${best!.kind}); this place needs ${needText(needKp)}; ${window}`);
   if (cloud != null) reasons.push(`${cloud}% cloud while dark`);
   if (night.moonIllumination > 0.7 && night.moonUpHours > night.darkHours / 2) reasons.push(`bright Moon (${Math.round(night.moonIllumination * 100)}%) washes out faint displays`);
-  if (lvl >= 2 && (cloud == null || cloud <= 60)) return { call: "go", title: "Worth going out tonight", reasons, dress };
+  if (lvl >= 2 && (cloud == null || cloud <= 60)) {
+    // The live verdict can be low now while the night as a whole looks good:
+    // say "later" so the headline and the call don't seem to contradict.
+    const quietNow = v && (v.level === "unlikely" || v.level === "not_now" || v.level === "low");
+    return { call: "go", title: quietNow ? "Quiet right now — worth going out later tonight" : "Worth going out tonight", reasons, dress };
+  }
   return {
     call: "maybe",
     title: lvl === 1 ? "A camera may catch a glow on the horizon" : "Partly cloudy: keep an eye on the sky",

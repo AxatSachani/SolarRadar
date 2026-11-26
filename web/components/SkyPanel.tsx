@@ -9,6 +9,8 @@ import { ShareButton } from "./ShareButton";
 import { WatchMode } from "./WatchMode";
 import { TonightCall } from "./TonightCall";
 import { decide, degC } from "@/lib/decision";
+import { tonightHours } from "@/lib/hourly";
+import { HourStrip } from "./HourStrip";
 import { SkyView } from "./SkyView";
 import { MoonIcon } from "./ui";
 import { cameraAdvice } from "@/lib/camera";
@@ -82,7 +84,8 @@ export function SkyPanel({
   const sameCell = near10 && near30 && near10.lat === near30.lat && near10.lon === near30.lon;
 
   const need = local?.kpNeeded ?? outlook?.kpNeeded ?? null;
-  const call = outlook ? decide(v, outlook.nights[0] ?? null, cloudNow?.total ?? null, outlook.clouds?.hours ?? [], need, tz) : null;
+  const hours = outlook && now ? tonightHours(now.getTime(), outlook.nights[0] ?? null, outlook.clouds?.hours ?? [], place.lat, place.lon) : [];
+  const call = outlook ? decide(v, outlook.nights[0] ?? null, cloudNow?.total ?? null, outlook.clouds?.hours ?? [], need, tz, hours.find((h) => h.best) ?? null) : null;
   const reachable = local?.reachable ?? outlook?.reachable ?? true;
   const maxTonight = tonight?.maxKp ?? null;
 
@@ -99,6 +102,7 @@ export function SkyPanel({
             <h1 id="verdict-heading">{v.headline}</h1>
             <p className="reason">{v.reason}</p>
             {call && <TonightCall d={call} />}
+            {now && <HourStrip hours={hours} nowMs={now.getTime()} tz={tz} />}
           </>
         ) : point?.status === "down" ? (
           <>

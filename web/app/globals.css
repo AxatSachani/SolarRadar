@@ -1952,3 +1952,140 @@ a.cme-alert:hover {
     scroll-margin-top: 120px;
   }
 }
+
+/* ---------- tonight hour by hour ---------- */
+
+.hours {
+  margin-top: 16px;
+}
+
+.hours-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 4px 12px;
+  margin-bottom: 8px;
+}
+
+.hours-strip {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 6px;
+  display: flex;
+  gap: 2px;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scrollbar-width: thin;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+.hours-strip:focus-visible {
+  outline: 2px solid var(--focus, var(--aurora));
+  outline-offset: 2px;
+}
+
+.hour {
+  flex: 0 0 48px;
+  scroll-snap-align: start;
+  display: grid;
+  grid-template-rows: 16px 18px 22px 64px 30px 20px 18px;
+  justify-items: center;
+  align-items: center;
+  padding: 4px 0 6px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  font-variant-numeric: tabular-nums;
+}
+
+.hour.sky-bright {
+  background: color-mix(in srgb, #5d8cc7 7%, transparent);
+}
+.hour.sky-twilight {
+  background: color-mix(in srgb, #3f4f86 12%, transparent);
+}
+
+.hour.best {
+  border-color: color-mix(in srgb, var(--aurora) 65%, transparent);
+  background: color-mix(in srgb, var(--aurora) 7%, transparent);
+}
+
+.hour.now {
+  border-color: var(--line-2);
+}
+
+.hour-tag {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-2);
+}
+.hour.best .hour-tag {
+  color: var(--aurora);
+}
+
+.hour-time {
+  font-family: var(--mono);
+  font-size: var(--step--1);
+  color: var(--text);
+}
+
+.hour-kp {
+  align-self: stretch;
+  width: 14px;
+  display: flex;
+  align-items: flex-end;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--text) 6%, transparent);
+  overflow: hidden;
+}
+
+.hour-kp .bar {
+  width: 100%;
+  background: currentColor;
+  border-radius: 4px 4px 0 0;
+}
+
+.hour-kpv {
+  display: grid;
+  justify-items: center;
+  line-height: 1.05;
+  font-weight: 700;
+  font-size: var(--step--1);
+}
+
+.hour-kpv small {
+  font-weight: 500;
+  font-size: 10px;
+  color: var(--text-2);
+}
+
+.hour-cloud {
+  font-size: 11px;
+  padding: 1px 4px;
+  border-radius: 6px;
+  /* fill width = cloud cover */
+  background: linear-gradient(color-mix(in srgb, #8a97ad 45%, transparent), color-mix(in srgb, #8a97ad 45%, transparent)) left / var(--c) 100% no-repeat,
+    color-mix(in srgb, var(--text) 5%, transparent);
+  min-width: 36px;
+  text-align: center;
+  color: var(--text);
+}
+
+.hour-temp {
+  font-size: 11px;
+  color: var(--text-2);
+}
+
+:root[data-theme="red"] .hour-sky svg * {
+  fill: var(--text-2);
+  stroke: var(--text-2);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hours-strip {
+    scroll-behavior: smooth;
+  }
+}

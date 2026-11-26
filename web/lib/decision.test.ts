@@ -17,4 +17,10 @@ test("tonight's call", () => {
   const v = { level: "likely", sky: "dark", overheadProbability: 60, horizonProbability: 70 } as never;
   assert.equal(decide(v, night("unlikely", 2), 20, hours(20), 6)!.call, "go");
   assert.match(decide(null, night("possible", 5), 30, hours(30, -22), 4.3)!.dress!, /feels like −22 °C/);
+  // Low live verdict + good night → "later", not a bare contradiction.
+  const quiet = { level: "unlikely", sky: "dark", overheadProbability: 2, horizonProbability: 5 } as never;
+  assert.match(decide(quiet, night("possible", 5), 30, hours(30), 4.3)!.title, /later tonight/);
+  // Names the hour strip's best hour when given, so the two never disagree.
+  const withBest = decide(null, night("possible", 5), 30, hours(30), 4.3, "UTC", { time: "2026-11-27T01:00:00Z", cloud: 12 })!;
+  assert.ok(withBest.reasons.some((r) => r.includes("best hour 01:00") && r.includes("12% cloud")), withBest.reasons.join(" | "));
 });
