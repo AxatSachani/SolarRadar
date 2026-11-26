@@ -6,6 +6,10 @@ import { getNow, getOutlook, getPoint } from "@/lib/api";
 import { citiesBySlug, nearby, type City } from "@/lib/cities";
 import { fmtClock, formatUTC, kpThirds, nightName, zoneName } from "@/lib/format";
 import type { OutlookResponse } from "@/lib/types";
+import { TonightCall } from "@/components/TonightCall";
+import { HourStrip } from "@/components/HourStrip";
+import { decide } from "@/lib/decision";
+import { tonightHours } from "@/lib/hourly";
 
 // Rendered on first request, then regenerated at most every 5 minutes (ISR):
 // real data, crawlable, and cheap at storm-time traffic (CLAUDE.md §7, §8).
@@ -50,6 +54,13 @@ export default async function CityPage({ params }: Props) {
   const best = bestNight(o);
   const zn = zoneName(c.tz);
   const hemi = c.lat < 0 ? "south" : "north";
+  // Rendered at (ISR) request time; the page revalidates every 5 minutes.
+  // eslint-disable-next-line react-hooks/purity -- server render time, not a client render
+  const renderMs = Date.now();
+  const hourMs = Math.floor(renderMs / 3600_000) * 3600_000;
+  const cloudNow = o?.clouds?.hours.find((h) => Math.floor(Date.parse(h.time) / 3600_000) * 3600_000 === hourMs)?.total ?? null;
+  const hours = o ? tonightHours(renderMs, o.nights[0] ?? null, o.clouds?.hours ?? [], lat, lon) : [];
+  const call = o ? decide(v, o.nights[0] ?? null, cloudNow, o.clouds?.hours ?? [], local?.kpNeeded ?? o.kpNeeded ?? null, c.tz, hours.find((h) => h.best) ?? null) : null;
 
   // Structured data: a web page about a place (helps search engines show it).
   const jsonLd = {
@@ -83,6 +94,10 @@ export default async function CityPage({ params }: Props) {
           ) : (
             <p className="unavailable">The live aurora model is unavailable right now; the outlook below still uses NOAA&apos;s Kp forecast.</p>
           )}
+          <div style={{ maxWidth: 760 }}>
+            {call && <TonightCall d={call} />}
+            <HourStrip hours={hours} nowMs={renderMs} tz={c.tz} />
+          </div>
           <div className="stats" style={{ marginTop: 20 }}>
             <div className="stat">
               <span className="label">Kp needed here</span>
