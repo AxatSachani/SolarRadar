@@ -1951,7 +1951,8 @@ a.cme-alert:hover {
   .tabbar a[aria-current="true"] svg {
     color: var(--aurora);
   }
-  body {
+  /* Only pages that show the tab bar (not embeds, city or learn pages). */
+  body:has(.tabbar) {
     padding-bottom: calc(64px + env(safe-area-inset-bottom));
   }
   :target,

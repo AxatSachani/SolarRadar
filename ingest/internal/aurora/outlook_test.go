@@ -183,3 +183,38 @@ func TestBuildMonth(t *testing.T) {
 		t.Errorf("midnight sun: %+v", j[0])
 	}
 }
+
+// The morning after: a night whose darkness has ended must not appear as
+// "tonight" (it used to, as a NoDarkness stub, until local noon).
+func TestOutlookDropsFinishedNight(t *testing.T) {
+	b, err := os.ReadFile("../parse/testdata/kp_forecast.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	r, err := parse.ParseKpForecast(b)
+	if err != nil {
+		t.Fatal(err)
+	}
+	pts := r.Data.(parse.KpSeries).Points
+	// 55°N 105°E at 04:00 UTC is ~11:00 local solar time: dawn has passed,
+	// local noon hasn't.
+	now := time.Date(2026, 11, 26, 4, 0, 0, 0, time.UTC)
+	o := BuildOutlook(pts, 55, 105, now)
+	if len(o.Nights) == 0 {
+		t.Fatal("no nights")
+	}
+	n0 := o.Nights[0]
+	if n0.NoDarkness || n0.DarkStart == nil || !n0.DarkStart.After(now) {
+		t.Fatalf("Nights[0] should be the coming night, got %+v", n0)
+	}
+	// Polar day stays a real NoDarkness night: 78°N in June.
+	june := time.Date(2026, 6, 20, 12, 0, 0, 0, time.UTC)
+	var jpts []parse.KpPoint
+	for i := 0; i < 24; i++ {
+		jpts = append(jpts, parse.KpPoint{Time: june.Add(time.Duration(i*3) * time.Hour), Kp: 3, Kind: parse.KpKind("predicted"), BinMinutes: 180})
+	}
+	po := BuildOutlook(jpts, 78, 15, june)
+	if len(po.Nights) == 0 || !po.Nights[0].NoDarkness {
+		t.Fatalf("polar day should report NoDarkness: %+v", po.Nights)
+	}
+}

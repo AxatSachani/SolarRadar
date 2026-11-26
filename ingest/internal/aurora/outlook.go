@@ -175,6 +175,15 @@ func BuildOutlook(kp []parse.KpPoint, lat, lon int, now time.Time) Outlook {
 		// The night's darkness is pure astronomy over the whole night (local
 		// solar noon to noon), independent of how far the Kp forecast reaches.
 		ds, de, mins, moonUp := nightDarkness(k, float64(lat), float64(lon), now)
+		if ds == nil {
+			// No darkness left in this night. If it had darkness earlier, the
+			// night is over (it's the morning after): drop it, so Nights[0]
+			// is always the current or coming night. Only a night with no
+			// darkness at all (polar day) is reported as NoDarkness.
+			if whole, _, _, _ := nightDarkness(k, float64(lat), float64(lon), time.Time{}); whole != nil {
+				continue
+			}
+		}
 		n.DarkStart, n.DarkEnd = ds, de
 		n.DarkHours = math.Round(float64(mins)/60*10) / 10
 		n.MoonUpHours = math.Round(float64(moonUp)/60*10) / 10
