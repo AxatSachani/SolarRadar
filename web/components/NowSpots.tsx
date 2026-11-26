@@ -48,7 +48,7 @@ export function NowSpots({
           <span className="small faint">NOAA OVATION for {formatUTC(forecastTime!, now ?? undefined)} · dark-sky places only</span>
           <ShareSheet
             kind="now"
-            path="/#s-map"
+            path="/now"
             name="aurora-now"
             text={
               strong.length

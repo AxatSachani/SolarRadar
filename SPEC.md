@@ -91,7 +91,8 @@ say "as of …". Missing data is `null` — never zero, never a guess.
 | `/v1/kp/verification?days=1..60` | 5 min | per 3-h bin: NOAA's prediction seen 21–27 h and 0–6 h ahead, observed Kp; skill (MAE, bias, % within 1 Kp, storm hits/false alarms) per lead (D-020) |
 | `/v1/aurora/month?lat=&lon=` | 30 min, rate-limited | each remaining day of NOAA's 27-day outlook: largest Kp, this place's dark hours, Moon illumination and moon-up hours while dark, level vs Kp needed, ranking score |
 | web `/calendar.ics?lat=&lon=&label=&min=` | 30 min | Subscribable iCalendar of aurora windows for a place: merged dark 3-h bins ≥ threshold from the outlook, plus top long-range nights (all-day); stable UIDs; REFRESH-INTERVAL 3 h |
-| web `/card/{place,space,cme,now}?f=og\|square\|story` | 2–5 min | Live share PNG (D-029). place: `city=<slug>` or `lat=&lon=&label=`; 503 when its data is unavailable |
+| web `/card/{place,month,space,cme,now}?f=og\|square\|story` | 2–5 min | Live share PNG (D-029). place/month: `city=<slug>` or `lat=&lon=&label=`; 503 when its data is unavailable |
+| web `/now` | ISR 2 min | Every listed place with a chance and a dark sky right now (og:image = now card) |
 | web `/at/<lat>/<lon>?n=<name>` | per request | Shareable page for any whole-degree place (noindex), og:image = place card |
 | `/v1/push/key` | 1 h | `{enabled, publicKey}` (VAPID, base64url) |
 | `POST /v1/push/subscribe` | — | JSON `{endpoint, keys{p256dh,auth}, lat, lon, level: low|possible|likely, label}` → 201; known push services only (D-017); up to 5 places per endpoint, 409 beyond (D-025) |

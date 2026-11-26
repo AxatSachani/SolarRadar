@@ -1,8 +1,8 @@
-import { cmeCard, nowCard, placeCard, spaceCard } from "@/lib/cardData";
-import { cmeImage, isFormat, nowImage, placeImage, spaceImage, type Format } from "@/lib/cards";
+import { cmeCard, monthCard, nowCard, placeCard, spaceCard } from "@/lib/cardData";
+import { cmeImage, isFormat, monthImage, nowImage, placeImage, spaceImage, type Format } from "@/lib/cards";
 import { hostOf, siteOrigin } from "@/lib/site";
 
-// GET /card/{place|space|cme|now}?f=og|square|story[&city=slug | &lat=&lon=&label=]
+// GET /card/{place|month|space|cme|now}?f=og|square|story[&city=slug | &lat=&lon=&label=]
 // Live share images. The footer names the host that served the request, so
 // a deployment on any domain advertises itself.
 export async function GET(req: Request, { params }: { params: Promise<{ kind: string }> }) {
@@ -13,12 +13,15 @@ export async function GET(req: Request, { params }: { params: Promise<{ kind: st
   const host = hostOf(siteOrigin(req));
   let res: Response | null = null;
   try {
+    const lat = q.has("lat") ? Number(q.get("lat")) : undefined;
+    const lon = q.has("lon") ? Number(q.get("lon")) : undefined;
+    const label = q.get("label")?.replace(/[^\p{L}\p{N} ,.'()-]/gu, "").slice(0, 40) ?? null;
     if (kind === "place") {
-      const lat = q.has("lat") ? Number(q.get("lat")) : undefined;
-      const lon = q.has("lon") ? Number(q.get("lon")) : undefined;
-      const label = q.get("label")?.replace(/[^\p{L}\p{N} ,.'()-]/gu, "").slice(0, 40) ?? null;
       const d = await placeCard({ city: q.get("city"), lat, lon, label });
       if (d) res = await placeImage(d, f, host);
+    } else if (kind === "month") {
+      const d = await monthCard({ city: q.get("city"), lat, lon, label });
+      if (d) res = await monthImage(d, f, host);
     } else if (kind === "space") {
       const d = await spaceCard();
       if (d) res = await spaceImage(d, f, host);

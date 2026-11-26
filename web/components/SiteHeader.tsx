@@ -19,6 +19,9 @@ export function SiteHeader() {
             <a className="button ghost" href="/">
               Live dashboard
             </a>
+            <a className="button ghost" href="/now">
+              Right now
+            </a>
             <a className="button ghost" href="/aurora">
               Cities
             </a>

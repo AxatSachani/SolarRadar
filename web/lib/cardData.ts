@@ -2,7 +2,7 @@
 // pages use (decision, hourly, verdict). Nothing here estimates: a missing
 // feed yields a null field, and the card says "unavailable" (CLAUDE.md §2).
 
-import { getGrid, getNow, getOutlook, getPoint } from "./api";
+import { getGrid, getMonth, getNow, getOutlook, getPoint } from "./api";
 import { CITIES, citiesBySlug } from "./cities";
 import { decide, darkWeather } from "./decision";
 import { tonightHours } from "./hourly";
@@ -213,7 +213,7 @@ export type NowCardData = {
   grid: AuroraGridResponse | null;
 };
 
-export async function nowCard(): Promise<NowCardData | null> {
+export async function nowCard(limit = 8): Promise<NowCardData | null> {
   const grid = await getGrid();
   if (!grid.ok || !grid.data.data || grid.data.status === "down" || !grid.data.forecastTime) return null;
   let cells: Uint8Array;
@@ -230,8 +230,42 @@ export async function nowCard(): Promise<NowCardData | null> {
   return {
     kind: "now",
     asOf: grid.data.forecastTime,
-    spots: v.slice(0, 8).map((x) => ({ name: x.place.name, region: x.place.region, level: x.level, overhead: x.overhead })),
+    spots: v.slice(0, limit).map((x) => ({ name: x.place.name, region: x.place.region, level: x.level, overhead: x.overhead })),
     total: v.length,
     grid: grid.data,
+  };
+}
+
+export type MonthCardData = {
+  kind: "month";
+  name: string;
+  region: string;
+  issued: string | null;
+  stale: boolean;
+  days: { date: string; label: string; maxKp: number; level: string; moon: number; top: number | null }[];
+  top: { label: string; maxKp: number; level: string; moon: number; darkHours: number }[];
+};
+
+/** Best nights in the next ~4 weeks (same rule as components/MonthPlanner:
+ *  score > 0.15, highest first). */
+export async function monthCard(q: { city?: string | null; lat?: number; lon?: number; label?: string | null }): Promise<MonthCardData | null> {
+  const c = q.city ? citiesBySlug.get(q.city) : undefined;
+  if (q.city && !c) return null;
+  const lat = Math.round(c?.lat ?? q.lat ?? NaN);
+  const lon = Math.round(c?.lon ?? q.lon ?? NaN);
+  if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) return null;
+  const m = await getMonth(lat, lon);
+  if (!m.ok || !m.data.nights.length) return null;
+  const top = [...m.data.nights].filter((n) => n.score > 0.15).sort((a, b) => b.score - a.score).slice(0, 5);
+  const rank = new Map(top.map((n, i) => [n.date, i + 1]));
+  const day = (d: string) => new Date(`${d}T12:00:00Z`).toUTCString().slice(0, 11).replace(",", "");
+  return {
+    kind: "month",
+    name: c?.name ?? (q.label?.trim().slice(0, 40) || `${Math.abs(lat)}°${lat >= 0 ? "N" : "S"} ${Math.abs(lon)}°${lon >= 0 ? "E" : "W"}`),
+    region: c?.region ?? "",
+    issued: m.data.issued,
+    stale: m.data.status !== "fresh",
+    days: m.data.nights.map((n) => ({ date: n.date, label: n.date.slice(8), maxKp: n.maxKp, level: n.level, moon: n.moonIllumination, top: rank.get(n.date) ?? null })),
+    top: top.map((n) => ({ label: day(n.date), maxKp: n.maxKp, level: n.level, moon: n.moonIllumination, darkHours: n.darkHours })),
   };
 }

@@ -6,7 +6,7 @@
 
 import { ImageResponse } from "next/og";
 import { landPath, loadFonts, ovalPath, polar } from "./og";
-import type { CmeCardData, NowCardData, PlaceCardData, SpaceCardData } from "./cardData";
+import type { CmeCardData, MonthCardData, NowCardData, PlaceCardData, SpaceCardData } from "./cardData";
 
 export type Format = "og" | "square" | "story";
 export const SIZES: Record<Format, { width: number; height: number }> = {
@@ -568,6 +568,79 @@ export async function nowImage(d: NowCardData, f: Format, host: string) {
       <div style={{ display: "flex", flexDirection: "column", marginTop: "auto" }}>
         {story ? <div style={{ display: "flex", fontSize: 36, fontWeight: 700, marginBottom: 12 }}>Check your sky → {host}</div> : null}
         <Footer size={story ? 22 : 18} lines={foot} />
+      </div>
+    </div>,
+    f,
+  );
+}
+
+// ---------- best nights, next 4 weeks ----------
+
+function MonthStrip({ days, width, height, label }: { days: MonthCardData["days"]; width: number; height: number; label: number }) {
+  const col = width / days.length;
+  const barMax = height - label * 1.8;
+  return (
+    <div style={{ display: "flex", width, height, alignItems: "flex-end" }}>
+      {days.map((d, i) => (
+        <div key={d.date} style={{ display: "flex", flexDirection: "column", alignItems: "center", width: col, height }}>
+          <div style={{ display: "flex", flexDirection: "column", justifyContent: "flex-end", alignItems: "center", height: barMax }}>
+            {d.top ? <div style={{ display: "flex", fontSize: label * 0.9, fontWeight: 700, color: C.go, marginBottom: 4 }}>{d.top}</div> : null}
+            <div
+              style={{
+                display: "flex",
+                width: Math.max(5, col * 0.6),
+                height: Math.max(4, (d.maxKp / 9) * (barMax - label * 1.4)),
+                background: LEVEL_COLOR[d.level] ?? C.faint,
+                opacity: d.top ? 1 : 0.55,
+                borderRadius: 3,
+              }}
+            />
+          </div>
+          <div style={{ display: "flex", fontSize: label * 0.75, color: C.dim, marginTop: 4 }}>{i % 3 === 0 ? d.label : ""}</div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export async function monthImage(d: MonthCardData, f: Format, host: string) {
+  const S = (o: React.CSSProperties) => ({ display: "flex", flexShrink: 0, ...o }) as React.CSSProperties;
+  const W = SIZES[f].width;
+  const pad = f === "story" ? 80 : f === "square" ? 64 : 52;
+  const k = f === "story" ? 1.45 : f === "square" ? 1.1 : 0.9;
+  const foot = [
+    `NOAA 27-day outlook${d.issued ? ` issued ${d.issued.slice(0, 10)}` : ""} × darkness and Moon here${d.stale ? " · ⚠ outlook out of date" : ""}`,
+    "Long-range guide with low skill — check the 3-night forecast nearer the date.",
+  ];
+  const list = (
+    <div style={S({ flexDirection: "column", gap: 10 * k })}>
+      {d.top.length ? (
+        d.top.slice(0, f === "og" ? 3 : 5).map((n, i) => (
+          <div key={n.label} style={S({ alignItems: "center", gap: 16 * k })}>
+            <div style={S({ width: 44 * k, height: 44 * k, borderRadius: 99, background: C.go, color: C.bg, fontSize: 24 * k, fontWeight: 700, alignItems: "center", justifyContent: "center" })}>{i + 1}</div>
+            <div style={S({ fontSize: 32 * k, fontWeight: 700, width: 230 * k })}>{n.label}</div>
+            <div style={S({ fontSize: 24 * k, color: C.dim })}>
+              Kp {n.maxKp} · Moon {Math.round(n.moon * 100)}% · {n.darkHours} h dark
+            </div>
+          </div>
+        ))
+      ) : (
+        <div style={S({ fontSize: 30 * k, color: C.dim })}>No night in the outlook reaches what this place needs.</div>
+      )}
+    </div>
+  );
+  return respond(
+    <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", background: C.bg, backgroundImage: glow(C.go, "85% 0%"), color: C.text, fontFamily: "Atkinson", padding: pad }}>
+      <Brand size={f === "story" ? 38 : f === "square" ? 30 : 26} host={f === "story" ? undefined : host} />
+      <div style={S({ marginTop: 34 * k, fontSize: 24 * k, color: C.dim, letterSpacing: 2, textTransform: "uppercase" })}>Next 4 weeks{d.region ? ` · ${d.region}` : ""}</div>
+      <div style={S({ marginTop: 6, fontSize: (d.name.length > 14 ? 54 : 64) * k, fontWeight: 700, lineHeight: 1.05 })}>Best aurora nights in {d.name}</div>
+      <div style={S({ marginTop: 28 * k })}>{list}</div>
+      <div style={S({ marginTop: f === "og" ? "auto" : 40 * k })}>
+        <MonthStrip days={d.days} width={W - pad * 2} height={(f === "og" ? 120 : f === "square" ? 230 : 330)} label={22 * k} />
+      </div>
+      <div style={S({ flexDirection: "column", marginTop: f === "og" ? 10 : "auto" })}>
+        {f === "story" ? <div style={S({ fontSize: 36, fontWeight: 700, marginBottom: 12 })}>Plan your trip → {host}</div> : null}
+        <Footer size={f === "og" ? 15 : f === "square" ? 18 : 22} lines={f === "og" ? [`${host} · ${foot[0]}`, foot[1]] : foot} />
       </div>
     </div>,
     f,

@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from "react";
 // Instagram), download it, or post the link with a ready caption. All links
 // below are opened by the user; we send nothing anywhere ourselves.
 
-export type CardKind = "place" | "space" | "cme" | "now";
+export type CardKind = "place" | "month" | "space" | "cme" | "now";
 type Format = "og" | "square" | "story";
 const FORMATS: { f: Format; label: string; hint: string; ratio: string }[] = [
   { f: "story", label: "Story", hint: "WhatsApp / Instagram status", ratio: "9 / 16" },

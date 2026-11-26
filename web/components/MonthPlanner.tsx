@@ -4,6 +4,8 @@ import { useRef } from "react";
 import { kpThirds } from "@/lib/format";
 import { useResource } from "@/lib/useResource";
 import { MoonIcon } from "./ui";
+import { ShareSheet } from "./ShareSheet";
+import { placeShare } from "./ShareButton";
 
 // Plan a trip: NOAA's 27-day outlook (largest Kp per day, driven mostly by the
 // Sun's 27-day rotation) against this place's darkness, moonlight and the Kp
@@ -27,7 +29,25 @@ export function MonthPlanner({ lat, lon, label }: { lat: number; lon: number; la
     <div className="panel" ref={lazy}>
       <div className="panel-head">
         <h3>Best nights in the next 4 weeks for {label.split(",")[0]}</h3>
-        {d?.issued && <span className="chip">NOAA 27-day outlook, issued {d.issued.slice(0, 10)}</span>}
+        <span className="place-line" style={{ marginTop: 0 }}>
+          {d?.issued && <span className="chip">NOAA 27-day outlook, issued {d.issued.slice(0, 10)}</span>}
+          {top.length > 0 && (
+            <ShareSheet
+              kind="month"
+              {...(() => {
+                const ps = placeShare({ lat, lon, label });
+                return {
+                  query: ps.query,
+                  path: ps.path,
+                  name: `${ps.name}-month`,
+                  text: `Best aurora nights in ${ps.name} in the next 4 weeks: ${top.map((n) => new Date(`${n.date}T12:00:00Z`).toUTCString().slice(0, 11).replace(",", "")).join(", ")} (NOAA long-range outlook, low skill). Plan:`,
+                };
+              })()}
+              defaultFormat="square"
+              label="Share best nights"
+            />
+          )}
+        </span>
       </div>
       {!d ? (
         <p className="small muted">{r.error ? "Unavailable right now." : "Loading…"}</p>
