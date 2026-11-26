@@ -70,9 +70,9 @@ say "as of …". Missing data is `null` — never zero, never a guess.
 
 | Endpoint | Cache | Returns |
 |---|---|---|
-| `/v1/now` (+) | 30 s | `drivers` (clock angle, Newell coupling, pressure, ≈arrival at Earth, southward-Bz run, 30-min mean Bz, 3 h coupling sparkline), `hemiPower`, `dst` (latest + 24 h min), `protons` (≥10/≥100 MeV, S-scale), `f107`, `cmes` (7-day count + modeled Earth arrivals); `sun[].movieUrl` |
+| `/v1/now` (+) | 30 s | `drivers` (clock angle, Newell coupling, pressure, ≈arrival at Earth, southward-Bz run, 30-min mean Bz, 3 h coupling sparkline, `shock`: possible interplanetary shock in the last 12 h or null — D-026), `hemiPower`, `dst` (latest + 24 h min), `protons` (≥10/≥100 MeV, S-scale), `f107`, `cmes` (7-day count + modeled Earth arrivals); `sun[].movieUrl` |
 | `/v1/aurora/point` (+) | 60 s | `local`: geomagnetic latitude, Kp needed, Sun elevation, Moon (alt, illumination, phase), next dark window |
-| `/v1/aurora/outlook?lat=&lon=` | 60 s, rate-limited | 3 nights: astronomical dark window, Moon, per-3h-bin NOAA Kp × darkness → level, best window, `kpCoveredUntil`; `clouds` (Open-Meteo hourly + per-night/per-bin means) or `cloudsStatus: unavailable`; IANA `timezone` |
+| `/v1/aurora/outlook?lat=&lon=` | 60 s, rate-limited | 3 nights, starting with the current or coming night (a night whose darkness has ended is dropped): astronomical dark window, Moon, per-3h-bin NOAA Kp × darkness → level, best window, `kpCoveredUntil`; `clouds` (Open-Meteo hourly: cloud total/low/mid/high plus `tempC`, `feelsC`, `windKmh`, `gustKmh`, `precipProb`, `visKm` — each null when missing — and per-night/per-bin means) or `cloudsStatus: unavailable`; IANA `timezone` |
 | `/v1/places/search?q=` | 1 h, rate-limited | up to 8 places (name, admin1, country, lat/lon, timezone) |
 | `/v1/space/hemipower?hours=` | 60 s | today's hemispheric power series |
 | `/v1/space/dst` | 60 s | Kyoto Dst, hourly, ~7 d |
@@ -145,6 +145,8 @@ vs. verdicts) and log the change in DECISIONS.md.
 | 14 | "Already on its way" (time-shifted L1 wind), 4-week trip planner per place, skip links, production image fixes (D-021) | ✅ 2026-11-26 |
 | 13 | NOAA Kp forecast skill tracking (D-020), NOAA R/S/G "levels now" with impacts | ✅ 2026-11-26 |
 | 12 | Storm mode: CDN rules, capped page staleness, cacheable share images, measured origin capacity (docs/storm-mode.md) | ✅ 2026-11-26 |
+| 16 | Atom alerts feed, L1 shock detection (D-026), calendar subscription, developers page | ✅ 2026-11-26 |
+| 17 | Tonight's call + outdoor conditions + Open-Meteo commercial key (D-027); hour-by-hour strip and "where to look" compass (D-028); phone layout (answer first, bottom tab bar); city pages and share cards carry the call | ✅ 2026-11-26 |
 
 Definition of done for every slice: tests pass (`make test`), the app runs locally
 end to end, numbers spot-checked against NOAA by the maintainer, docs updated.

@@ -19,6 +19,13 @@ Live at **[allinoneradar.com](https://allinoneradar.com)** (once deployed).
 - **The verdict, with reasons.** Live odds overhead and on your horizon, how far
   away the nearest aurora is, darkness, the Moon, cloud cover, and the Kp your
   latitude needs.
+- **Tonight's call: go / maybe / stay in**, from fixed, tested rules over the
+  values on the page, with what to wear (temperature, feels-like, wind).
+- **Tonight, hour by hour:** darkness, NOAA's Kp for that block, cloud and
+  temperature for every hour until dawn, with the best hour marked.
+- **Where to look:** a compass toward the nearest modeled aurora (or the
+  magnetic pole), which turns with your phone and says when it's below your
+  horizon.
 - **The next 3 nights** — darkness × NOAA's 3-hour Kp forecast × clouds ×
   moonlight, best window picked — and **the best nights in the next 4 weeks**
   for trip planning (NOAA's 27-day outlook × your darkness and moonlight).
@@ -29,6 +36,8 @@ Live at **[allinoneradar.com](https://allinoneradar.com)** (once deployed).
   issues a storm watch strong enough to reach you.
 - **Watch mode** for waiting outside: screen stays on, red light, and a soft
   chime when the forecast for your spot improves.
+- **Built for one hand, outdoors:** on phones the answer comes first and the
+  sections sit in a bottom tab bar.
 - **Works with weak signal:** the last real data stays available offline, always
   shown with its age. **Night-vision mode** keeps your eyes dark-adapted.
 - **Where it's happening now**, a daily plain-language briefing, camera
