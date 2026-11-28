@@ -1,7 +1,7 @@
 "use client";
 
-import type { AuroraPointResponse, Now, OutlookResponse } from "@/lib/types";
-import { fmtClock, formatLat, formatLon, formatUTC, kpThirds, nightName, zoneName } from "@/lib/format";
+import type { AuroraPointResponse, Now, OutlookResponse, SightingCell } from "@/lib/types";
+import { fmtClock, formatLat, formatLon, formatUTC, kpThirds, nightName, relativeTime, zoneName } from "@/lib/format";
 import { PLACES } from "@/lib/places";
 import type { SelectedPlace } from "./TopBar";
 import { AlertButton } from "./AlertButton";
@@ -15,6 +15,8 @@ const degNum = (n: number) => `${Math.round(n) < 0 ? "−" : ""}${Math.abs(Math.
 import { tonightHours } from "@/lib/hourly";
 import { HourStrip } from "./HourStrip";
 import { LookCompass } from "./LookCompass";
+import { SightingButton } from "./SightingButton";
+import { INTENSITY, nearSummary } from "@/lib/sightings";
 import { lookTarget } from "@/lib/compass";
 import { SkyView } from "./SkyView";
 import { MoonIcon } from "./ui";
@@ -45,6 +47,8 @@ export function SkyPanel({
   geoMsg,
   setRed,
   gridMeta,
+  sightings = null,
+  onReported,
 }: {
   place: SelectedPlace | null;
   point: AuroraPointResponse | null;
@@ -58,6 +62,9 @@ export function SkyPanel({
   geoMsg: string | null;
   setRed: () => void;
   gridMeta: { status: string; forecastTime: string | null } | null;
+  /** Visitor reports, last 3 h (unverified). */
+  sightings?: SightingCell[] | null;
+  onReported?: () => void;
 }) {
   // How far the aurora is right now (model cells, not a guess). Two full-grid
   // scans: memoized on the grid and place.
@@ -91,6 +98,7 @@ export function SkyPanel({
   const need = local?.kpNeeded ?? outlook?.kpNeeded ?? null;
   const hours = outlook && now ? tonightHours(now.getTime(), outlook.nights[0] ?? null, outlook.clouds?.hours ?? [], place.lat, place.lon) : [];
   const bestHour = hours.find((h) => h.best) ?? null;
+  const sightNear = sightings && now ? nearSummary(sightings, place.lat, place.lon, 300, 3600_000, now.getTime()) : null;
   const bestStr = bestHour ? `${fmtClock(bestHour.time, tz)} ${zn}` : null;
   const call = outlook ? decide(v, outlook.nights[0] ?? null, cloudNow?.total ?? null, outlook.clouds?.hours ?? [], need, tz, hours.find((h) => h.best) ?? null) : null;
   const reachable = local?.reachable ?? outlook?.reachable ?? true;
@@ -108,6 +116,13 @@ export function SkyPanel({
             </span>
             <h1 id="verdict-heading">{v.headline}</h1>
             <p className="reason">{v.reason}</p>
+            {sightNear && sightNear.count > 0 && (
+              <p className="sighting-near" role="note">
+                <span aria-hidden="true">✦</span> {sightNear.count} visitor report{sightNear.count === 1 ? "" : "s"} within 300 km in the last hour
+                {sightNear.strongest ? ` · strongest: ${INTENSITY[sightNear.strongest].label.toLowerCase()}` : ""}
+                {sightNear.latest && now ? ` · latest ${relativeTime(sightNear.latest, now)}` : ""} <span className="faint">(unverified)</span>
+              </p>
+            )}
             {call && (
               <TonightCall
                 d={call}
@@ -126,6 +141,9 @@ export function SkyPanel({
         )}
       </div>
       <div className="verdict-actions">
+        <div style={{ marginBottom: 12 }}>
+          <SightingButton place={place} dark={local ? local.sunElevation < -6 : false} call={call} onReported={onReported} />
+        </div>
         <div className="place-line">
           <span className="chip">
             ⌖ {place.label} · {formatLat(place.lat)} {formatLon(place.lon)}

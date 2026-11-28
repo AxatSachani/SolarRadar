@@ -34,7 +34,8 @@ func (s *Server) withCommon(next http.Handler) http.Handler {
 			w.WriteHeader(http.StatusNoContent)
 			return
 		}
-		write := r.Method == http.MethodPost && strings.HasPrefix(r.URL.Path, "/v1/push/")
+		// The only write endpoints: push subscriptions and sighting reports.
+		write := r.Method == http.MethodPost && (strings.HasPrefix(r.URL.Path, "/v1/push/") || r.URL.Path == "/v1/sightings")
 		if r.Method != http.MethodGet && r.Method != http.MethodHead && !write {
 			writeError(w, http.StatusMethodNotAllowed, "read-only API")
 			return

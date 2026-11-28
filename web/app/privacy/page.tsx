@@ -40,6 +40,15 @@ export default function Privacy() {
             push service tells us the address no longer exists.
           </p>
 
+          <h2>&quot;I see aurora&quot; reports</h2>
+          <p>
+            Only if you tap &quot;I see aurora&quot;, we store: the place on screen rounded to whole degrees (an area roughly 100 km
+            across), how strong you said it was (one of four fixed choices), the time, and a one-way hash of a random token your
+            browser keeps (so the same browser counts once per area). No name, account, text, photo or IP address is stored with it.
+            Others see only the number of reports per area, their strength and age, labelled unverified. Reports are deleted after
+            24 hours.
+          </p>
+
           <h2>Server logs</h2>
           <p>
             Our server records which pages and data endpoints are requested, for reliability and abuse prevention. It does not

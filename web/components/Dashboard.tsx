@@ -9,6 +9,8 @@ import type {
   Now,
   OutlookResponse,
   RegionsResponse,
+  SightingCell,
+  SightingsResponse,
 } from "@/lib/types";
 import { formatLat, formatLon, formatUTC, roundCoord } from "@/lib/format";
 import { decodeGrid } from "@/lib/auroraMap";
@@ -143,6 +145,14 @@ export function Dashboard({
   const kp = useResource<KpResponse>("/v1/kp", { every: 5 * 60_000, initial: initialKp });
   const grid = useResource<AuroraGridResponse>("/v1/aurora/grid", { every: 5 * 60_000 });
   const regions = useResource<RegionsResponse>("/v1/sun/regions", { every: 30 * 60_000 });
+  // Visitor "I see aurora" reports (D-032, unverified). `bump` refetches right
+  // after this visitor reports; the last list stays shown while it loads.
+  const [sightBump, setSightBump] = useState(0);
+  const sightingsRes = useResource<SightingsResponse>(`/v1/sightings?hours=3${sightBump ? `&r=${sightBump}` : ""}`, { every: 60_000 });
+  const [sightingCells, setSightingCells] = useState<SightingCell[] | null>(null);
+  useEffect(() => {
+    if (sightingsRes.data) setSightingCells(sightingsRes.data.cells);
+  }, [sightingsRes.data]);
   const q = place ? `lat=${place.lat}&lon=${place.lon}` : null;
   const point = useResource<AuroraPointResponse>(q && `/v1/aurora/point?${q}`, { every: 60_000 });
   const outlook = useResource<OutlookResponse>(q && `/v1/aurora/outlook?${q}`, { every: 10 * 60_000 });
@@ -278,9 +288,11 @@ export function Dashboard({
               geoMsg={geoMsg}
               setRed={() => setTheme("red")}
               gridMeta={grid.data ? { status: grid.data.status, forecastTime: grid.data.forecastTime } : null}
+              sightings={sightingCells}
+              onReported={() => setSightBump((b) => b + 1)}
             />
             <div id="s-map">
-              <AuroraMap place={place} onPick={choose} theme={theme} now={now} gridResp={grid.data} gridError={grid.error} kpNow={data.kpEstimate.latest?.kp ?? null} />
+              <AuroraMap place={place} onPick={choose} theme={theme} now={now} gridResp={grid.data} gridError={grid.error} kpNow={data.kpEstimate.latest?.kp ?? null} sightings={sightingCells} />
             </div>
           </div>
         </section>

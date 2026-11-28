@@ -13,6 +13,7 @@
 //	SITE_URL         public origin used in alert links (default https://allinoneradar.com)
 //	VAPID_PRIVATE_KEY base64url P-256 scalar for Web Push (default: generated once into DATA_DIR/push)
 //	PUSH_DISABLED    "1" to turn alerts off
+//	SIGHTINGS_DISABLED "1" to turn off "I see aurora" reports
 //	OPEN_METEO_API_KEY      Open-Meteo commercial key (uses customer endpoints); unset = free API
 //	OPEN_METEO_DAILY_BUDGET upstream calls per UTC day (default 8000 free / as set with a key)
 package main
@@ -35,6 +36,7 @@ import (
 	"solarradar/ingest/internal/history"
 	"solarradar/ingest/internal/ondemand"
 	"solarradar/ingest/internal/push"
+	"solarradar/ingest/internal/sightings"
 	"solarradar/ingest/internal/store"
 	"solarradar/ingest/internal/verify"
 )
@@ -94,6 +96,11 @@ func main() {
 	go hist.Run(ctx)
 	ver := verify.New(hub, filepath.Join(env("DATA_DIR", "./data"), "kp_verification.json"))
 	go ver.Run(ctx)
+	var seen *sightings.Store
+	if env("SIGHTINGS_DISABLED", "") != "1" {
+		seen = sightings.New(filepath.Join(env("DATA_DIR", "./data"), "sightings.json"), time.Now())
+		go seen.Run(ctx, 15*time.Second)
+	}
 
 	var origins []string
 	for _, o := range strings.Split(env("ALLOWED_ORIGINS", ""), ",") {
@@ -106,7 +113,7 @@ func main() {
 		Handler: (&api.Server{
 			Hub: hub, Log: log, AllowedOrigins: origins,
 			TrustProxy: env("TRUST_PROXY", "") == "1", Version: version,
-			Weather: ondemand.New(ua).WithCommercialKey(os.Getenv("OPEN_METEO_API_KEY"), envInt("OPEN_METEO_DAILY_BUDGET", 0)), Images: ondemand.NewNOAA(ua), Push: pushSvc, History: hist, Verify: ver,
+			Weather: ondemand.New(ua).WithCommercialKey(os.Getenv("OPEN_METEO_API_KEY"), envInt("OPEN_METEO_DAILY_BUDGET", 0)), Images: ondemand.NewNOAA(ua), Push: pushSvc, History: hist, Verify: ver, Sightings: seen,
 		}).Handler(),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       10 * time.Second,

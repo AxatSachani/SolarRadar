@@ -381,3 +381,23 @@ export interface DiscussionResponse extends FeedView {
 export interface EnlilResponse extends FeedView {
   frames: { time: string; url: string }[];
 }
+
+// "I see aurora" visitor reports (D-032) — unverified, never mixed into
+// measured or modeled values.
+export type SightingIntensity = "camera" | "faint" | "visible" | "strong";
+export interface SightingCell {
+  lat: number;
+  lon: number;
+  count: number;
+  latest: string;
+  strongest: SightingIntensity;
+  byIntensity: Partial<Record<SightingIntensity, number>>;
+}
+export interface SightingsResponse {
+  enabled: boolean;
+  generatedAt?: string;
+  hours?: number;
+  total: number;
+  cells: SightingCell[];
+  note?: string;
+}

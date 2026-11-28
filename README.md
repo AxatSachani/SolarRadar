@@ -40,6 +40,9 @@ Live at **[allinoneradar.com](https://allinoneradar.com)** (once deployed).
   Earth at its measured speed and density with the live field direction;
   drag or sweep "what if Kp were…?" on the map to see how far aurora could
   reach; live numbers ease to each new reading with ▲/▼.
+- **"I see aurora":** tap to report what you see (four simple choices);
+  everyone sees reports near them on the hero, the map and `/now`, clearly
+  marked unverified and never mixed into the forecast.
 - **Share what you see:** live cards for your place, tonight's nights, space
   weather, a CME countdown and "where the aurora is right now", as a story,
   square or link image, sent straight to WhatsApp, Instagram and friends.

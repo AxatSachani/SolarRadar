@@ -20,6 +20,7 @@ import (
 	"solarradar/ingest/internal/parse"
 	"solarradar/ingest/internal/physics"
 	"solarradar/ingest/internal/push"
+	"solarradar/ingest/internal/sightings"
 	"solarradar/ingest/internal/verify"
 )
 
@@ -35,6 +36,7 @@ type Server struct {
 	Push           *push.Service     // web push alerts (nil = disabled)
 	History        *history.Recorder // OVATION replay (nil = unavailable)
 	Verify         *verify.Tracker   // NOAA Kp forecast skill (nil = unavailable)
+	Sightings      *sightings.Store  // visitor aurora reports (nil = disabled)
 }
 
 // Handler builds the full routed handler.
@@ -59,6 +61,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /v1/sun/{file}", s.sunImage)
 	s.routesV2(mux, rl)
 	s.routesPush(mux, newRateLimiter(20, 10, s.TrustProxy))
+	s.routesSightings(mux, newRateLimiter(6, 3, s.TrustProxy))
 	mux.HandleFunc("/", func(w http.ResponseWriter, _ *http.Request) { writeError(w, http.StatusNotFound, "not found") })
 	return s.withCommon(mux)
 }

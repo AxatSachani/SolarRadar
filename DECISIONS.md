@@ -487,3 +487,28 @@ data.
 - Everything: `prefers-reduced-motion` → still frames / no easing; canvases
   pause off-screen and in hidden tabs.
 **Revisit:** battery reports on low-end phones → lower particle caps.
+
+## D-032 · "I see aurora" visitor reports (2026-11-28)
+
+**Maintainer-approved exception to CLAUDE.md §5** ("future layers are v2"):
+requested explicitly after the conflict was raised. Word of mouth and social
+proof ("people near you can see it") are what competitors' users value most
+(Hello Aurora, Aurora Vision; docs/competitors.md).
+
+Trust (§2) is protected by keeping reports apart from data: they never feed
+the verdict, alerts, cards or forecasts, and every surface labels them
+"unverified visitor reports". Data minimisation (§9): whole-degree cell, one
+of four fixed intensities, time, sha256 of a random per-browser token — no
+text, photos, accounts or IPs; deleted after 24 h; listed in the privacy page.
+Abuse controls: reports from skies brighter than Sun −6° rejected; one
+browser counts once per cell (newer report replaces older, 1 h); a browser
+can't jump cells within 20 min; ≤ 60 reports per cell per hour; per-IP 6/min
+(burst 3); JSON only, 4 KB, same-origin writes. Store flushes every 15 s
+(atomic rename), so a storm-night burst is one write.
+Surfaces: hero button with four big choices (and a share prompt after), "N
+reports within 300 km in the last hour" line, map diamonds (shape ≠ place
+marker) with a legend toggle, `/now` section. `SIGHTINGS_DISABLED=1` turns
+it off.
+**Revisit:** coordinated fake reports → require the model's view line to be
+within reach of the cell before counting, or a proof-of-work on submit;
+photo uploads only with moderation.

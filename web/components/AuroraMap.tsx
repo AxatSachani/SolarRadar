@@ -4,7 +4,7 @@ import { ShareSheet } from "./ShareSheet";
 import { edgeFor, kpLine, reachedAt } from "@/lib/whatif";
 import { CITIES } from "@/lib/cities";
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { AuroraGridResponse, Place } from "@/lib/types";
+import type { AuroraGridResponse, Place, SightingCell } from "@/lib/types";
 import { formatLat, formatLon, formatUTC, kpThirds, roundCoord } from "@/lib/format";
 import {
   BANDS,
@@ -67,6 +67,7 @@ export function AuroraMap({
   gridResp,
   gridError,
   kpNow = null,
+  sightings = null,
 }: {
   place: Place | null;
   onPick: (p: Place) => void;
@@ -76,7 +77,10 @@ export function AuroraMap({
   gridError: boolean;
   /** NOAA's current Kp estimate, shown next to the what-if slider. */
   kpNow?: number | null;
+  /** Visitor reports, last 3 h — unverified (D-032). */
+  sightings?: SightingCell[] | null;
 }) {
+  const [showReports, setShowReports] = useState(true);
   const sectionRef = useRef<HTMLElement>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -386,6 +390,37 @@ export function AuroraMap({
       ctx.fillText(north ? "North Pole" : "South Pole", cx, cy - 6);
       ctx.fillText(`${formatLon(Math.round(proj.rotation))} ↓`, cx, size - 6);
 
+      // Visitor reports (unverified): diamonds — a different shape from the
+      // place marker — sized by count, coloured by the strongest intensity.
+      if (showReports && sightings && !replay) {
+        const col: Record<string, string> = { camera: rgba(c.focus), faint: rgba(c.aurora, 0.75), visible: rgba(c.aurora), strong: rgba(c.high) };
+        for (const sc of sightings) {
+          if ((sc.lat < 0 ? "south" : "north") !== hemi || Math.abs(sc.lat) < EDGE_LAT) continue;
+          const [x, y] = project(proj, sc.lon, sc.lat);
+          const r = Math.min(10, 5 + Math.log2(sc.count) * 1.6);
+          ctx.beginPath();
+          ctx.moveTo(x, y - r);
+          ctx.lineTo(x + r, y);
+          ctx.lineTo(x, y + r);
+          ctx.lineTo(x - r, y);
+          ctx.closePath();
+          ctx.fillStyle = col[sc.strongest] ?? rgba(c.aurora);
+          ctx.fill();
+          ctx.lineWidth = 1.5;
+          ctx.strokeStyle = rgba(c.ocean, 0.95);
+          ctx.stroke();
+          if (sc.count > 1) {
+            ctx.font = "bold 10px 'Atkinson Hyperlegible', system-ui, sans-serif";
+            ctx.textAlign = "left";
+            ctx.lineWidth = 3;
+            ctx.strokeText(String(sc.count), x + r + 2, y + 4);
+            ctx.fillStyle = rgba(c.text);
+            ctx.fillText(String(sc.count), x + r + 2, y + 4);
+            ctx.textAlign = "center";
+          }
+        }
+      }
+
       // Chosen place.
       if (place && (place.lat < 0 ? "south" : "north") === hemi) {
         const [x, y] = project(proj, place.lon, place.lat);
@@ -410,7 +445,7 @@ export function AuroraMap({
       }
     });
     return () => cancelAnimationFrame(raf);
-  }, [proj, cells, sun, land, line, place, hemi, size, theme, wiLine, whatIf]);
+  }, [proj, cells, sun, land, line, place, hemi, size, theme, wiLine, whatIf, sightings, showReports, replay]);
 
   // ---- words: the map's text alternative and caption (§2.7) ----
   const summary = useMemo(() => {
@@ -628,6 +663,18 @@ export function AuroraMap({
             <li>
               <span className="swatch day" aria-hidden="true" />
               <strong>Pale wash</strong> daylight or twilight at the forecast time
+            </li>
+            <li>
+              <span className="swatch report" aria-hidden="true" />
+              <strong>Diamonds</strong> visitor &quot;I see aurora&quot; reports, last 3 h — unverified; count beside{" "}
+              {(() => {
+                const n = (sightings ?? []).filter((x) => (x.lat < 0 ? "south" : "north") === hemi).reduce((a, x) => a + x.count, 0);
+                return (
+                  <button type="button" className="linkish" aria-pressed={showReports} onClick={() => setShowReports(!showReports)}>
+                    {showReports ? "hide" : "show"} ({n})
+                  </button>
+                );
+              })()}
             </li>
           </ul>
           <p className="provenance">
