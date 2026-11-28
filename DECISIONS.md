@@ -573,3 +573,18 @@ ranked live-places list (bars, level words, show-all) next to the map. The
 toolbar is split into "view" and "tools" groups; the map column is sticky
 on desktop. The list now sorts by the number it displays (max of overhead
 and horizon), so ranks never contradict the percentages.
+
+## D-037 · Plan view: one "best night" rule, best-bet banner (2026-11-28)
+
+All three night cards could read "good chance" (Tromsø is always in range)
+while two were 94–95 % cloud, and the ★ sat on the cloudiest night because
+`bestNightIndex` ranked by activity then Kp only — unlike the hour strip,
+which already breaks ties by clouds. The rule is now one, tested, everywhere
+(planner ★, best-bet banner, Explore card, Tonight's link, city pages):
+highest activity level → fewest clouds while dark (≥ 5 points apart; a night
+without a cloud forecast never wins on clouds) → higher Kp. Plan opens with a
+"best bet" banner: the night and window, a reason generated from the data
+(activity across the nights, clearest sky with the comparison, dimmest
+Moon), a 3-night cloud/Moon comparison, and the calendar actions (moved out
+of the header). Cards whose activity is good but sky ≥ 75 % cloud show a
+cloud warning beside the badge; the chart key is folded.

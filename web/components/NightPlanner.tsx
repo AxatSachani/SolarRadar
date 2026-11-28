@@ -29,7 +29,18 @@ const LEVEL_TEXT: Record<string, string> = {
 };
 
 
-export function NightPlanner({ outlook, placeTz, now }: { outlook: OutlookResponse | null; placeTz?: string; now: Date | null }) {
+export function NightPlanner({
+  outlook,
+  placeTz,
+  now,
+  actions,
+}: {
+  outlook: OutlookResponse | null;
+  placeTz?: string;
+  now: Date | null;
+  /** Save/share controls shown in the "best bet" banner. */
+  actions?: React.ReactNode;
+}) {
   const probs = useResource<{ status: string; issued: string | null; days: StormDay[] }>(outlook ? "/v1/space/stormprob" : null, { every: 30 * 60_000 });
   if (!outlook) return <p className="lede">Choose a place to plan the next three nights.</p>;
   if (outlook.nights.length === 0)
@@ -39,9 +50,11 @@ export function NightPlanner({ outlook, placeTz, now }: { outlook: OutlookRespon
       </p>
     );
   const tz = placeTz ?? outlook.timezone;
-  const bestIdx = bestNightIndex(outlook.nights);
+  const cloudsBy = outlook.clouds?.nights ?? null;
+  const bestIdx = bestNightIndex(outlook.nights, cloudsBy);
   return (
     <>
+      <PlanPick outlook={outlook} bestIdx={bestIdx} tz={tz} actions={actions} />
       <div className="nights">
         {outlook.nights.map((n, i) => (
           <NightCard
@@ -60,7 +73,9 @@ export function NightPlanner({ outlook, placeTz, now }: { outlook: OutlookRespon
           />
         ))}
       </div>
-      <div className="legend-row" style={{ marginTop: 12 }}>
+      <details className="howto chart-key">
+        <summary>How to read these charts</summary>
+      <div className="legend-row" style={{ marginTop: 8 }}>
         <span>
           <i style={{ background: "var(--text-3)" }} />
           dark sky (Sun below −12°)
@@ -87,6 +102,7 @@ export function NightPlanner({ outlook, placeTz, now }: { outlook: OutlookRespon
         </span>
         <span>hollow bars = NOAA &quot;predicted&quot;, solid = &quot;estimated/observed&quot;</span>
       </div>
+      </details>
       <p className="provenance" style={{ marginTop: 8 }}>
         Kp: NOAA SWPC 3-day forecast. Kp needed: rule of thumb from your magnetic latitude ({outlook.geomagneticLat.toFixed(1)}°),
         oval edge ≈ 66.5° − 2°·Kp. Darkness and Moon: computed. Clouds:{" "}
@@ -157,7 +173,17 @@ function NightCard({
           <h3>{nightName(n.date, first)}</h3>
           <span className="when">{n.darkStart ? `${fmtDay(n.darkStart, tz)} → ${n.darkEnd ? fmtDay(n.darkEnd, tz).slice(0, 3) : ""} morning` : n.date}</span>
         </div>
-        <span className={`verdict-level lvl-${n.level}`}>{best && <Icon name="star" size={12} />} {LEVEL_TEXT[n.level]}</span>
+        <span className="night-badges">
+          <span className={`verdict-level lvl-${n.level}`}>
+            {best && <Icon name="star" size={12} />} {LEVEL_TEXT[n.level]}
+          </span>
+          {/* Activity says "good" but the sky may not: say so on the card. */}
+          {cloudMean != null && cloudMean >= 75 && levelRank(n.level) >= 2 && (
+            <span className="cloud-warn">
+              <Icon name="cloud" size={11} /> {cloudMean}% cloud
+            </span>
+          )}
+        </span>
       </div>
 
       <svg viewBox={`0 0 ${W} ${H}`} className="timeline" role="img" aria-label={`Timeline for ${nightName(n.date, first)}`}>
@@ -318,5 +344,80 @@ function NightCard({
         );
       })()}
     </article>
+  );
+}
+
+const ACTIVITY_ALL: Record<string, string> = {
+  good: "activity is high enough",
+  possible: "activity reaches a possible level",
+  camera: "only camera-level activity",
+};
+
+// "Best bet": the one night to pick, with the reason in plain words and a
+// quick cloud/Moon comparison. Same rule as everywhere (lib/nights).
+function PlanPick({ outlook, bestIdx, tz, actions }: { outlook: OutlookResponse; bestIdx: number; tz?: string; actions?: React.ReactNode }) {
+  const nights = outlook.nights;
+  const cl = (n: Night) => outlook.clouds?.nights[n.date] ?? null;
+  const b = bestIdx >= 0 ? nights[bestIdx] : null;
+  const usable = b?.best && levelRank(b.best.level) >= 2;
+  const reasons: string[] = [];
+  if (b && usable) {
+    const sameLevel = nights.filter((n) => n.best && n.best.level === b.best!.level).length;
+    reasons.push(
+      sameLevel === nights.length && nights.length > 1
+        ? `${ACTIVITY_ALL[b.best!.level] ?? "similar activity"} on all ${nights.length} nights`
+        : `the strongest forecast activity (Kp ${kpThirds(b.best!.kp)})`,
+    );
+    const cb = cl(b);
+    const others = nights.filter((n) => n !== b).map(cl).filter((x): x is number => x != null);
+    if (cb != null && others.length) {
+      if (cb >= 85) reasons.push(`but ${cb}% cloud is forecast — heavy cloud every night`);
+      else if (others.every((o) => o >= cb + 5)) reasons.push(`the clearest sky (${cb}% cloud vs ${others.map((o) => `${o}%`).join(" / ")})`);
+      else reasons.push(`${cb}% cloud while dark`);
+    }
+    if (nights.length > 1 && nights.every((n) => n === b || n.moonIllumination >= b.moonIllumination)) reasons.push(`the dimmest Moon (${Math.round(b.moonIllumination * 100)}%)`);
+  }
+  return (
+    <section className={`plan-pick ${usable ? "" : "none"}`} aria-labelledby="plan-pick-h">
+      <div className="pp-main">
+        <span className="label">
+          <Icon name="star" size={12} /> Best bet, next 3 nights
+        </span>
+        <h3 id="plan-pick-h">
+          {b && usable && b.best
+            ? `${nightName(b.date, nights[0].date)} · ${fmtClock(b.best.start, tz)}–${fmtClock(b.best.end, tz)}`
+            : "No night stands out"}
+        </h3>
+        <p className="small">
+          {b && usable
+            ? `Why: ${reasons.join("; ")}.`
+            : `NOAA's 3-day forecast doesn't reach what this place needs (Kp ≈ ${outlook.reachable ? kpThirds(outlook.kpNeeded) : ">9"}). The 4-week outlook below may.`}
+        </p>
+        {actions && <div className="pp-actions">{actions}</div>}
+      </div>
+      <ol className="pp-compare" aria-label="Nights compared">
+        {nights.map((n, i) => {
+          const c = cl(n);
+          return (
+            <li key={n.date} className={i === bestIdx && usable ? "on" : ""}>
+              <span className="pp-name">
+                {i === bestIdx && usable && <Icon name="star" size={11} />} {nightName(n.date, nights[0].date)}
+              </span>
+              <span className={`pp-level lvl-${n.level}`}>{LEVEL_TEXT[n.level]}</span>
+              <span className="pp-cloud">
+                <Icon name="cloud" size={12} />
+                <span className="pp-bar" aria-hidden="true">
+                  <i style={{ width: `${c ?? 0}%` }} />
+                </span>
+                <b>{c != null ? `${c}%` : "—"}</b>
+              </span>
+              <span className="pp-moon">
+                <MoonIcon illumination={n.moonIllumination} waxing={/waxing|first/.test(n.moonPhase)} size={12} /> {Math.round(n.moonIllumination * 100)}%
+              </span>
+            </li>
+          );
+        })}
+      </ol>
+    </section>
   );
 }

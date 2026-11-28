@@ -4,14 +4,39 @@ import type { Night } from "./types";
 
 const RANK: Record<string, number> = { good: 4, possible: 3, camera: 2, unlikely: 1, daylight: 0 };
 
-/** Index of the best night (by level of its best dark bin, then that bin's
- *  Kp), or -1 when no night has a dark bin. */
-export function bestNightIndex(nights: Night[]): number {
+/** Index of the best night, or -1 when no night has a dark bin.
+ *  Rule (shared with the hour strip's "best hour"): highest activity level of
+ *  its best dark bin, then — when cloud forecasts are given — fewest clouds
+ *  while dark (a night with no cloud forecast never wins on clouds), then the
+ *  higher Kp. Used by the planner, Explore cards, Tonight's link and city pages,
+ *  so they can never point at different nights. */
+export function bestNightIndex(nights: Night[], cloudsByNight?: Record<string, number | null> | null): number {
   let bi = -1;
+  const cl = (n: Night) => cloudsByNight?.[n.date] ?? null;
   nights.forEach((n, i) => {
     if (!n.best) return;
-    const b = bi >= 0 ? nights[bi].best! : null;
-    if (!b || RANK[n.best.level] > RANK[b.level] || (RANK[n.best.level] === RANK[b.level] && n.best.kp > b.kp)) bi = i;
+    if (bi < 0) {
+      bi = i;
+      return;
+    }
+    const b = nights[bi];
+    const dl = RANK[n.best.level] - RANK[b.best!.level];
+    if (dl !== 0) {
+      if (dl > 0) bi = i;
+      return;
+    }
+    const cn = cl(n);
+    const cb = cl(b);
+    if (cn != null && cb != null && Math.abs(cn - cb) >= 5) {
+      if (cn < cb) bi = i;
+      return;
+    }
+    if (cn != null && cb == null) {
+      bi = i;
+      return;
+    }
+    if (cn == null && cb != null) return;
+    if (n.best.kp > b.best!.kp) bi = i;
   });
   return bi;
 }

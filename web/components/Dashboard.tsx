@@ -366,7 +366,6 @@ export function Dashboard({
               right={
                 place ? (
                   <div className="place-line" style={{ marginTop: 0 }}>
-                    <CalendarLinks place={place} />
                     <ShareSheet
                       kind="place"
                       {...(() => {
@@ -380,7 +379,7 @@ export function Dashboard({
                 ) : undefined
               }
             />
-            <NightPlanner outlook={place ? outlookData : null} placeTz={place?.tz} now={now} />
+            <NightPlanner outlook={place ? outlookData : null} placeTz={place?.tz} now={now} actions={place ? <CalendarLinks place={place} /> : undefined} />
             {place && (
               <div style={{ marginTop: 16 }}>
                 <ClearSkies place={place} onPick={choose} />

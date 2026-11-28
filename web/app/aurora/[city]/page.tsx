@@ -12,7 +12,7 @@ import { ShareButton } from "@/components/ShareButton";
 import { HourStrip } from "@/components/HourStrip";
 import { decide } from "@/lib/decision";
 import { tonightHours } from "@/lib/hourly";
-import { freshNights } from "@/lib/nights";
+import { bestNightIndex, freshNights } from "@/lib/nights";
 
 // Rendered on first request, then regenerated at most every 5 minutes (ISR):
 // real data, crawlable, and cheap at storm-time traffic (CLAUDE.md §7, §8).
@@ -39,9 +39,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
+// Same "best night" rule as the dashboard (lib/nights): level, then clouds, then Kp.
 function bestNight(o: OutlookResponse | null) {
-  const rank: Record<string, number> = { good: 4, possible: 3, camera: 2, unlikely: 1, daylight: 0 };
-  return o?.nights.filter((n) => n.best).sort((a, b) => rank[b.level] - rank[a.level] || b.maxKp - a.maxKp)[0] ?? null;
+  if (!o) return null;
+  const i = bestNightIndex(o.nights, o.clouds?.nights ?? null);
+  return i >= 0 ? o.nights[i] : null;
 }
 
 export default async function CityPage({ params }: Props) {

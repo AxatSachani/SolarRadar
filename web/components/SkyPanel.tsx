@@ -81,7 +81,7 @@ export function SkyPanel({
   const zn = zoneName(tz, now ?? undefined);
   const kpNow = data.kpEstimate.latest?.kp ?? null;
   const tonight = outlook?.nights[0] ?? null;
-  const bi = outlook ? bestNightIndex(outlook.nights) : -1;
+  const bi = outlook ? bestNightIndex(outlook.nights, outlook.clouds?.nights ?? null) : -1;
   const best = bi >= 0 && outlook && !["unlikely", "daylight"].includes(outlook.nights[bi].best!.level) ? outlook.nights[bi] : undefined;
 
   // Cloud cover for the current hour, if the forecast covers it.
@@ -343,7 +343,7 @@ export function SkyPanel({
             {!outlook
               ? "Loading the 3-night outlook…"
               : best?.best
-                ? `${nightName(best.date, outlook.nights[0].date)}, ${fmtClock(best.best.start, tz)}–${fmtClock(best.best.end, tz)} ${zn} · NOAA Kp ${kpThirds(best.best.kp)} (${best.best.kind})${outlook.clouds?.bins[best.best.start] != null ? ` · ${outlook.clouds.bins[best.best.start]}% cloud` : ""}`
+                ? `${nightName(best.date, outlook.nights[0].date)}, ${fmtClock(best.best.start, tz)}–${fmtClock(best.best.end, tz)} ${zn} · NOAA Kp ${kpThirds(best.best.kp)} (${best.best.kind})${outlook.clouds?.bins[best.best.start] != null ? ` · ${outlook.clouds.bins[best.best.start]}% cloud in that window` : ""}`
                 : `No good window yet — NOAA's highest is Kp ${kpThirds(Math.max(0, ...outlook.nights.map((n) => n.maxKp)))}`}
           </span>
           <span className="fact-go" aria-hidden="true">

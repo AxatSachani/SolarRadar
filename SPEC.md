@@ -151,6 +151,7 @@ vs. verdicts) and log the change in DECISIONS.md.
 | 13 | NOAA Kp forecast skill tracking (D-020), NOAA R/S/G "levels now" with impacts | ✅ 2026-11-26 |
 | 12 | Storm mode: CDN rules, capped page staleness, cacheable share images, measured origin capacity (docs/storm-mode.md) | ✅ 2026-11-26 |
 | 16 | Atom alerts feed, L1 shock detection (D-026), calendar subscription, developers page | ✅ 2026-11-26 |
+| 25 | Plan view: cloud-aware best-night rule everywhere (tested), best-bet banner with generated reason + comparison, card cloud warnings, folded chart key (D-037) | ✅ 2026-11-28 |
 | 24 | Live map view: summary tiles, segmented colour scale, ranked live list beside the map, grouped toolbar, sticky map (D-036) | ✅ 2026-11-28 |
 | 23 | Tonight view: at-a-glance condition ratings, grouped actions, folded alert details, weather tiles, details reordered (D-035) | ✅ 2026-11-28 |
 | 22 | SVG icon set; Plan tiles + score calendar; CME arrival window + speed chart; synced, keyboard-operable instrument charts with Bz shading; Kp level colours (D-034) | ✅ 2026-11-28 |

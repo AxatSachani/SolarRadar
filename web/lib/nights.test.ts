@@ -10,6 +10,21 @@ test("best night: level first, then Kp; none without darkness", () => {
   assert.equal(bestNightIndex([n(null), n(null)]), -1);
 });
 
+test("best night: clouds break ties within the same level", () => {
+  const d = (date: string, level: string, kp: number) => ({ date, best: { level, kp } }) as never;
+  const nights = [d("a", "good", 4), d("b", "good", 3), d("c", "good", 2)];
+  // Without clouds: highest Kp wins.
+  assert.equal(bestNightIndex(nights), 0);
+  // Same level: the clearest night wins (94/95/65 → the 65% night).
+  assert.equal(bestNightIndex(nights, { a: 94, b: 95, c: 65 }), 2);
+  // < 5 points apart counts as a tie → Kp decides.
+  assert.equal(bestNightIndex(nights, { a: 60, b: 62, c: 63 }), 0);
+  // A higher level still beats a clearer sky.
+  assert.equal(bestNightIndex([d("a", "possible", 5), d("b", "camera", 3)], { a: 90, b: 10 }), 0);
+  // A night without a cloud forecast never wins on clouds.
+  assert.equal(bestNightIndex([d("a", "good", 2), d("b", "good", 5)], { a: 50, b: null }), 0);
+});
+
 
 const fn = (date: string, darkEnd: string | null, noDarkness = false) => ({ date, darkStart: darkEnd ? "x" : null, darkEnd, noDarkness }) as never;
 

@@ -42,7 +42,7 @@ export function ExploreCards({
   const cards: Card[] = [];
 
   // Plan
-  const bi = outlook ? bestNightIndex(outlook.nights) : -1;
+  const bi = outlook ? bestNightIndex(outlook.nights, outlook.clouds?.nights ?? null) : -1;
   const bn = bi >= 0 && outlook ? outlook.nights[bi] : null;
   cards.push({
     view: "plan",
