@@ -65,6 +65,7 @@ export function FieldPanel({ kp, now }: { kp: KpResponse | null; now: Date | nul
             <TimeSeries
               height={170}
               ariaLabel="Solar wind speed"
+              syncKey="sw"
               thresholds={[{ v: 500, label: "fast" }]}
               series={[{ key: "v", label: "Speed", unit: "km/s", color: "var(--series-1)", points: pts((r) => r.speed) }]}
               tLabel={tl}
@@ -73,6 +74,7 @@ export function FieldPanel({ kp, now }: { kp: KpResponse | null; now: Date | nul
             <TimeSeries
               height={170}
               ariaLabel="Solar wind density"
+              syncKey="sw"
               zero
               series={[{ key: "n", label: "Density", unit: "p/cm³", color: "var(--series-2)", points: pts((r) => r.density) }]}
               tLabel={tl}
@@ -80,6 +82,8 @@ export function FieldPanel({ kp, now }: { kp: KpResponse | null; now: Date | nul
             <TimeSeries
               height={170}
               ariaLabel="Interplanetary magnetic field components"
+              syncKey="sw"
+              shadeBelow={{ key: "bz", v: 0, color: "var(--aurora)", label: "shaded: Bz south (drives aurora)" }}
               zero
               thresholds={[{ v: 0, label: "Bz < 0: south — drives aurora", color: "var(--aurora)" }]}
               series={[
@@ -93,6 +97,7 @@ export function FieldPanel({ kp, now }: { kp: KpResponse | null; now: Date | nul
             <TimeSeries
               height={170}
               ariaLabel="Newell coupling"
+              syncKey="sw"
               zero
               series={[{ key: "c", label: "Coupling", unit: "kNewell", color: "var(--series-3)", points: pts((r) => r.coupling) }]}
               tLabel={tl}

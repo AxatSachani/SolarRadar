@@ -1,3 +1,6 @@
+"use client";
+
+import { useState } from "react";
 import type { KpPoint } from "@/lib/types";
 import { kpThirds } from "@/lib/format";
 
@@ -9,7 +12,14 @@ const W = 720;
 const H = 250;
 const PAD = { l: 30, r: 8, t: 22, b: 30 };
 
+// Kp level colours, matching the Kp bullet scale: quiet, active/G1 (good for
+// aurora), G2, G3+. Storm bars also carry a "G" label (colour isn't the only cue).
+function kpTone(kp: number) {
+  return kp >= 7 ? "var(--aurora-high)" : kp >= 6 ? "var(--warn)" : kp >= 4 ? "var(--aurora)" : "var(--muted)";
+}
+
 export function KpChart({ points, now }: { points: KpPoint[]; now: Date }) {
+  const [sel, setSel] = useState<string | null>(null);
   // Show ~3 days back and everything forecast ahead.
   const from = now.getTime() - 3 * 86400_000;
   const pts = points.filter((p) => new Date(p.time).getTime() + p.binMinutes * 60_000 > from);
@@ -66,22 +76,44 @@ export function KpChart({ points, now }: { points: KpPoint[]; now: Date }) {
           const a = new Date(p.time).getTime();
           const bx = x(a) + 1;
           const bw = Math.max(1, x(a + p.binMinutes * 60_000) - x(a) - 2);
-          const storm = p.kp >= 5;
-          const color = storm ? "var(--aurora-high)" : "var(--muted)";
-          const fill = p.kind === "observed" ? color : p.kind === "estimated" ? "url(#hatch)" : "none";
+          const color = kpTone(p.kp);
+          const fill = p.kind === "observed" ? color : p.kind === "estimated" ? color : "none";
+          const g = p.kp >= 5 ? `G${Math.min(5, Math.floor(p.kp) - 4)}` : null;
+          const on = sel === p.time;
+          const desc = `${p.time.slice(0, 16).replace("T", " ")} UTC: Kp ${kpThirds(p.kp)} (${p.kind === "observed" ? "observed" : p.kind === "estimated" ? "NOAA estimate" : "NOAA forecast"})${g ? `, ${g} storm` : ""}`;
           return (
-            <rect
+            <g
               key={p.time}
-              x={bx}
-              y={y(p.kp)}
-              width={bw}
-              height={Math.max(1, y(0) - y(p.kp))}
-              fill={fill}
-              stroke={p.kind === "observed" ? "none" : color}
-              strokeWidth={p.kind === "predicted" ? 1.5 : 1}
+              className={`kpbar ${on ? "on" : ""}`}
+              tabIndex={0}
+              role="button"
+              aria-label={desc}
+              aria-pressed={on}
+              onClick={() => setSel(on ? null : p.time)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  setSel(on ? null : p.time);
+                }
+              }}
             >
-              <title>{`${p.time.slice(0, 16).replace("T", " ")} UTC: Kp ${kpThirds(p.kp)} (${p.kind === "observed" ? "observed" : p.kind === "estimated" ? "NOAA estimate" : "NOAA forecast"})`}</title>
-            </rect>
+              <rect
+                x={bx}
+                y={y(p.kp)}
+                width={bw}
+                height={Math.max(1, y(0) - y(p.kp))}
+                fill={fill}
+                fillOpacity={p.kind === "estimated" ? 0.45 : 1}
+                stroke={p.kind === "observed" ? "none" : color}
+                strokeWidth={on ? 2.5 : p.kind === "predicted" ? 1.5 : 1}
+              />
+              {g && bw >= 12 && (
+                <text x={bx + bw / 2} y={y(p.kp) - 4} textAnchor="middle" style={{ fill: color, fontWeight: 700 }}>
+                  {g}
+                </text>
+              )}
+              <title>{desc}</title>
+            </g>
           );
         })}
         {nowX > PAD.l && nowX < W - PAD.r && (
@@ -93,6 +125,14 @@ export function KpChart({ points, now }: { points: KpPoint[]; now: Date }) {
           </g>
         )}
       </svg>
+      <p className="small" role="status" style={{ minHeight: "1.5em", margin: "4px 0 0" }}>
+        {(() => {
+          const p = pts.find((x) => x.time === sel);
+          return p
+            ? `${p.time.slice(0, 16).replace("T", " ")} UTC: Kp ${kpThirds(p.kp)} — ${p.kind === "observed" ? "observed" : p.kind === "estimated" ? "NOAA estimate" : "NOAA forecast"}${p.kp >= 5 ? ` (G${Math.min(5, Math.floor(p.kp) - 4)} storm)` : ""}`
+            : "Tap a bar (or Tab to it) for its time and value.";
+        })()}
+      </p>
       <ul className="legend" style={{ display: "flex", flexWrap: "wrap", gap: "6px 16px", marginTop: 8 }}>
         <li>
           <span className="swatch" style={{ background: "var(--muted)" }} />
@@ -100,15 +140,23 @@ export function KpChart({ points, now }: { points: KpPoint[]; now: Date }) {
         </li>
         <li>
           <span className="swatch" style={{ background: "repeating-linear-gradient(45deg, var(--muted) 0 2px, transparent 2px 5px)" }} />
-          NOAA estimate
+          NOAA estimate (faded)
         </li>
         <li>
           <span className="swatch" style={{ background: "transparent", border: "1.5px solid var(--muted)" }} />
           NOAA forecast
         </li>
         <li>
+          <span className="swatch" style={{ background: "var(--aurora)" }} />
+          Kp 4–5 active · G1
+        </li>
+        <li>
+          <span className="swatch" style={{ background: "var(--warn)" }} />
+          G2
+        </li>
+        <li>
           <span className="swatch" style={{ background: "var(--aurora-high)" }} />
-          Kp 5 or more (storm)
+          G3+
         </li>
       </ul>
     </figure>

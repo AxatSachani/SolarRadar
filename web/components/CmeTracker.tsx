@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import type { CME, EnlilResponse, FeedStatus } from "@/lib/types";
 import { fmtDuration, formatUTC, kpThirds } from "@/lib/format";
 import { useResource } from "@/lib/useResource";
+import { ArrivalWindow, CmeChart } from "./CmeVisuals";
 import { StatusChip } from "./ui";
 import { Icon } from "./Icon";
 
@@ -45,43 +46,7 @@ export function CmeTracker({ now }: { now: Date | null }) {
             {cmes.data && <StatusChip status={cmes.data.status} />}
           </div>
           {items.length > 0 ? (
-            <div className="table-scroll" style={{ maxHeight: 420, overflowY: "auto" }}>
-              <table className="table">
-                <thead>
-                  <tr>
-                    <th>Launched (UTC)</th>
-                    <th className="num">Speed</th>
-                    <th className="num">Width</th>
-                    <th>Modeled arrivals</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {items.map((c) => (
-                    <tr key={c.id}>
-                      <td className="mono">
-                        <a href={c.link} target="_blank" rel="noreferrer">
-                          {formatUTC(c.start, now ?? undefined)}
-                        </a>
-                        {c.source && <div className="faint small">from {c.source}</div>}
-                      </td>
-                      <td className="num">{c.speed != null ? `${Math.round(c.speed)} km/s` : "—"}</td>
-                      <td className="num">{c.halfAngle != null ? `${Math.round(c.halfAngle * 2)}°` : "—"}</td>
-                      <td className="small">
-                        {c.earthArrival && (
-                          <div style={{ color: "var(--aurora)" }}>
-                            Earth {formatUTC(c.earthArrival, now ?? undefined)}
-                            {c.earthGlancing ? " (glancing)" : ""}
-                          </div>
-                        )}
-                        {c.impacts.length > 0
-                          ? c.impacts.map((i) => `${i.location}${i.glancing ? " (glancing)" : ""}`).join(" · ")
-                          : !c.earthArrival && <span className="faint">none modeled</span>}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <CmeChart items={items} now={now} />
           ) : (
             <p className="small muted">{cmes.error ? "CME data unavailable right now." : cmes.data ? "No CMEs in the last 7 days." : "Loading…"}</p>
           )}
@@ -119,6 +84,7 @@ function IncomingCard({ c, now }: { c: CME; now: Date | null }) {
         {formatUTC(c.start, now ?? undefined)}
         {c.speed != null ? ` at ${Math.round(c.speed)} km/s` : ""}.
       </p>
+      <ArrivalWindow c={c} now={now} />
       <p className="provenance">
         A modeled CME arrival is not a storm guarantee: what matters is whether its magnetic field points south when it arrives.
         Watch Bz in the solar wind panel once it reaches L1.{" "}

@@ -1,10 +1,31 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState, useSyncExternalStore } from "react";
 
 // One interactive chart for every instrument series. Gaps in the data are
 // drawn as gaps (null or a jump larger than maxGapMs) — never bridged — and
-// hovering/touching reads exact values with their times.
+// hovering/touching reads exact values with their times. Charts sharing a
+// `syncKey` share one crosshair (read speed, density, Bz and coupling at the
+// same minute); arrow keys move it, so values aren't hover-only.
+
+const syncT = new Map<string, number | null>();
+const syncSubs = new Map<string, Set<() => void>>();
+function setSync(key: string, t: number | null) {
+  syncT.set(key, t);
+  syncSubs.get(key)?.forEach((f) => f());
+}
+function useSync(key: string | undefined) {
+  return useSyncExternalStore(
+    (cb) => {
+      if (!key) return () => {};
+      if (!syncSubs.has(key)) syncSubs.set(key, new Set());
+      syncSubs.get(key)!.add(cb);
+      return () => syncSubs.get(key)?.delete(cb);
+    },
+    () => (key ? (syncT.get(key) ?? null) : null),
+    () => null,
+  );
+}
 
 export type Pt = { t: number; v: number | null };
 export type Series = { key: string; label: string; color: string; points: Pt[]; unit?: string; width?: number; dash?: string; fill?: boolean };
@@ -26,6 +47,8 @@ export function TimeSeries({
   tLabel = (t: number) => new Date(t).toISOString().slice(11, 16),
   xRange,
   nowT,
+  syncKey,
+  shadeBelow,
 }: {
   series: Series[];
   height?: number;
@@ -40,10 +63,17 @@ export function TimeSeries({
   tLabel?: (t: number) => string;
   xRange?: [number, number];
   nowT?: number;
+  /** Charts with the same key share one crosshair. */
+  syncKey?: string;
+  /** Fill between a series and `v` where the series is below it (e.g. south Bz). */
+  shadeBelow?: { key: string; v: number; color: string; label?: string };
 }) {
   const H = height;
   const svgRef = useRef<SVGSVGElement>(null);
-  const [hoverT, setHoverT] = useState<number | null>(null);
+  const [localT, setLocalT] = useState<number | null>(null);
+  const sharedT = useSync(syncKey);
+  const hoverT = syncKey ? sharedT : localT;
+  const setHoverT = (t: number | null) => (syncKey ? setSync(syncKey, t) : setLocalT(t));
 
   const all = series.flatMap((s) => s.points);
   const ts = all.map((p) => p.t);
@@ -83,6 +113,38 @@ export function TimeSeries({
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [series, t0, t1, lo, hi, log, H, maxGapMs],
   );
+
+  // Shaded area under a threshold (gaps stay gaps).
+  const shade = useMemo(() => {
+    if (!shadeBelow) return "";
+    const s = series.find((x) => x.key === shadeBelow.key);
+    if (!s) return "";
+    const base = y(shadeBelow.v);
+    let d = "";
+    let seg: string[] = [];
+    let first: number | null = null;
+    let last: number | null = null;
+    let prevT: number | null = null;
+    const close = () => {
+      if (seg.length > 1 && first != null && last != null) d += `M${x(first).toFixed(1)} ${base.toFixed(1)}${seg.join("")}L${x(last).toFixed(1)} ${base.toFixed(1)}Z`;
+      seg = [];
+      first = null;
+    };
+    for (const p of s.points) {
+      if (p.v == null || p.t < t0 || p.t > t1 || (prevT != null && p.t - prevT > maxGapMs)) {
+        close();
+        prevT = p.v == null ? null : p.t;
+        if (p.v == null) continue;
+      }
+      if (first == null) first = p.t;
+      last = p.t;
+      seg.push(`L${x(p.t).toFixed(1)} ${y(Math.min(p.v, shadeBelow.v)).toFixed(1)}`);
+      prevT = p.t;
+    }
+    close();
+    return d;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [series, shadeBelow?.key, shadeBelow?.v, t0, t1, lo, hi, H, maxGapMs]);
 
   // Y ticks.
   const yticks: number[] = [];
@@ -127,7 +189,18 @@ export function TimeSeries({
         onPointerMove={onMove}
         onPointerDown={onMove}
         onPointerLeave={() => setHoverT(null)}
+        tabIndex={0}
+        onKeyDown={(e) => {
+          const step = (t1 - t0) / (e.shiftKey ? 12 : 60);
+          if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+            e.preventDefault();
+            const cur = hoverT ?? (e.key === "ArrowRight" ? t0 : t1);
+            setHoverT(Math.max(t0, Math.min(t1, cur + (e.key === "ArrowRight" ? step : -step))));
+          } else if (e.key === "Escape") setHoverT(null);
+        }}
+        onBlur={() => setHoverT(null)}
       >
+        {shade && <path d={shade} fill={shadeBelow!.color} opacity={0.22} />}
         {bands.map((b) => (
           <g key={b.label}>
             <rect x={PAD.l} width={W - PAD.l - PAD.r} y={y(b.to)} height={Math.max(0, y(b.from) - y(b.to))} fill="var(--line)" opacity={0.35} />
@@ -197,7 +270,13 @@ export function TimeSeries({
                 {s.unit ? ` (${s.unit})` : ""}
               </span>
             ))}
-            <span className="faint">· hover or touch for values</span>
+            {shadeBelow?.label && (
+              <span>
+                <i style={{ background: shadeBelow.color, opacity: 0.5, height: 8 }} />
+                {shadeBelow.label}
+              </span>
+            )}
+            <span className="faint">· hover, touch or use ← → for values</span>
           </span>
         )}
       </figcaption>

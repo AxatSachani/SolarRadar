@@ -533,3 +533,18 @@ charts for KPI-vs-range, SVG icons, "live" only when fresh, no hover-only).
 - **Explore cards** on Tonight: each category with a live headline value.
 **Revisit:** if analytics show people bounce between Tonight and Plan, merge
 the 3-night summary into Tonight.
+
+## D-034 · Second presentation pass: Plan, CMEs, Instruments, icons (2026-11-28)
+
+- **Icons:** one SVG set (`components/Icon.tsx`, Lucide-style geometry) replaces
+  every emoji/glyph icon in the UI — consistent across platforms, themable
+  (red night-vision mode), always beside a text label (aria-hidden).
+- **Plan:** night cards' label/value list → stat tiles; the 4-week calendar is
+  shaded and barred by each day's ranking score relative to the best day.
+- **CMEs:** a launch → arrival timeline with the model's ±10 h window and a
+  "now" marker; the 7-day table → a launch-time × speed chart (size = width,
+  colour + text label = Earth impact), tap/keyboard detail, list fallback.
+- **Instruments:** solar-wind charts share one crosshair (`syncKey`), south
+  Bz is shaded (NOAA's "Bz shading"), every chart is keyboard-operable
+  (←/→, Shift for bigger steps, Esc); Kp bars coloured by level (matching the
+  Kp bullet scale) with G-labels on storm bars and tap/keyboard readout.

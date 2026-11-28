@@ -151,6 +151,7 @@ vs. verdicts) and log the change in DECISIONS.md.
 | 13 | NOAA Kp forecast skill tracking (D-020), NOAA R/S/G "levels now" with impacts | ✅ 2026-11-26 |
 | 12 | Storm mode: CDN rules, capped page staleness, cacheable share images, measured origin capacity (docs/storm-mode.md) | ✅ 2026-11-26 |
 | 16 | Atom alerts feed, L1 shock detection (D-026), calendar subscription, developers page | ✅ 2026-11-26 |
+| 22 | SVG icon set; Plan tiles + score calendar; CME arrival window + speed chart; synced, keyboard-operable instrument charts with Bz shading; Kp level colours (D-034) | ✅ 2026-11-28 |
 | 21 | IA redesign: five hash-routed categories with sub-tabs; tables → tiles, heat grid, timelines, region cards, bullet charts; Explore cards (D-033) | ✅ 2026-11-28 |
 | 20 | "I see aurora" visitor reports: store, API, hero button, near-you line, map diamonds, /now section, privacy page (D-032) | ✅ 2026-11-28 |
 | 19 | Competitor review (docs/competitors.md); data-driven motion: live solar-wind stream, what-if Kp line, live value easing (D-031) | ✅ 2026-11-28 |
