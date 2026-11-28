@@ -548,3 +548,16 @@ the 3-night summary into Tonight.
   Bz is shaded (NOAA's "Bz shading"), every chart is keyboard-operable
   (←/→, Shift for bigger steps, Esc); Kp bars coloured by level (matching the
   Kp bullet scale) with G-labels on storm bars and tap/keyboard readout.
+
+## D-035 · Tonight view hierarchy (2026-11-28)
+
+The live verdict ("aurora possible overhead") and tonight's call ("stay in:
+clouds") could sit next to each other with the reason (100 % cloud) 1,200 px
+away. Now: sky → answer (headline, place line, reason) → **at a glance**
+(cloud now, darkness, Moon, activity vs need — each rated good / so-so /
+poor in words and colour) → call → hour strip → one action bar (I see
+aurora, watch mode) → alerts (explanation folded) → details (where to look
+first, Kp needed + nearest aurora, weather tiles, photo settings, a link to
+Plan instead of a duplicate best-night block) → model provenance last.
+Separate Darkness/Moon facts removed (the glance row carries them). The
+call's "clearer skies … below" text now names where that section lives.

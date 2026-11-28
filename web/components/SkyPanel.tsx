@@ -25,7 +25,7 @@ import { nearestAurora } from "@/lib/sky";
 import { bestNightIndex } from "@/lib/nights";
 import { useMemo } from "react";
 import { briefing } from "@/lib/briefing";
-import { Icon } from "./Icon";
+import { Icon, type IconName } from "./Icon";
 
 const LEVEL_WORD: Record<string, string> = {
   likely: "Likely now",
@@ -105,6 +105,48 @@ export function SkyPanel({
   const reachable = local?.reachable ?? outlook?.reachable ?? true;
   const maxTonight = tonight?.maxKp ?? null;
 
+  // At a glance: the four conditions that decide tonight, each rated in words
+  // (good / so-so / poor) as well as colour — so the live verdict and
+  // tonight's call never seem to contradict each other without a reason.
+  type Tone = "good" | "mid" | "bad";
+  const glance: { icon: IconName | "moon"; label: string; value: string; word: string; tone: Tone }[] = [];
+  if (cloudNow)
+    glance.push({
+      icon: "cloud",
+      label: "Cloud now",
+      value: `${cloudNow.total}%`,
+      word: cloudNow.total < 40 ? "clear enough" : cloudNow.total < 75 ? "partly cloudy" : "cloudy",
+      tone: cloudNow.total < 40 ? "good" : cloudNow.total < 75 ? "mid" : "bad",
+    });
+  if (local)
+    glance.push(
+      local.darkNow
+        ? { icon: "night", label: "Darkness", value: "Dark now", word: local.nextDarkEnd ? `until ${fmtClock(local.nextDarkEnd, tz)}` : "all night", tone: "good" }
+        : local.nextDarkStart
+          ? { icon: "night", label: "Darkness", value: `From ${fmtClock(local.nextDarkStart, tz)}`, word: `Sun ${degNum(local.sunElevation)}° now`, tone: "mid" }
+          : { icon: "night", label: "Darkness", value: "No dark sky", word: "Sun stays above −12°", tone: "bad" },
+    );
+  if (local) {
+    const up = local.moon.altitude > 0;
+    const bright = local.moon.illumination > 0.6;
+    glance.push({
+      icon: "moon",
+      label: "Moon",
+      value: `${Math.round(local.moon.illumination * 100)}%`,
+      word: !up ? "below horizon" : bright ? `up ${local.moon.altitude.toFixed(0)}° · washes out faint aurora` : `up ${local.moon.altitude.toFixed(0)}°`,
+      tone: !up || local.moon.illumination < 0.3 ? "good" : bright ? "bad" : "mid",
+    });
+  }
+  if (kpNow != null && need != null)
+    glance.push({
+      icon: "zap",
+      label: "Activity",
+      value: `Kp ${kpThirds(kpNow)}`,
+      word: !reachable ? "needs more than 9 here" : kpNow >= need ? `enough here (needs ${kpThirds(need)})` : `needs ${kpThirds(need)} here`,
+      tone: !reachable ? "bad" : kpNow >= need ? "good" : kpNow >= need - 1 ? "mid" : "bad",
+    });
+  const TONE_WORD: Record<Tone, string> = { good: "good", mid: "so-so", bad: "poor" };
+
   return (
     <div className="sky-card" aria-labelledby="verdict-heading">
       <SkyView cells={cells} lat={place.lat} lon={place.lon} local={local} theme={theme} />
@@ -116,60 +158,73 @@ export function SkyPanel({
               {LEVEL_WORD[v.level] ?? v.level}
             </span>
             <h1 id="verdict-heading">{v.headline}</h1>
-            <p className="reason">{v.reason}</p>
-            {sightNear && sightNear.count > 0 && (
-              <p className="sighting-near" role="note">
-                <Icon name="sparkles" size={14} /> {sightNear.count} visitor report{sightNear.count === 1 ? "" : "s"} within 300 km in the last hour
-                {sightNear.strongest ? ` · strongest: ${INTENSITY[sightNear.strongest].label.toLowerCase()}` : ""}
-                {sightNear.latest && now ? ` · latest ${relativeTime(sightNear.latest, now)}` : ""} <span className="faint">(unverified)</span>
-              </p>
-            )}
-            {call && (
-              <TonightCall
-                d={call}
-                action={<ShareButton place={place} call={call} best={bestStr} label="Share" className="button primary tonight-share" />}
-              />
-            )}
-            {now && <HourStrip hours={hours} nowMs={now.getTime()} tz={tz} />}
           </>
         ) : point?.status === "down" ? (
-          <>
-            <h1 id="verdict-heading">The aurora model is unavailable</h1>
-            <p className="reason">No current OVATION run from NOAA. The verdict returns as soon as one arrives; the outlook below still works.</p>
-          </>
+          <h1 id="verdict-heading">The aurora model is unavailable</h1>
         ) : (
           <h1 id="verdict-heading">Reading the sky over {place.label}…</h1>
         )}
-      </div>
-      <div className="verdict-actions">
-        <div style={{ marginBottom: 12 }}>
-          <SightingButton place={place} dark={local ? local.sunElevation < -6 : false} call={call} onReported={onReported} />
-        </div>
-        <div className="place-line">
-          <span className="chip">
-            <Icon name="locate" size={14} /> {place.label} · {formatLat(place.lat)} {formatLon(place.lon)}
-          </span>
-          {local && <span className="chip">magnetic lat {local.geomagneticLat.toFixed(1)}°</span>}
-          <button className="button ghost" type="button" onClick={onLocate}>
-            Use my location
+        <p className="place-sub">
+          <Icon name="locate" size={13} /> {place.label.split("(")[0].trim()} · {formatLat(place.lat)} {formatLon(place.lon)}
+          {local && ` · magnetic ${local.geomagneticLat.toFixed(1)}°`}{" "}
+          <button className="linkish" type="button" onClick={onLocate}>
+            use my location
           </button>
-          {!call && <ShareButton place={place} call={null} />}
-        </div>
-        <div style={{ marginTop: 14 }}>
-          <AlertButton place={place} />
-        </div>
-        <WatchMode level={v?.level ?? null} headline={v?.headline ?? null} setRed={setRed} />
-        {v && (
-          <p className="provenance" style={{ marginTop: 10 }}>
-            NOAA OVATION model for {formatUTC(v.forecastTime, now ?? undefined)} (solar wind measured{" "}
-            {formatUTC(v.observationTime, now ?? undefined)}). {v.overheadProbability}% overhead, {v.horizonProbability}% within
-            ~550 km poleward. Modeled, not a promise.
-            {point?.status === "stale" && <strong style={{ color: "var(--warn)" }}> <Icon name="warn" size={14} /> The model run is out of date.</strong>}
+        </p>
+        {v ? (
+          <p className="reason">{v.reason}</p>
+        ) : (
+          point?.status === "down" && <p className="reason">No current OVATION run from NOAA. The verdict returns as soon as one arrives; the outlook below still works.</p>
+        )}
+
+        {glance.length > 0 && (
+          <ul className="glance" aria-label="Conditions at a glance">
+            {glance.map((g) => (
+              <li key={g.label} className={`glance-item t-${g.tone}`}>
+                <span className="glance-icon" aria-hidden="true">
+                  {g.icon === "moon" && local ? <MoonIcon illumination={local.moon.illumination} waxing={local.moon.waxing} size={18} /> : <Icon name={g.icon as IconName} size={18} />}
+                </span>
+                <span className="glance-text">
+                  <span className="glance-label">
+                    {g.label} · <b>{TONE_WORD[g.tone]}</b>
+                  </span>
+                  <strong>{g.value}</strong>
+                  <span className="glance-word">{g.word}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+
+        {sightNear && sightNear.count > 0 && (
+          <p className="sighting-near" role="note">
+            <Icon name="sparkles" size={14} /> {sightNear.count} visitor report{sightNear.count === 1 ? "" : "s"} within 300 km in the last hour
+            {sightNear.strongest ? ` · strongest: ${INTENSITY[sightNear.strongest].label.toLowerCase()}` : ""}
+            {sightNear.latest && now ? ` · latest ${relativeTime(sightNear.latest, now)}` : ""} <span className="faint">(unverified)</span>
           </p>
         )}
+        {call && (
+          <TonightCall d={call} action={<ShareButton place={place} call={call} best={bestStr} label="Share" className="button primary tonight-share" />} />
+        )}
+        {now && <HourStrip hours={hours} nowMs={now.getTime()} tz={tz} />}
+      </div>
+
+      <div className="action-bar" role="group" aria-label="Actions">
+        <SightingButton place={place} dark={local ? local.sunElevation < -6 : false} call={call} onReported={onReported} />
+        <WatchMode level={v?.level ?? null} headline={v?.headline ?? null} setRed={setRed} />
+        {!call && <ShareButton place={place} call={null} />}
+      </div>
+      <div className="alert-slot">
+        <AlertButton place={place} />
       </div>
 
       <div className="facts">
+        {cells && (
+          <div className="fact fact-wide">
+            <LookCompass target={lookTarget(near10, place.lat, place.lon)} moon={local?.moon ?? null} />
+          </div>
+        )}
+
         <div className="fact">
           <span className="label">Kp needed here</span>
           {need != null ? (
@@ -197,53 +252,6 @@ export function SkyPanel({
         </div>
 
         <div className="fact">
-          <span className="label">Darkness</span>
-          {local ? (
-            local.darkNow ? (
-              <>
-                <span className="v">Dark now</span>
-                <span className="m">
-                  {local.nextDarkEnd ? `until ${fmtClock(local.nextDarkEnd, tz)} ${zn}` : "all night"} · Sun{" "}
-                  {degNum(local.sunElevation)}°
-                </span>
-              </>
-            ) : local.nextDarkStart ? (
-              <>
-                <span className="v">From {fmtClock(local.nextDarkStart, tz)}</span>
-                <span className="m">
-                  {zn} · until {local.nextDarkEnd ? fmtClock(local.nextDarkEnd, tz) : "—"} · Sun now {degNum(local.sunElevation)}°
-                </span>
-              </>
-            ) : (
-              <>
-                <span className="v">No dark sky</span>
-                <span className="m">The Sun stays above −12° in the next 36 h</span>
-              </>
-            )
-          ) : (
-            <span className="m">—</span>
-          )}
-        </div>
-
-        <div className="fact">
-          <span className="label">Moon</span>
-          {local ? (
-            <>
-              <span className="v" style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                <MoonIcon illumination={local.moon.illumination} waxing={local.moon.waxing} />
-                {Math.round(local.moon.illumination * 100)}%
-              </span>
-              <span className="m">
-                {local.moonPhase} · {local.moon.altitude > 0 ? `up, ${local.moon.altitude.toFixed(0)}° high` : "below the horizon"}
-                {local.moon.altitude > 0 && local.moon.illumination > 0.6 && " · washes out faint aurora"}
-              </span>
-            </>
-          ) : (
-            <span className="m">—</span>
-          )}
-        </div>
-
-        <div className="fact">
           <span className="label">Nearest aurora now</span>
           {near10 ? (
             <>
@@ -253,39 +261,59 @@ export function SkyPanel({
                 {near30 && !sameCell ? ` · ≥ 30%: ~${Math.round(near30.km / 10) * 10} km ${near30.compass}` : ""}
                 {gridMeta?.forecastTime && ` · OVATION ${formatUTC(gridMeta.forecastTime, now ?? undefined)}`}
               </span>
-              {gridMeta?.status === "stale" && <span className="asof stale"><Icon name="warn" size={12} /> Model run out of date</span>}
+              {gridMeta?.status === "stale" && (
+                <span className="asof stale">
+                  <Icon name="warn" size={12} /> Model run out of date
+                </span>
+              )}
             </>
           ) : (
             <span className="m">{cells ? "No cell reaches 10% anywhere right now" : "Loading the model…"}</span>
           )}
         </div>
 
-        {cells && (
-          <div className="fact" style={{ gridColumn: "1 / -1", borderRight: 0 }}>
-            <LookCompass target={lookTarget(near10, place.lat, place.lon)} moon={local?.moon ?? null} />
-          </div>
-        )}
-
-        <div className="fact" style={{ gridColumn: "1 / -1", borderRight: 0 }}>
-          <span className="label">Weather now</span>
+        <div className="fact fact-wide">
+          <span className="label">Weather now · Open-Meteo</span>
           {cloudNow ? (
-            <>
-              <span className="v">{cloudNow.total}%</span>
-              <span className="m">
-                low {cloudNow.low}% · mid {cloudNow.mid}% · high {cloudNow.high}%
-                {cloudNow.tempC != null && ` · ${degC(cloudNow.tempC)}`}
-                {cloudNow.feelsC != null && cloudNow.tempC != null && cloudNow.feelsC < cloudNow.tempC - 2 && ` (feels ${degC(cloudNow.feelsC)})`}
-                {cloudNow.windKmh != null && ` · wind ${Math.round(cloudNow.windKmh)} km/h`}
-                {cloudNow.precipProb != null && cloudNow.precipProb >= 20 && ` · ${cloudNow.precipProb}% rain/snow`} · Open-Meteo forecast
-              </span>
-            </>
+            <div className="night-stats wx">
+              <div className="ns">
+                <span className="ns-l">
+                  <Icon name="cloud" size={13} /> Cloud
+                </span>
+                <strong>{cloudNow.total}%</strong>
+                <span className="ns-s">
+                  low {cloudNow.low} · mid {cloudNow.mid} · high {cloudNow.high}%
+                </span>
+              </div>
+              <div className="ns">
+                <span className="ns-l">
+                  <Icon name="thermo" size={13} /> Temperature
+                </span>
+                <strong>{cloudNow.tempC != null ? degC(cloudNow.tempC) : "—"}</strong>
+                <span className="ns-s">{cloudNow.feelsC != null ? `feels ${degC(cloudNow.feelsC)}` : "feels-like n/a"}</span>
+              </div>
+              <div className="ns">
+                <span className="ns-l">
+                  <Icon name="wind" size={13} /> Wind
+                </span>
+                <strong>{cloudNow.windKmh != null ? `${Math.round(cloudNow.windKmh)} km/h` : "—"}</strong>
+                <span className="ns-s">{cloudNow.gustKmh != null ? `gusts ${Math.round(cloudNow.gustKmh)} km/h` : " "}</span>
+              </div>
+              <div className="ns">
+                <span className="ns-l">
+                  <Icon name="droplet" size={13} /> Rain / snow
+                </span>
+                <strong>{cloudNow.precipProb != null ? `${cloudNow.precipProb}%` : "—"}</strong>
+                <span className="ns-s">{cloudNow.visKm != null ? `visibility ${cloudNow.visKm} km` : "chance this hour"}</span>
+              </div>
+            </div>
           ) : (
             <span className="m">{outlook?.cloudsStatus === "unavailable" ? "Cloud forecast unavailable right now" : "Loading forecast…"}</span>
           )}
         </div>
 
         {v && local && (
-          <details className="fact camera" style={{ gridColumn: "1 / -1", borderRight: 0 }}>
+          <details className="fact camera fact-wide">
             <summary>
               <span className="label">Photograph it · starting settings for tonight</span>
             </summary>
@@ -307,35 +335,35 @@ export function SkyPanel({
           </details>
         )}
 
-        <div className="fact" style={{ gridColumn: "1 / -1", borderRight: 0 }}>
-          <span className="label">Best chance in the next 3 nights</span>
-          {outlook ? (
-            best?.best ? (
-              <>
-                <span className="v">
-                  {nightName(best.date, outlook.nights[0].date)}, {fmtClock(best.best.start, tz)}–{fmtClock(best.best.end, tz)} {zn}
-                </span>
-                <span className="m">
-                  NOAA forecasts Kp {kpThirds(best.best.kp)} ({best.best.kind}) vs ≈ {kpThirds(outlook.kpNeeded)} needed here
-                  {outlook.clouds?.bins[best.best.start] != null && ` · ${outlook.clouds.bins[best.best.start]}% cloud`}
-                  {" · "}
-                  <a href="#s-nights">see all nights</a>
-                </span>
-              </>
-            ) : (
-              <>
-                <span className="v">No good window yet</span>
-                <span className="m">
-                  NOAA&apos;s highest forecast is Kp {kpThirds(Math.max(0, ...outlook.nights.map((n) => n.maxKp)))}; this place needs ≈{" "}
-                  {outlook.reachable ? kpThirds(outlook.kpNeeded) : "more than 9"}. <a href="#s-nights">Night by night</a>
-                </span>
-              </>
-            )
-          ) : (
-            <span className="m">Loading the 3-night outlook…</span>
-          )}
-        </div>
+        <a className="fact fact-wide fact-link" href="#plan">
+          <span className="label">
+            <Icon name="calendar" size={13} /> Best of the next 3 nights
+          </span>
+          <span className="m">
+            {!outlook
+              ? "Loading the 3-night outlook…"
+              : best?.best
+                ? `${nightName(best.date, outlook.nights[0].date)}, ${fmtClock(best.best.start, tz)}–${fmtClock(best.best.end, tz)} ${zn} · NOAA Kp ${kpThirds(best.best.kp)} (${best.best.kind})${outlook.clouds?.bins[best.best.start] != null ? ` · ${outlook.clouds.bins[best.best.start]}% cloud` : ""}`
+                : `No good window yet — NOAA's highest is Kp ${kpThirds(Math.max(0, ...outlook.nights.map((n) => n.maxKp)))}`}
+          </span>
+          <span className="fact-go" aria-hidden="true">
+            Plan →
+          </span>
+        </a>
       </div>
+
+      {v && (
+        <p className="provenance sky-foot">
+          NOAA OVATION model for {formatUTC(v.forecastTime, now ?? undefined)} (solar wind measured {formatUTC(v.observationTime, now ?? undefined)}).{" "}
+          {v.overheadProbability}% overhead, {v.horizonProbability}% within ~550 km poleward. Modeled, not a promise.
+          {point?.status === "stale" && (
+            <strong style={{ color: "var(--warn)" }}>
+              {" "}
+              <Icon name="warn" size={14} /> The model run is out of date.
+            </strong>
+          )}
+        </p>
+      )}
     </div>
   );
 }

@@ -73,7 +73,7 @@ export function decide(
     return { call: "stay", title: "Not enough activity this far from the pole", reasons, dress };
   }
   if (cloud != null && cloud >= 85) {
-    return { call: "stay", title: "Clouds will likely hide it", reasons: [`${cloud}% cloud forecast while dark`, `Activity would be enough (Kp ${best!.kp.toFixed(1)}; this place needs ${needText(needKp)})`, "Check “clearer skies within a drive” below"], dress };
+    return { call: "stay", title: "Clouds will likely hide it", reasons: [`${cloud}% cloud forecast while dark`, `Activity would be enough (Kp ${best!.kp.toFixed(1)}; this place needs ${needText(needKp)})`, "A clearer spot may be within a drive — see Plan › Clearer skies in the live view"], dress };
   }
   const window = bestHour
     ? `best hour ${fmtClock(bestHour.time, tz)} ${zoneName(tz)}${bestHour.cloud != null ? ` (${bestHour.cloud}% cloud)` : ""}`
