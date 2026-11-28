@@ -21,6 +21,7 @@ export function MonthPlanner({ lat, lon, label }: { lat: number; lon: number; la
   const r = useResource<R>(`/v1/aurora/month?lat=${lat}&lon=${lon}`, { every: 6 * 3600_000, lazyRef: lazy });
   const d = r.data;
   const nights = d?.nights ?? [];
+  const maxScore = nights.reduce((m, n) => Math.max(m, n.score), 0);
   const top = [...nights].filter((n) => n.score > 0.15).sort((a, b) => b.score - a.score).slice(0, 3);
   const rank = new Map(top.map((n, i) => [n.date, i + 1]));
   const lead = nights.length ? (new Date(nights[0].date + "T00:00:00Z").getUTCDay() + 6) % 7 : 0;
@@ -87,6 +88,7 @@ export function MonthPlanner({ lat, lon, label }: { lat: number; lon: number; la
                 key={n.date}
                 role="cell"
                 className={`day mday lvl-${n.level} ${rank.has(n.date) ? "top" : ""}`}
+                style={{ ["--s" as string]: maxScore > 0 ? Math.max(0, n.score) / maxScore : 0 }}
                 title={`${n.date}: NOAA largest Kp ${n.maxKp} (needs ${kpThirds(d.kpNeeded)}), ${n.darkHours} h dark, Moon ${Math.round(n.moonIllumination * 100)}% up ${n.moonUpHours} h`}
               >
                 <span className="d">
@@ -98,11 +100,15 @@ export function MonthPlanner({ lat, lon, label }: { lat: number; lon: number; la
                   <MoonIcon illumination={n.moonIllumination} waxing={false} size={11} /> {Math.round(n.moonIllumination * 100)}% ·{" "}
                   {WORD[n.level]}
                 </span>
+                <span className="mscore" aria-hidden="true">
+                  <i />
+                </span>
               </div>
             ))}
           </div>
           <p className="provenance" style={{ marginTop: 8 }}>
-            Ranking = Kp level vs this place × hours of darkness × how much moonlight falls in them. NOAA&apos;s 27-day outlook
+            Shading and the bar under each day = its ranking score (Kp level vs this place × hours of darkness × how much moonlight falls
+            in them), relative to the best day here. NOAA&apos;s 27-day outlook
             repeats the Sun&apos;s last rotation; treat it as a hint for planning, then use the 3-night view as the date nears.
           </p>
         </>

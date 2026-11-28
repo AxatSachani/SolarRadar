@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import type { Place } from "@/lib/types";
+import { Icon } from "./Icon";
 
 // "Tell me when aurora may be visible here" — Web Push (D-017, D-024), for up
 // to 5 places per browser (home, cabin, trip). We store only the push
@@ -178,7 +179,7 @@ export function AlertButton({ place }: { place: Place }) {
     <div className="alertbox">
       {places.length > 0 && (
         <div className="place-line" style={{ marginTop: 0, marginBottom: 8 }}>
-          <span className="chip aurora">● Alerts on</span>
+          <span className="chip aurora"><Icon name="live" size={10} /> Alerts on</span>
           {places.map((p) => (
             <span key={`${p.lat},${p.lon}`} className="chip" title={LEVELS.find((l) => l.v === p.level)?.t}>
               {p.label}
@@ -206,7 +207,7 @@ export function AlertButton({ place }: { place: Place }) {
         ) : null}
         {!here && places.length < MAX_PLACES && (
           <button className={`button ${places.length ? "" : "primary"}`} type="button" onClick={add} disabled={state === "busy"}>
-            {state === "busy" ? "Working…" : places.length ? `+ Add ${short(place.label)}` : "🔔 Alert me"}
+            {state === "busy" ? "Working…" : places.length ? `+ Add ${short(place.label)}` : (<><Icon name="bell" /> Alert me</>)}
           </button>
         )}
         {!here && places.length >= MAX_PLACES && <span className="small faint">Up to {MAX_PLACES} places per device.</span>}

@@ -3,6 +3,7 @@
 import type { Night, OutlookResponse } from "@/lib/types";
 import { fmtClock, fmtDay, kpThirds, nightName, zoneName } from "@/lib/format";
 import { MoonIcon } from "./ui";
+import { Icon } from "./Icon";
 import { useResource } from "@/lib/useResource";
 import { bestNightIndex, levelRank } from "@/lib/nights";
 import { darkWeather, degC } from "@/lib/decision";
@@ -156,7 +157,7 @@ function NightCard({
           <h3>{nightName(n.date, first)}</h3>
           <span className="when">{n.darkStart ? `${fmtDay(n.darkStart, tz)} → ${n.darkEnd ? fmtDay(n.darkEnd, tz).slice(0, 3) : ""} morning` : n.date}</span>
         </div>
-        <span className={`verdict-level lvl-${n.level}`}>{best ? "★ " : ""}{LEVEL_TEXT[n.level]}</span>
+        <span className={`verdict-level lvl-${n.level}`}>{best && <Icon name="star" size={12} />} {LEVEL_TEXT[n.level]}</span>
       </div>
 
       <svg viewBox={`0 0 ${W} ${H}`} className="timeline" role="img" aria-label={`Timeline for ${nightName(n.date, first)}`}>
@@ -241,47 +242,81 @@ function NightCard({
 
       <p className="small muted">{sentence}</p>
 
-      <dl className="kv">
-        <dt>Best window</dt>
-        <dd>
-          {n.best && n.best.level !== "daylight"
-            ? `${fmtClock(n.best.start, tz)}–${fmtClock(n.best.end, tz)} · Kp ${kpThirds(n.best.kp)} ${n.best.kind}`
-            : "—"}
-        </dd>
-        <dt>Dark sky</dt>
-        <dd>
-          {n.darkStart && n.darkEnd ? `${fmtClock(n.darkStart, tz)}–${fmtClock(n.darkEnd, tz)} · ${n.darkHours} h` : "none"}
-        </dd>
-        <dt>NOAA storm odds</dt>
-        <dd>
-          {stormState === "loading"
+      {(() => {
+        const w = clouds ? darkWeather(clouds.hours, n) : null;
+        const stormSub =
+          stormState === "loading"
             ? "loading…"
             : stormState === "unavailable"
               ? "unavailable right now"
               : storm
-                ? `${storm.minor}% G1 · ${storm.moderate}% G2 · ${storm.strong}% G3+ (${new Date(storm.date + "T12:00:00Z").toUTCString().slice(0, 11)} UTC${stormIssued ? `, issued ${stormIssued.slice(11, 16)} UTC` : ""})${stormState === "stale" ? " ⚠ out of date" : ""}`
-                : "not in NOAA's current 3-day forecast"}
-        </dd>
-        <dt>Clouds</dt>
-        <dd>{cloudMean != null ? `${cloudMean}% average while dark` : "no forecast"}</dd>
-        <dt>Out there</dt>
-        <dd>
-          {(() => {
-            const w = clouds ? darkWeather(clouds.hours, n) : null;
-            if (!w || w.minTemp == null) return "no forecast";
-            const parts = [`down to ${degC(w.minTemp)}`];
-            if (w.minFeels != null && w.minFeels < w.minTemp - 2) parts.push(`feels ${degC(w.minFeels)}`);
-            if (w.maxWind != null) parts.push(`wind to ${Math.round(w.maxWind)} km/h`);
-            if (w.maxPrecip != null && w.maxPrecip >= 20) parts.push(`${w.maxPrecip}% rain/snow`);
-            return parts.join(" · ");
-          })()}
-        </dd>
-        <dt>Moon</dt>
-        <dd style={{ display: "flex", alignItems: "center", gap: 6 }}>
-          <MoonIcon illumination={n.moonIllumination} waxing={/waxing|first/.test(n.moonPhase)} size={14} />
-          {Math.round(n.moonIllumination * 100)}% · up {n.moonUpHours} h of {n.darkHours} h dark
-        </dd>
-      </dl>
+                ? `G2 ${storm.moderate}% · G3+ ${storm.strong}%${stormIssued ? ` · issued ${stormIssued.slice(11, 16)} UTC` : ""}${stormState === "stale" ? " · out of date" : ""}`
+                : "beyond NOAA's 3-day forecast";
+        return (
+          <div className="night-stats">
+            <div className="ns">
+              <span className="ns-l">
+                <Icon name="clock" size={13} /> Best window
+              </span>
+              <strong>{n.best && n.best.level !== "daylight" ? `${fmtClock(n.best.start, tz)}–${fmtClock(n.best.end, tz)}` : "—"}</strong>
+              <span className="ns-s">{n.best && n.best.level !== "daylight" ? `Kp ${kpThirds(n.best.kp)} ${n.best.kind}` : "no dark window"}</span>
+            </div>
+            <div className="ns">
+              <span className="ns-l">
+                <Icon name="night" size={13} /> Dark sky
+              </span>
+              <strong>{n.darkStart && n.darkEnd ? `${n.darkHours} h` : "none"}</strong>
+              <span className="ns-s">{n.darkStart && n.darkEnd ? `${fmtClock(n.darkStart, tz)}–${fmtClock(n.darkEnd, tz)}` : "Sun stays above −12°"}</span>
+            </div>
+            <div className="ns">
+              <span className="ns-l">
+                <Icon name="zap" size={13} /> Storm odds (NOAA)
+              </span>
+              <strong>{storm && stormState !== "unavailable" && stormState !== "loading" ? `G1 ${storm.minor}%` : "—"}</strong>
+              <span className="ns-s">{stormSub}</span>
+            </div>
+            <div className="ns">
+              <span className="ns-l">
+                <Icon name="cloud" size={13} /> Clouds
+              </span>
+              <strong>{cloudMean != null ? `${cloudMean}%` : "—"}</strong>
+              {cloudMean != null ? (
+                <span className="ns-bar" aria-hidden="true">
+                  <i style={{ width: `${cloudMean}%`, background: cloudMean >= 85 ? "var(--text-2)" : cloudMean >= 50 ? "color-mix(in srgb, var(--text-2) 70%, var(--aurora))" : "var(--aurora)" }} />
+                </span>
+              ) : (
+                <span className="ns-s">no forecast</span>
+              )}
+            </div>
+            <div className="ns">
+              <span className="ns-l">
+                <Icon name="thermo" size={13} /> Out there
+              </span>
+              <strong>{w?.minTemp != null ? degC(w.minTemp) : "—"}</strong>
+              <span className="ns-s">
+                {w?.minTemp == null
+                  ? "no forecast"
+                  : [
+                      w.minFeels != null && w.minFeels < w.minTemp - 2 ? `feels ${degC(w.minFeels)}` : null,
+                      w.maxWind != null ? `wind ${Math.round(w.maxWind)} km/h` : null,
+                      w.maxPrecip != null && w.maxPrecip >= 20 ? `${w.maxPrecip}% rain/snow` : null,
+                    ]
+                      .filter(Boolean)
+                      .join(" · ") || "calm"}
+              </span>
+            </div>
+            <div className="ns">
+              <span className="ns-l">
+                <MoonIcon illumination={n.moonIllumination} waxing={/waxing|first/.test(n.moonPhase)} size={13} /> Moon
+              </span>
+              <strong>{Math.round(n.moonIllumination * 100)}%</strong>
+              <span className="ns-s">
+                up {n.moonUpHours} h of {n.darkHours} h dark
+              </span>
+            </div>
+          </div>
+        );
+      })()}
     </article>
   );
 }

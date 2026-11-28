@@ -5,6 +5,7 @@ import type { CME, EnlilResponse, FeedStatus } from "@/lib/types";
 import { fmtDuration, formatUTC, kpThirds } from "@/lib/format";
 import { useResource } from "@/lib/useResource";
 import { StatusChip } from "./ui";
+import { Icon } from "./Icon";
 
 // Coronal mass ejections from NASA DONKI. Arrival times are WSA-Enlil MODEL
 // output (newest run per CME) and are always labeled as such; the typical
@@ -181,7 +182,7 @@ function EnlilPlayer() {
           </div>
           <div className="player">
             <button className="button" type="button" onClick={() => setPlaying((p) => !p)} aria-pressed={playing}>
-              {playing ? "❚❚ Pause" : "▶ Play"}
+              <Icon name={playing ? "pause" : "play"} size={12} /> {playing ? "Pause" : "Play"}
             </button>
             <input
               type="range"

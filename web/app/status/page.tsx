@@ -3,6 +3,7 @@ import { SiteHeader } from "@/components/SiteHeader";
 import { getNow } from "@/lib/api";
 import { formatUTC, kpThirds } from "@/lib/format";
 import type { FeedStatus } from "@/lib/types";
+import { Icon } from "@/components/Icon";
 
 // "Verify our data": every feed's health and source, plus our headline values
 // next to links to NOAA's own pages, so anyone can spot-check us (CLAUDE.md §6).
@@ -95,7 +96,7 @@ export default async function Status() {
                     <td className="mono faint">{c.when ? formatUTC(c.when) : "—"}</td>
                     <td>
                       <a href={c.url} target="_blank" rel="noreferrer">
-                        {c.noaa} ↗
+                        {c.noaa} <Icon name="external" size={12} />
                       </a>
                     </td>
                   </tr>

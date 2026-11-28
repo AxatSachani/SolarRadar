@@ -5,6 +5,7 @@ import type { Decision } from "@/lib/decision";
 import type { Place, SightingIntensity } from "@/lib/types";
 import { INTENSITIES, INTENSITY } from "@/lib/sightings";
 import { ShareButton } from "./ShareButton";
+import { Icon } from "./Icon";
 
 // "I see aurora" (D-032). One tap opens four big choices; the report is for
 // the place on screen, rounded to ~100 km. It is shown to others as an
@@ -72,7 +73,7 @@ export function SightingButton({
           disabled={!dark}
           aria-describedby={dark ? undefined : "sighting-closed"}
         >
-          <span aria-hidden="true">✦</span> I see aurora
+          <Icon name="sparkles" /> I see aurora
         </button>
         {!dark && (
           <span id="sighting-closed" className="small faint">
@@ -108,7 +109,7 @@ export function SightingButton({
       <div className="sighting-head">
         <strong>What do you see near {name}?</strong>
         <button className="button ghost" type="button" aria-label="Cancel" onClick={() => setSt({ kind: "idle" })}>
-          ✕
+          <Icon name="x" />
         </button>
       </div>
       <div className="sighting-choices" role="group" aria-label="How strong is it?">

@@ -25,6 +25,7 @@ import { nearestAurora } from "@/lib/sky";
 import { bestNightIndex } from "@/lib/nights";
 import { useMemo } from "react";
 import { briefing } from "@/lib/briefing";
+import { Icon } from "./Icon";
 
 const LEVEL_WORD: Record<string, string> = {
   likely: "Likely now",
@@ -118,7 +119,7 @@ export function SkyPanel({
             <p className="reason">{v.reason}</p>
             {sightNear && sightNear.count > 0 && (
               <p className="sighting-near" role="note">
-                <span aria-hidden="true">✦</span> {sightNear.count} visitor report{sightNear.count === 1 ? "" : "s"} within 300 km in the last hour
+                <Icon name="sparkles" size={14} /> {sightNear.count} visitor report{sightNear.count === 1 ? "" : "s"} within 300 km in the last hour
                 {sightNear.strongest ? ` · strongest: ${INTENSITY[sightNear.strongest].label.toLowerCase()}` : ""}
                 {sightNear.latest && now ? ` · latest ${relativeTime(sightNear.latest, now)}` : ""} <span className="faint">(unverified)</span>
               </p>
@@ -146,7 +147,7 @@ export function SkyPanel({
         </div>
         <div className="place-line">
           <span className="chip">
-            ⌖ {place.label} · {formatLat(place.lat)} {formatLon(place.lon)}
+            <Icon name="locate" size={14} /> {place.label} · {formatLat(place.lat)} {formatLon(place.lon)}
           </span>
           {local && <span className="chip">magnetic lat {local.geomagneticLat.toFixed(1)}°</span>}
           <button className="button ghost" type="button" onClick={onLocate}>
@@ -163,7 +164,7 @@ export function SkyPanel({
             NOAA OVATION model for {formatUTC(v.forecastTime, now ?? undefined)} (solar wind measured{" "}
             {formatUTC(v.observationTime, now ?? undefined)}). {v.overheadProbability}% overhead, {v.horizonProbability}% within
             ~550 km poleward. Modeled, not a promise.
-            {point?.status === "stale" && <strong style={{ color: "var(--warn)" }}> ⚠ The model run is out of date.</strong>}
+            {point?.status === "stale" && <strong style={{ color: "var(--warn)" }}> <Icon name="warn" size={14} /> The model run is out of date.</strong>}
           </p>
         )}
       </div>
@@ -252,7 +253,7 @@ export function SkyPanel({
                 {near30 && !sameCell ? ` · ≥ 30%: ~${Math.round(near30.km / 10) * 10} km ${near30.compass}` : ""}
                 {gridMeta?.forecastTime && ` · OVATION ${formatUTC(gridMeta.forecastTime, now ?? undefined)}`}
               </span>
-              {gridMeta?.status === "stale" && <span className="asof stale">⚠ Model run out of date</span>}
+              {gridMeta?.status === "stale" && <span className="asof stale"><Icon name="warn" size={12} /> Model run out of date</span>}
             </>
           ) : (
             <span className="m">{cells ? "No cell reaches 10% anywhere right now" : "Loading the model…"}</span>
@@ -365,7 +366,7 @@ function Welcome({
         </p>
         <div className="place-line" style={{ marginTop: 20 }}>
           <button className="button primary" type="button" onClick={onLocate}>
-            ⌖ Check my location
+            <Icon name="locate" /> Check my location
           </button>
           <span className="faint small">or search any town above, or pick:</span>
         </div>

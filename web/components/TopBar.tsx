@@ -7,6 +7,7 @@ import { PLACES } from "@/lib/places";
 import { Logo } from "./ui";
 import { VIEWS, hashFor, type Route, type ViewId } from "@/lib/views";
 import { ViewIcon } from "./ViewIcon";
+import { Icon } from "./Icon";
 
 
 export type SelectedPlace = Place & { tz?: string };
@@ -217,7 +218,7 @@ function PlaceSearch({ onPlace, onLocate }: { onPlace: (p: SelectedPlace) => voi
               setOpen(false);
             }}
           >
-            <span>⌖ Use my location</span>
+            <span><Icon name="locate" size={14} /> Use my location</span>
             <span className="sub">Rounded to ~100 km on your device before it is sent</span>
           </li>
           {status === "loading" && <li className="sub">Searching…</li>}

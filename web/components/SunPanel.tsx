@@ -8,6 +8,7 @@ import { FlareTimeline } from "./FlareTimeline";
 import { useResource } from "@/lib/useResource";
 import { AsOf } from "./AsOf";
 import { TimeSeries } from "./TimeSeries";
+import { Icon } from "./Icon";
 
 // Photospheric disk radius as a fraction of the 1024-px SDO "latest" frame
 // (D-015): from instrument plate scales (976″ ÷ 2.4″/px AIA, ÷ 2.016″/px HMI)
@@ -66,7 +67,7 @@ export function SunPanel({ data, regions, now }: { data: Now; regions: RegionsRe
             </button>
             {sun?.movieUrl && (
               <button className="button" type="button" aria-pressed={movie} onClick={() => setMovie((v) => !v)}>
-                {movie ? "■ Still image" : `▶ Last 48 h (${((sun.movieBytes ?? 0) / 1e6).toFixed(1)} MB)`}
+                <Icon name={movie ? "stop" : "play"} size={12} /> {movie ? "Still image" : `Last 48 h (${((sun.movieBytes ?? 0) / 1e6).toFixed(1)} MB)`}
               </button>
             )}
           </div>

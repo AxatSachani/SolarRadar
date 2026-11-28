@@ -6,6 +6,7 @@ import { verdictsFor } from "@/lib/verdict";
 import { CITIES } from "@/lib/cities";
 import { formatUTC, kpThirds } from "@/lib/format";
 import { geomagneticLatitude, kpNeeded } from "@/lib/geomag";
+import { Icon } from "@/components/Icon";
 
 export const revalidate = 300;
 
@@ -93,7 +94,21 @@ export default async function CitiesIndex() {
                   <td>
                     {live ? (
                       <span className={`small lvl-${live.get(c.slug)}`}>
-                        {{ likely: "● likely", possible: "● possible", low: "◐ small chance", unlikely: "–", not_now: "daylight" }[live.get(c.slug) ?? "unlikely"]}
+                        {(() => {
+                          const lv = live.get(c.slug) ?? "unlikely";
+                          const word = { likely: "likely", possible: "possible", low: "small chance", unlikely: "–", not_now: "daylight" }[lv];
+                          return lv === "likely" || lv === "possible" ? (
+                            <>
+                              <Icon name="live" size={10} /> {word}
+                            </>
+                          ) : lv === "low" ? (
+                            <>
+                              <Icon name="halfmoon" size={11} /> {word}
+                            </>
+                          ) : (
+                            word
+                          );
+                        })()}
                       </span>
                     ) : (
                       <span className="faint">—</span>
@@ -103,11 +118,11 @@ export default async function CitiesIndex() {
                     {margin == null ? (
                       <span className="faint">{need.reachable ? "—" : "out of range"}</span>
                     ) : margin >= 1 ? (
-                      <span className="chip aurora">● in range</span>
+                      <span className="chip aurora"><Icon name="live" size={10} /> in range</span>
                     ) : margin >= 0 ? (
-                      <span className="chip aurora">● just in range</span>
+                      <span className="chip aurora"><Icon name="live" size={10} /> just in range</span>
                     ) : margin >= -1 ? (
-                      <span className="chip warn">◐ camera only</span>
+                      <span className="chip warn"><Icon name="halfmoon" size={11} /> camera only</span>
                     ) : (
                       <span className="faint">needs {kpThirds(need.kp - (max24 ?? 0))} more</span>
                     )}

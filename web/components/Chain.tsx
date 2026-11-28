@@ -6,6 +6,7 @@ import { Sparkline, StatusChip } from "./ui";
 import { Bullet, SCALES } from "./Bullet";
 import { SolarWindStream } from "./SolarWindStream";
 import { briefing } from "@/lib/briefing";
+import { Icon } from "./Icon";
 
 // From the Sun to your sky, in four measured steps. Each stage's sentence is
 // derived from its numbers by fixed rules (no free text), so it can never
@@ -125,7 +126,7 @@ export function Chain({ data, regions, now }: { data: Now; regions: RegionsRespo
           <p className="say">{windSay}</p>
           {d.shock && (
             <p className="small" style={{ color: "var(--aurora-high)" }} role="note">
-              ⚡ Possible shock at L1 {formatUTC(d.shock.time, now ?? undefined)}: speed {d.shock.speedBefore}→{d.shock.speedAfter} km/s, density
+              <Icon name="zap" size={14} /> Possible shock at L1 {formatUTC(d.shock.time, now ?? undefined)}: speed {d.shock.speedBefore}→{d.shock.speedAfter} km/s, density
               ×{d.shock.densityRatio}, field ×{d.shock.btRatio}
               {now && Date.parse(d.shock.arrivesAt) > now.getTime() ? ` — reaches Earth ≈ ${formatUTC(d.shock.arrivesAt, now)}` : ""}. Automatic
               detection: often a CME arriving; watch Bz.

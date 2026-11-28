@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { Icon } from "./Icon";
 
 // Share a live card (app/card/[kind]): preview in three formats, send the
 // IMAGE itself through the phone's share sheet (what spreads on WhatsApp /

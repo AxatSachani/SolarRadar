@@ -3,6 +3,7 @@
 import { useRef } from "react";
 import type { FeedStatus } from "@/lib/types";
 import { useResource } from "@/lib/useResource";
+import { Icon } from "./Icon";
 
 const NAMES: Record<string, string> = {
   kp_3h: "Kp observed",
@@ -40,7 +41,7 @@ export function StatusFooter({ attribution }: { attribution: string[] }) {
     lazyRef: ref,
   });
   const word: Record<FeedStatus, string> = { fresh: "live", stale: "out of date", down: "unavailable" };
-  const mark: Record<FeedStatus, string> = { fresh: "✓", stale: "!", down: "✕" };
+  const mark = { fresh: "check", stale: "warn", down: "x" } as const;
   const feeds = h.data?.feeds ?? [];
   const counts = feeds.reduce((m, f) => ({ ...m, [f.status]: (m[f.status] ?? 0) + 1 }), {} as Record<string, number>);
   return (
@@ -52,7 +53,7 @@ export function StatusFooter({ attribution }: { attribution: string[] }) {
         <ul className="feeds">
           {feeds.map((f) => (
             <li key={f.id} className={f.status}>
-              <span aria-hidden="true">{mark[f.status]}</span>
+              <Icon name={mark[f.status]} size={12} />
               {name(f.id)}: {word[f.status]}
             </li>
           ))}

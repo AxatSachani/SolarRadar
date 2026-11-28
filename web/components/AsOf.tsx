@@ -1,5 +1,6 @@
 import type { FeedStatus } from "@/lib/types";
 import { formatUTC, relativeTime } from "@/lib/format";
+import { Icon } from "./Icon";
 
 // ---------- provenance line, used under every value (§2.3) ----------
 
@@ -17,13 +18,13 @@ export function AsOf({
   source?: string;
 }) {
   if (status === "down" || !time) {
-    return <span className="asof down">⚠ Unavailable: no recent data from the source</span>;
+    return <span className="asof down"><Icon name="warn" size={12} /> Unavailable: no recent data from the source</span>;
   }
   const rel = now ? ` (${relativeTime(time, now)})` : "";
   if (status === "stale") {
     return (
       <span className="asof stale">
-        ⚠ Out of date: last reading {formatUTC(time, now ?? undefined)}
+        <Icon name="warn" size={12} /> Out of date: last reading {formatUTC(time, now ?? undefined)}
         {rel}
       </span>
     );

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { Icon } from "./Icon";
 
 // Watch mode: for people waiting outside. Keeps the screen awake (Screen Wake
 // Lock), switches to night vision, and when the live verdict for this place
@@ -112,7 +113,7 @@ export function WatchMode({ level, headline, setRed }: { level: string | null; h
   return (
     <div className="watch">
       <button className="button" type="button" aria-pressed={on} onClick={toggle}>
-        {on ? "◉ Watching…" : "◎ Watch mode"}
+        <Icon name="eye" /> {on ? "Watching…" : "Watch mode"}
       </button>
       <span className="small faint">{on ? "Tap to stop" : "Screen on, red light, chime when it improves"}</span>
       {note && (

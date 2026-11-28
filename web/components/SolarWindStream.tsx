@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { Icon } from "./Icon";
 
 // The Sun → L1 → Earth chain, animated from MEASURED values only:
 //   particle speed   ∝ solar-wind speed (km/s, DSCOVR/ACE at L1)
@@ -282,7 +283,7 @@ export function SolarWindStream(props: Props) {
           <i className="k-ring" /> glow at Earth: coupling {p.coupling != null ? p.coupling.toFixed(1) : "—"} · aurora power {p.power != null ? `${Math.round(p.power)} GW` : "—"}
         </span>
         <span className="faint">
-          Motion is scaled to fit; distances not to scale.{p.stale ? " ⚠ Some measurements are out of date." : ""}
+          Motion is scaled to fit; distances not to scale.{p.stale && (<> <Icon name="warn" size={12} /> Some measurements are out of date.</>)}
         </span>
       </figcaption>
     </figure>

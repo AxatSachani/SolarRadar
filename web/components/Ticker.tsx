@@ -1,6 +1,7 @@
 import type { FeedStatus, Now } from "@/lib/types";
 import { kpThirds, relativeTime } from "@/lib/format";
 import { LiveValue } from "./LiveValue";
+import { Icon } from "./Icon";
 
 // The instrument strip: every headline number at a glance, each with a
 // one-word state. A missing value shows "—" plus why, never a placeholder.
@@ -146,7 +147,7 @@ export function Ticker({ data, now, stale = false }: { data: Now; now: Date | nu
             <LiveValue value={c.value} />
             {c.value && c.unit && <small>{c.unit}</small>}
           </span>
-          <span className="s">{c.status === "down" ? "unavailable" : c.status === "stale" || stale ? "⚠ out of date" : c.state}</span>
+          <span className="s">{c.status === "down" ? "unavailable" : c.status === "stale" || stale ? (<><Icon name="warn" size={11} /> out of date</>) : c.state}</span>
         </div>
       ))}
     </div>

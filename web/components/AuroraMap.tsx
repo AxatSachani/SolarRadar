@@ -25,6 +25,7 @@ import {
 } from "@/lib/auroraMap";
 import { AsOf } from "./AsOf";
 import dynamic from "next/dynamic";
+import { Icon } from "./Icon";
 // The globe is opt-in: its code loads only when someone switches to it.
 const GlobeView = dynamic(() => import("./GlobeView").then((m) => m.GlobeView), { ssr: false });
 
@@ -512,16 +513,16 @@ export function AuroraMap({
         </div>
         {replay ? (
           <button className="button" type="button" onClick={() => setReplay(null)}>
-            ● Back to live
+            <Icon name="live" size={12} /> Back to live
           </button>
         ) : (
           <button className="button" type="button" onClick={startReplay} disabled={!grid?.cells}>
-            ⟲ Replay last 6 h
+            <Icon name="replay" /> Replay last 6 h
           </button>
         )}
         {mode === "polar" && (
           <button className="button" type="button" aria-pressed={whatIf != null} onClick={() => (whatIf == null ? setWhatIf(Math.max(5, Math.round((kpNow ?? 5) * 3) / 3)) : (setWhatIf(null), setSweeping(false)))}>
-            {whatIf == null ? "What if Kp were…" : "✕ What-if"}
+            {whatIf == null ? "What if Kp were…" : (<><Icon name="x" /> What-if</>)}
           </button>
         )}
         <ShareSheet kind="now" path="/now" name="aurora-map" text="Where the aurora is right now, from NOAA's live model:" defaultFormat="square" label="Share map" />
@@ -546,7 +547,7 @@ export function AuroraMap({
               aria-valuetext={`Kp ${kpThirds(whatIf)}`}
             />
             <button className="button ghost" type="button" onClick={() => setSweeping(true)} disabled={sweeping}>
-              ▶ Sweep 0–9
+              <Icon name="play" size={12} /> Sweep 0–9
             </button>
           </div>
           <p className="small" aria-live="polite">
@@ -573,7 +574,7 @@ export function AuroraMap({
             aria-pressed={replay.playing}
             onClick={() => setReplay((r) => r && { ...r, playing: !r.playing, i: !r.playing && r.i >= r.frames.length - 1 ? 0 : r.i })}
           >
-            {replay.playing ? "❚❚" : "▶"}
+            <Icon name={replay.playing ? "pause" : "play"} size={14} />
           </button>
           <input
             type="range"
@@ -684,7 +685,7 @@ export function AuroraMap({
               : resp?.forecastTime && ` for ${formatUTC(resp.forecastTime, now ?? undefined)}`}
             {resp?.observationTime && `, from solar wind measured ${formatUTC(resp.observationTime, now ?? undefined)}`}.
             A forecast, not a guarantee. <AsOf time={resp?.dataTime} status={resp?.status ?? "down"} now={now} prefix="model run" />
-            {error && <span className="asof stale"> ⚠ {error} Showing the last map we received.</span>}
+            {error && <span className="asof stale"> <Icon name="warn" size={12} /> {error} Showing the last map we received.</span>}
           </p>
           <p className="provenance">Coastlines: Natural Earth.</p>
         </div>
