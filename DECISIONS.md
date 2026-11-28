@@ -561,3 +561,15 @@ first, Kp needed + nearest aurora, weather tiles, photo settings, a link to
 Plan instead of a duplicate best-night block) → model provenance last.
 Separate Darkness/Moon facts removed (the glance row carries them). The
 call's "clearer skies … below" text now names where that section lives.
+
+## D-036 · Live map view layout (2026-11-28)
+
+The map's side column held one sentence, a seven-row key and fine print,
+leaving most of it empty, while the live places sat as a chip wall below the
+fold. Now the side column carries: summary tiles (strongest cell and where,
+the view line's furthest dark reach, hemispheric power, visitor reports), a
+one-line segmented colour scale with the other symbols on one row, then the
+ranked live-places list (bars, level words, show-all) next to the map. The
+toolbar is split into "view" and "tools" groups; the map column is sticky
+on desktop. The list now sorts by the number it displays (max of overhead
+and horizon), so ranks never contradict the percentages.

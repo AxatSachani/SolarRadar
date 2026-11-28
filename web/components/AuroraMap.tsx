@@ -69,6 +69,8 @@ export function AuroraMap({
   gridError,
   kpNow = null,
   sightings = null,
+  power = null,
+  aside,
 }: {
   place: Place | null;
   onPick: (p: Place) => void;
@@ -80,6 +82,10 @@ export function AuroraMap({
   kpNow?: number | null;
   /** Visitor reports, last 3 h — unverified (D-032). */
   sightings?: SightingCell[] | null;
+  /** NOAA hemispheric auroral power now, GW (Map view summary tiles). */
+  power?: { north: number | null; south: number | null; time: string | null } | null;
+  /** Extra content for the side column (the Map view puts the live places list here). */
+  aside?: React.ReactNode;
 }) {
   const [showReports, setShowReports] = useState(true);
   const sectionRef = useRef<HTMLElement>(null);
@@ -449,29 +455,25 @@ export function AuroraMap({
   }, [proj, cells, sun, land, line, place, hemi, size, theme, wiLine, whatIf, sightings, showReports, replay]);
 
   // ---- words: the map's text alternative and caption (§2.7) ----
-  const summary = useMemo(() => {
+  const stats = useMemo(() => {
     if (!cells || !line || !sun) return null;
     const pk = peakCell(cells, hemi);
-    const where = hemi === "north" ? "northern" : "southern";
-    const parts: string[] = [];
-    parts.push(
-      pk.prob > 0
-        ? `Highest modeled chance in the ${where} hemisphere: ${pk.prob}% near ${formatLat(pk.lat)} ${formatLon(pk.lon)}.`
-        : `The model shows no aurora in the ${where} hemisphere right now.`,
-    );
     // Most equatorward reach of the view line where the sky is dark.
-    let best: { lat: number; lon: number } | null = null;
+    let reach: { lat: number; lon: number } | null = null;
     for (const p of line) {
       if (p.lat == null || skyAt(sun.elevation(p.lat, p.lon)) !== "dark") continue;
-      if (!best || Math.abs(p.lat) < Math.abs(best.lat)) best = { lat: p.lat, lon: p.lon };
+      if (!reach || Math.abs(p.lat) < Math.abs(reach.lat)) reach = { lat: p.lat, lon: p.lon };
     }
-    parts.push(
-      best
-        ? `Where it's dark, the view line reaches as far as ${formatLat(best.lat)} (near ${formatLon(best.lon)}).`
-        : "Nowhere that is dark right now reaches even a low chance.",
-    );
-    return parts.join(" ");
+    return { pk, reach };
   }, [cells, line, sun, hemi]);
+  const where = hemi === "north" ? "northern" : "southern";
+  const summary = stats
+    ? `${stats.pk.prob > 0 ? `Highest modeled chance in the ${where} hemisphere: ${stats.pk.prob}% near ${formatLat(stats.pk.lat)} ${formatLon(stats.pk.lon)}.` : `The model shows no aurora in the ${where} hemisphere right now.`} ${
+        stats.reach ? `Where it's dark, the view line reaches as far as ${formatLat(stats.reach.lat)} (near ${formatLon(stats.reach.lon)}).` : "Nowhere that is dark right now reaches even a low chance."
+      }`
+    : null;
+  const reportCount = (sightings ?? []).filter((x) => (x.lat < 0 ? "south" : "north") === hemi).reduce((a, x) => a + x.count, 0);
+  const hemiPower = power ? (hemi === "north" ? power.north : power.south) : null;
 
   const cellAt = (e: React.MouseEvent<HTMLCanvasElement>) => {
     if (!proj) return null;
@@ -495,7 +497,8 @@ export function AuroraMap({
   return (
     <section className="map-section grid" aria-label="Live aurora map" ref={sectionRef}>
       <div className="panel">
-      <div className="panel-head">
+      <div className="panel-head map-tools">
+        <div className="tool-group" role="group" aria-label="View">
         <div className="seg" role="group" aria-label="Hemisphere">
           {(["north", "south"] as const).map((h) => (
             <button key={h} type="button" aria-pressed={hemi === h} onClick={() => setHemi(h)}>
@@ -511,6 +514,8 @@ export function AuroraMap({
             Globe
           </button>
         </div>
+        </div>
+        <div className="tool-group" role="group" aria-label="Tools">
         {replay ? (
           <button className="button" type="button" onClick={() => setReplay(null)}>
             <Icon name="live" size={12} /> Back to live
@@ -526,6 +531,7 @@ export function AuroraMap({
           </button>
         )}
         <ShareSheet kind="now" path="/now" name="aurora-map" text="Where the aurora is right now, from NOAA's live model:" defaultFormat="square" label="Share map" />
+        </div>
       </div>
       {whatIf != null && mode === "polar" && (
         <div className="whatif" role="group" aria-label="What if Kp were higher">
@@ -647,47 +653,81 @@ export function AuroraMap({
       </p>
       </div>
       {cells && !down && (
-        <div className="panel">
-          {summary && <p className="map-summary">{summary}</p>}
-          <ul className="legend" aria-label="Map key">
-            {BANDS.map((b, i) => (
-              <li key={b.label}>
-                <span className={`swatch band-${i}`} aria-hidden="true" />
-                <strong>{b.label}</strong> {b.meaning}
-              </li>
-            ))}
-            <li>
-              <span className="swatch line" aria-hidden="true" />
-              <strong>Dashed line</strong> view line: the furthest from the pole where our verdict gives at least a low
-              chance, if the sky is dark
-            </li>
-            <li>
-              <span className="swatch day" aria-hidden="true" />
-              <strong>Pale wash</strong> daylight or twilight at the forecast time
-            </li>
-            <li>
-              <span className="swatch report" aria-hidden="true" />
-              <strong>Diamonds</strong> visitor &quot;I see aurora&quot; reports, last 3 h — unverified; count beside{" "}
-              {(() => {
-                const n = (sightings ?? []).filter((x) => (x.lat < 0 ? "south" : "north") === hemi).reduce((a, x) => a + x.count, 0);
-                return (
+        <div className="map-side">
+          <div className="panel">
+            {stats && (
+              <div className="map-stats" aria-label={summary ?? undefined}>
+                <div className="ms">
+                  <span className="ms-l">Strongest now</span>
+                  <strong>{stats.pk.prob > 0 ? `${stats.pk.prob}%` : "none"}</strong>
+                  <span className="ms-s">{stats.pk.prob > 0 ? `near ${formatLat(stats.pk.lat)} ${formatLon(stats.pk.lon)}` : `no aurora in the ${where} model`}</span>
+                </div>
+                <div className="ms">
+                  <span className="ms-l">View line reaches</span>
+                  <strong>{stats.reach ? formatLat(stats.reach.lat) : "—"}</strong>
+                  <span className="ms-s">{stats.reach ? `where dark, near ${formatLon(stats.reach.lon)}` : "nowhere dark reaches a low chance"}</span>
+                </div>
+                <div className="ms">
+                  <span className="ms-l">Aurora power</span>
+                  <strong>{hemiPower != null ? `${Math.round(hemiPower)} GW` : "—"}</strong>
+                  <span className="ms-s">
+                    {hemiPower == null ? "unavailable" : hemiPower >= 100 ? "storm-level oval" : hemiPower >= 50 ? "active oval" : hemiPower >= 20 ? "moderate" : "quiet"} · {hemi}
+                  </span>
+                </div>
+                <div className="ms">
+                  <span className="ms-l">Visitor reports</span>
+                  <strong>{reportCount}</strong>
+                  <span className="ms-s">last 3 h · unverified</span>
+                </div>
+              </div>
+            )}
+
+            <div className="scale" aria-label="Colour key">
+              <div className="scale-bar" aria-hidden="true">
+                {[...BANDS].reverse().map((b) => (
+                  <span key={b.label} className={`band-${BANDS.indexOf(b)}`} />
+                ))}
+              </div>
+              <div className="scale-labels">
+                {[...BANDS].reverse().map((b) => (
+                  <span key={b.label}>
+                    <b>{b.label}</b> {b.meaning.replace("visible low on the horizon from ~550 km away", "low on the horizon").replace("faint; cameras may catch it", "faint · camera")}
+                  </span>
+                ))}
+              </div>
+              <ul className="keys">
+                <li>
+                  <span className="swatch line" aria-hidden="true" /> view line (edge of a low chance, if dark)
+                </li>
+                <li>
+                  <span className="swatch day" aria-hidden="true" /> daylight / twilight
+                </li>
+                <li>
+                  <span className="swatch report" aria-hidden="true" /> visitor reports{" "}
                   <button type="button" className="linkish" aria-pressed={showReports} onClick={() => setShowReports(!showReports)}>
-                    {showReports ? "hide" : "show"} ({n})
+                    {showReports ? "hide" : "show"}
                   </button>
-                );
-              })()}
-            </li>
-          </ul>
-          <p className="provenance">
-            Modeled by NOAA OVATION Prime
-            {frame
-              ? ` for ${formatUTC(frame.forecast, now ?? undefined)} (replay)`
-              : resp?.forecastTime && ` for ${formatUTC(resp.forecastTime, now ?? undefined)}`}
-            {resp?.observationTime && `, from solar wind measured ${formatUTC(resp.observationTime, now ?? undefined)}`}.
-            A forecast, not a guarantee. <AsOf time={resp?.dataTime} status={resp?.status ?? "down"} now={now} prefix="model run" />
-            {error && <span className="asof stale"> <Icon name="warn" size={12} /> {error} Showing the last map we received.</span>}
-          </p>
-          <p className="provenance">Coastlines: Natural Earth.</p>
+                </li>
+              </ul>
+            </div>
+
+            <p className="provenance">
+              NOAA OVATION Prime
+              {frame
+                ? ` for ${formatUTC(frame.forecast, now ?? undefined)} (replay)`
+                : resp?.forecastTime && ` for ${formatUTC(resp.forecastTime, now ?? undefined)}`}
+              {resp?.observationTime && `, from solar wind measured ${formatUTC(resp.observationTime, now ?? undefined)}`}. A forecast, not a guarantee.{" "}
+              <AsOf time={resp?.dataTime} status={resp?.status ?? "down"} now={now} prefix="model run" />
+              {error && (
+                <span className="asof stale">
+                  {" "}
+                  <Icon name="warn" size={12} /> {error} Showing the last map we received.
+                </span>
+              )}{" "}
+              Coastlines: Natural Earth.
+            </p>
+          </div>
+          {aside}
         </div>
       )}
     </section>

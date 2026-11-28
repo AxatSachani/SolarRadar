@@ -3679,3 +3679,197 @@ a.cme-alert:hover {
     grid-template-columns: 1fr;
   }
 }
+
+/* ---------- Live map view ---------- */
+
+.map-tools {
+  gap: 8px 12px;
+}
+.tool-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.map-side {
+  display: grid;
+  gap: 16px;
+  align-content: start;
+}
+.map-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.ms {
+  display: grid;
+  gap: 1px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--text) 3.5%, transparent);
+  min-width: 0;
+}
+.ms-l {
+  font-size: 11px;
+  color: var(--text-2);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.ms strong {
+  font-size: var(--step-1);
+  font-variant-numeric: tabular-nums;
+}
+.ms-s {
+  font-size: 12px;
+  color: var(--text-2);
+}
+
+.scale {
+  margin-bottom: 10px;
+}
+.scale-bar {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  height: 12px;
+  border-radius: 999px;
+  overflow: hidden;
+}
+.scale-bar span {
+  display: block;
+}
+.scale-labels {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--text-2);
+}
+.scale-labels b {
+  display: block;
+  color: var(--text);
+}
+.keys {
+  list-style: none;
+  padding: 0;
+  margin: 10px 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  font-size: 12px;
+  color: var(--text-2);
+}
+.keys li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Ranked live places */
+.spot-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+}
+.spot-row {
+  appearance: none;
+  width: 100%;
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr) minmax(60px, 0.8fr) 58px;
+  gap: 10px;
+  align-items: center;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  background: color-mix(in srgb, var(--text) 3%, transparent);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+.spot-row:hover,
+.spot-row:focus-visible {
+  border-color: var(--line-2);
+  background: color-mix(in srgb, var(--text) 6%, transparent);
+}
+.spot-rank {
+  font: 700 12px var(--mono);
+  color: var(--text-2);
+  text-align: center;
+}
+.spot-name {
+  display: grid;
+  min-width: 0;
+  line-height: 1.2;
+}
+.spot-name b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.spot-name small {
+  color: var(--text-2);
+  font-size: 11px;
+}
+.spot-bar {
+  height: 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--text) 7%, transparent);
+  overflow: hidden;
+}
+.spot-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: currentColor;
+}
+.spot-row.lvl-likely .spot-bar,
+.spot-row.lvl-possible .spot-bar {
+  color: var(--aurora);
+}
+.spot-row.lvl-low .spot-bar {
+  color: var(--warn);
+}
+.spot-pct {
+  display: grid;
+  text-align: right;
+  font: 700 var(--step--1) var(--mono);
+  line-height: 1.1;
+}
+.spot-pct small {
+  font: 400 10px var(--mono);
+  color: var(--text-2);
+}
+
+/* Scale bar uses the same band colours as the map/swatches. */
+.scale-bar span {
+  background: var(--aurora);
+}
+.scale-bar .band-0 {
+  background: var(--aurora-high);
+}
+.scale-bar .band-1 {
+  opacity: 0.9;
+}
+.scale-bar .band-2 {
+  opacity: 0.62;
+}
+.scale-bar .band-3 {
+  opacity: 0.34;
+}
+.keys .swatch {
+  margin-right: 0;
+}
+
+/* Map view: keep the map in view while the side column scrolls (desktop). */
+@media (min-width: 901px) {
+  .map-wide .map-section > .panel:first-child {
+    position: sticky;
+    top: 100px;
+    align-self: start;
+  }
+}

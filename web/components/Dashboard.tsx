@@ -337,13 +337,21 @@ export function Dashboard({
               id="h-map"
               kicker="Live · NOAA OVATION"
               title="Where is the aurora right now?"
-              lede="The live model on a polar map or a 3-D globe. Replay the last 6 hours, drag “what if Kp were…”, tap anywhere to check that spot. Diamonds are visitor reports."
+              lede="NOAA's live aurora model on a polar map or a 3-D globe, with the places where it's possible right now. Replay the last 6 hours, try “what if Kp were…”, or tap anywhere to check that spot."
             />
             <div className="map-wide">
-              <AuroraMap place={place} onPick={choose} theme={theme} now={now} gridResp={grid.data} gridError={grid.error} kpNow={data.kpEstimate.latest?.kp ?? null} sightings={sightingCells} />
-            </div>
-            <div style={{ marginTop: 16 }}>
-              <NowSpots cells={cells} forecastTime={grid.data?.forecastTime ?? null} onPick={choose} now={now} />
+              <AuroraMap
+                place={place}
+                onPick={choose}
+                theme={theme}
+                now={now}
+                gridResp={grid.data}
+                gridError={grid.error}
+                kpNow={data.kpEstimate.latest?.kp ?? null}
+                sightings={sightingCells}
+                power={{ north: data.hemiPower.north, south: data.hemiPower.south, time: data.hemiPower.forecastTime }}
+                aside={<NowSpots cells={cells} forecastTime={grid.data?.forecastTime ?? null} onPick={choose} now={now} variant="list" />}
+              />
             </div>
           </section>
         )}
