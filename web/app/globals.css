@@ -2824,3 +2824,221 @@ a.cme-alert:hover {
     align-self: start;
   }
 }
+
+/* ---------- forecast: NOAA scale tiles ---------- */
+
+.scale-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 10px;
+}
+
+.scale-tile {
+  border-radius: var(--radius);
+  border: 1px solid var(--line);
+  background: var(--bg-raise);
+  --sev: var(--aurora);
+}
+.scale-tile.lv-mid {
+  --sev: var(--warn);
+}
+.scale-tile.lv-hi {
+  --sev: var(--aurora-high);
+}
+.scale-tile.lv-na {
+  --sev: var(--text-3, var(--text-2));
+}
+.scale-tile summary {
+  list-style: none;
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  gap: 12px;
+  align-items: center;
+  padding: 12px;
+  cursor: pointer;
+}
+.scale-tile summary::-webkit-details-marker {
+  display: none;
+}
+.scale-tile[open] summary {
+  padding-bottom: 6px;
+}
+.scale-tile > p {
+  margin: 0;
+  padding: 0 12px 12px 88px;
+  color: var(--text-2);
+}
+.tile-letter {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 12px;
+  border: 2px solid var(--sev);
+  color: var(--sev);
+  background: color-mix(in srgb, var(--sev) 10%, transparent);
+  font: 800 26px/1 var(--mono);
+  grid-auto-flow: column;
+  gap: 2px;
+}
+.tile-letter b {
+  font-size: 26px;
+}
+.tile-text {
+  display: grid;
+  gap: 2px;
+  font-size: var(--step--1);
+}
+.tile-text strong {
+  font-size: var(--step-0);
+}
+
+/* ---------- forecast: 3-day heat grid ---------- */
+
+.heat {
+  display: grid;
+  gap: 4px;
+}
+.heat-row {
+  display: grid;
+  grid-template-columns: minmax(120px, 1.3fr) repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  align-items: stretch;
+}
+.heat-gap {
+  margin-top: 10px;
+}
+.heat-day {
+  display: grid;
+  text-align: center;
+  font-weight: 700;
+  font-size: var(--step--1);
+}
+.heat-day small {
+  font-weight: 400;
+  color: var(--text-2);
+}
+.heat-label {
+  display: grid;
+  align-content: center;
+  font-size: var(--step--1);
+}
+.heat-label small {
+  color: var(--text-2);
+  font-size: 11px;
+}
+.heat-cell {
+  display: grid;
+  place-items: center;
+  min-height: 40px;
+  border-radius: 8px;
+  font: 700 var(--step--1) var(--mono);
+  color: var(--text);
+  border: 1px solid var(--line);
+  background: color-mix(in srgb, var(--c) var(--p), var(--bg-raise));
+  transition: transform 0.15s;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .heat-cell {
+    animation: pop-in 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+}
+
+/* ---------- forecast: notices timeline ---------- */
+
+.notices {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 0 14px;
+  border-left: 2px solid var(--line);
+  display: grid;
+  gap: 12px;
+}
+.notices li {
+  position: relative;
+  --k: var(--text-2);
+}
+.notices li::before {
+  content: "";
+  position: absolute;
+  left: -21px;
+  top: 6px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--panel);
+  border: 2px solid var(--k);
+}
+.notice-alert {
+  --k: var(--aurora-high);
+}
+.notice-warning {
+  --k: var(--warn);
+}
+.notice-watch {
+  --k: var(--accent);
+}
+.notices summary {
+  list-style: none;
+  display: grid;
+  gap: 2px;
+  cursor: pointer;
+}
+.notices summary::-webkit-details-marker {
+  display: none;
+}
+.notice-kind {
+  font: 700 10px var(--mono);
+  letter-spacing: 0.08em;
+  color: var(--k);
+}
+.notice-title {
+  font-weight: 600;
+}
+.notice-when {
+  font-size: var(--step--1);
+  color: var(--text-2);
+}
+.notices pre {
+  white-space: pre-wrap;
+  font-size: 12px;
+  color: var(--text-2);
+  margin: 8px 0 0;
+}
+
+/* ---------- forecast: forecaster cards ---------- */
+
+.disc-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 10px;
+}
+.disc-card {
+  padding: 12px 14px;
+  border-radius: var(--radius);
+  border: 1px solid var(--line);
+  background: var(--bg-raise);
+}
+.disc-card.lead {
+  border-color: color-mix(in srgb, var(--aurora) 45%, var(--line));
+}
+.disc-card h4 {
+  margin: 0 0 6px;
+}
+.disc-card p {
+  margin: 0;
+  font-size: var(--step--1);
+  line-height: 1.55;
+}
+.disc-card details {
+  margin-top: 8px;
+}
+.disc-card summary {
+  cursor: pointer;
+  font-size: var(--step--1);
+  color: var(--accent);
+}
+.disc-card details p {
+  margin-top: 6px;
+  color: var(--text-2);
+}

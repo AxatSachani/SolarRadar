@@ -7,8 +7,6 @@ import { IMPACTS, rScale } from "@/lib/scales";
 import { useResource } from "@/lib/useResource";
 import { ForecastSkill } from "./ForecastSkill";
 
-const G_WORD = ["none", "minor", "moderate", "strong", "severe", "extreme"];
-
 export function ForecastPanel({ data, now }: { data: Now; now: Date | null }) {
   const lazy = useRef<HTMLDivElement>(null);
   const disc = useResource<DiscussionResponse>("/v1/space/discussion", { every: 30 * 60_000, lazyRef: lazy });
@@ -26,150 +24,167 @@ export function ForecastPanel({ data, now }: { data: Now; now: Date | null }) {
     { k: "G" as const, lvl: data.kpEstimate.latest ? gScale(data.kpEstimate.latest.kp) : null, src: data.kpEstimate.latest ? `Kp ≈ ${data.kpEstimate.latest.kp.toFixed(1)}` : "Kp unavailable", status: data.kpEstimate.status },
   ];
 
+  // 3-day probability matrix: NOAA's storm odds + R/S odds in one grid.
+  const pd = probs.data?.days ?? [];
+  const colDays = pd.length ? pd.map((d) => d.date) : days.map((d) => d.time.slice(0, 10));
+  const sFor = (date: string) => days.find((d) => d.time.slice(0, 10) === date);
+  const ROWS: { label: string; sub: string; tone: string; get: (date: string) => number | null }[] = [
+    { label: "Active", sub: "Kp 4", tone: "var(--text-2)", get: (dt) => pd.find((x) => x.date === dt)?.active ?? null },
+    { label: "G1 minor", sub: "Kp 5 · aurora ~60° mag", tone: "var(--aurora)", get: (dt) => pd.find((x) => x.date === dt)?.minor ?? null },
+    { label: "G2 moderate", sub: "Kp 6 · ~55° mag", tone: "var(--warn)", get: (dt) => pd.find((x) => x.date === dt)?.moderate ?? null },
+    { label: "G3+ strong", sub: "Kp 7+ · ~50° mag", tone: "var(--aurora-high)", get: (dt) => pd.find((x) => x.date === dt)?.strong ?? null },
+    { label: "R1–R2", sub: "minor radio blackout", tone: "var(--accent)", get: (dt) => sFor(dt)?.rMinorProb ?? null },
+    { label: "R3+", sub: "major radio blackout", tone: "var(--accent)", get: (dt) => sFor(dt)?.rMajorProb ?? null },
+    { label: "S1+", sub: "radiation storm", tone: "var(--accent)", get: (dt) => sFor(dt)?.sProb ?? null },
+  ];
+  const ORDER = ["Geospace", "Solar Wind", "Solar Activity", "Energetic Particle"];
+  const sections = [...(disc.data?.sections ?? [])].sort((a, b) => (ORDER.indexOf(a.title) + 99) % 99 - (ORDER.indexOf(b.title) + 99) % 99);
+
   return (
     <div className="grid" ref={lazy}>
       <div className="panel">
         <div className="panel-head">
-          <h3>What the levels mean right now</h3>
-          <span className="small faint">NOAA scales, derived from the live measurements with NOAA&apos;s thresholds</span>
+          <h3>Storm levels right now</h3>
+          <span className="small faint">NOAA scales from live measurements, with NOAA&apos;s thresholds</span>
         </div>
-        <div className="grid three">
+        <div className="scale-tiles">
           {now3.map(({ k, lvl, src, status }) => (
-            <div key={k} className="scale-card">
-              <div style={{ display: "flex", alignItems: "baseline", gap: 10 }}>
-                <span className={`scale-level ${lvl != null && lvl >= 3 ? "hi" : lvl != null && lvl >= 1 ? "mid" : ""}`}>
-                  {lvl != null ? `${k}${lvl}` : "—"}
+            <details key={k} className={`scale-tile lv-${lvl == null ? "na" : lvl >= 3 ? "hi" : lvl >= 1 ? "mid" : "0"}`}>
+              <summary>
+                <span className="tile-letter" aria-hidden="true">
+                  {k}
+                  <b>{lvl ?? "–"}</b>
                 </span>
-                <strong>{IMPACTS[k].name}</strong>
-              </div>
-              <p className="small" style={{ marginTop: 6 }}>{lvl != null ? IMPACTS[k].levels[lvl] : "Measurement unavailable right now."}</p>
-              <p className="small faint" style={{ marginTop: 6 }}>
-                Affects: {IMPACTS[k].who}. From {src}
-                {status !== "fresh" ? " (out of date)" : ""}.
-              </p>
-            </div>
+                <span className="tile-text">
+                  <strong>{IMPACTS[k].name}</strong>
+                  <span>{lvl != null ? IMPACTS[k].levels[lvl] : "Measurement unavailable right now."}</span>
+                  <span className="faint">
+                    {src}
+                    {status !== "fresh" ? " · out of date" : ""}
+                  </span>
+                </span>
+              </summary>
+              <p className="small">Affects: {IMPACTS[k].who}.</p>
+            </details>
           ))}
         </div>
         <p className="provenance" style={{ marginTop: 10 }}>
-          Aurora latitudes in the G descriptions follow NOAA&apos;s scale table (where aurora is commonly seen). SolarRadar&apos;s
-          &quot;Kp needed&quot; uses a horizon-view rule of thumb, which reaches about 3° farther from the pole.
+          Tap a tile for who is affected. Aurora latitudes follow NOAA&apos;s scale table; SolarRadar&apos;s &quot;Kp needed&quot; uses a
+          horizon-view rule of thumb, about 3° farther from the pole.
         </p>
       </div>
 
-      {probs.data && probs.data.days.length > 0 && (
+      <div className="grid wide-left">
         <div className="panel">
           <div className="panel-head">
-            <h3>NOAA storm probabilities, next 3 days</h3>
-            {probs.data.issued && <span className="chip">issued {formatUTC(probs.data.issued, now ?? undefined)}</span>}
+            <h3>Chances, next 3 days</h3>
+            {probs.data?.issued && <span className="chip">issued {formatUTC(probs.data.issued, now ?? undefined)}</span>}
           </div>
-          <div className="grid three">
-            {probs.data.days.map((d) => (
-              <div key={d.date} className="prob-day">
-                <strong>{new Date(d.date + "T12:00:00Z").toUTCString().slice(0, 11)}</strong>
-                {(
-                  [
-                    ["Active (Kp 4)", d.active, "var(--text-3)"],
-                    ["Minor storm (G1)", d.minor, "var(--aurora)"],
-                    ["Moderate storm (G2)", d.moderate, "var(--warn)"],
-                    ["Strong–extreme (G3+)", d.strong, "var(--aurora-high)"],
-                  ] as [string, number, string][]
-                ).map(([label, v, color]) => (
-                  <div key={label} className="prob-row">
-                    <span className="small">{label}</span>
-                    <span className="prob-bar" aria-hidden="true">
-                      <i style={{ width: `${v}%`, background: color }} />
-                    </span>
-                    <span className="mono small" style={{ textAlign: "right" }}>
-                      {v}%
-                    </span>
-                  </div>
+          {colDays.length === 0 ? (
+            <p className="small muted">{probs.error ? "NOAA's 3-day forecast is unavailable right now." : "Loading…"}</p>
+          ) : (
+            <div className="heat" role="table" aria-label="NOAA probabilities by day">
+              <div className="heat-row heat-headrow" role="row">
+                <span role="columnheader" className="heat-corner" />
+                {colDays.map((dt) => (
+                  <span key={dt} role="columnheader" className="heat-day">
+                    {new Date(`${dt}T12:00:00Z`).toUTCString().slice(0, 3)}
+                    <small>{new Date(`${dt}T12:00:00Z`).toUTCString().slice(5, 11)}</small>
+                  </span>
                 ))}
               </div>
-            ))}
-          </div>
-          <p className="provenance" style={{ marginTop: 8 }}>
-            NOAA SWPC 3-day geomagnetic forecast: the chance that each UTC day reaches each level. A G1 storm typically brings
-            aurora to about 60° magnetic latitude, G2 to 55°, G3 to 50°.
-          </p>
-        </div>
-      )}
-
-      <div className="grid three">
-        {days.map((d) => (
-          <div className="panel" key={d.offset}>
-            <div className="panel-head">
-              <h3>{new Date(d.time).toUTCString().slice(0, 11)}</h3>
-              <span className={`chip ${(d.g ?? 0) >= 1 ? "aurora" : ""}`}>G{d.g ?? 0} {G_WORD[d.g ?? 0]}</span>
+              {ROWS.map((r, ri) => (
+                <div key={r.label} className={`heat-row ${ri === 4 ? "heat-gap" : ""}`} role="row">
+                  <span role="rowheader" className="heat-label">
+                    <b>{r.label}</b>
+                    <small>{r.sub}</small>
+                  </span>
+                  {colDays.map((dt) => {
+                    const v = r.get(dt);
+                    return (
+                      <span
+                        key={dt}
+                        role="cell"
+                        className="heat-cell"
+                        style={{ ["--p" as string]: `${v == null ? 0 : Math.max(6, v)}%`, ["--c" as string]: r.tone }}
+                        aria-label={`${r.label} ${dt}: ${v == null ? "no data" : `${v}%`}`}
+                      >
+                        {v == null ? "—" : `${v}%`}
+                      </span>
+                    );
+                  })}
+                </div>
+              ))}
             </div>
-            <dl className="kv">
-              <dt>Geomagnetic storm</dt>
-              <dd>{(d.g ?? 0) >= 1 ? `G${d.g} (${d.gText ?? G_WORD[d.g ?? 0]}) expected` : "none expected"}</dd>
-              <dt>Radio blackout</dt>
-              <dd>{d.rMinorProb != null ? `${d.rMinorProb}% minor (R1–R2) · ${d.rMajorProb}% major (R3+)` : "—"}</dd>
-              <dt>Radiation storm</dt>
-              <dd>{d.sProb != null ? `${d.sProb}% chance (S1+)` : "—"}</dd>
-            </dl>
-          </div>
-        ))}
-      </div>
-
-      <div className="grid wide-left">
-        <div className="panel disc">
-          <div className="panel-head">
-            <h3>From NOAA&apos;s forecasters</h3>
-            {disc.data?.issued && (
-              <span className="chip">
-                issued {formatUTC(disc.data.issued, now ?? undefined)}
-                {now && ` · ${relativeTime(disc.data.issued, now)}`}
-              </span>
-            )}
-          </div>
-          {disc.data && disc.data.sections.length > 0 ? (
-            disc.data.sections.map((s) => (
-              <div key={s.title} style={{ marginBottom: 14 }}>
-                <h4>{s.title}</h4>
-                {s.forecast && (
-                  <p>
-                    <span className="chip aurora tag">forecast</span>
-                    {s.forecast}
-                  </p>
-                )}
-                {s.summary && (
-                  <p>
-                    <span className="chip tag">past 24 h</span>
-                    {s.summary}
-                  </p>
-                )}
-              </div>
-            ))
-          ) : (
-            <p className="small muted">{disc.error ? "The forecast discussion is unavailable right now." : "Loading…"}</p>
           )}
-          <p className="provenance">NOAA SWPC Forecast Discussion, quoted verbatim (line breaks joined).</p>
+          <p className="provenance" style={{ marginTop: 8 }}>
+            NOAA SWPC 3-day forecast: the chance that each UTC day reaches each level. Shading follows the number.
+          </p>
         </div>
 
         <div className="panel">
           <div className="panel-head">
             <h3>Official notices</h3>
+            <span className="small faint">{data.alerts.items.length} recent</span>
           </div>
           {data.alerts.items.length === 0 ? (
             <p className="small muted">No recent watches, warnings or alerts.</p>
           ) : (
-            <ul className="alerts">
-              {data.alerts.items.map((a) => (
-                <li key={`${a.id}-${a.issued}`}>
-                  <details>
-                    <summary>
-                      <strong>{a.title || `${a.kind} (${a.id})`}</strong>
-                      <span className="when">Issued {formatUTC(a.issued, now ?? undefined)}</span>
-                    </summary>
-                    <pre>{a.message}</pre>
-                  </details>
-                </li>
-              ))}
-            </ul>
+            <ol className="notices">
+              {data.alerts.items.map((a) => {
+                const kind = (a.title.match(/^(EXTENDED WARNING|WARNING|WATCH|ALERT|SUMMARY|CANCEL\w*)/i)?.[1] ?? a.kind ?? "NOTICE").toUpperCase();
+                const t = kind.includes("WATCH") ? "watch" : kind.includes("WARNING") ? "warning" : kind.includes("ALERT") ? "alert" : "summary";
+                return (
+                  <li key={`${a.id}-${a.issued}`} className={`notice-${t}`}>
+                    <details>
+                      <summary>
+                        <span className="notice-kind">{kind.replace("EXTENDED ", "EXT. ")}</span>
+                        <span className="notice-title">{a.title.replace(/^(EXTENDED WARNING|WARNING|WATCH|ALERT|SUMMARY):\s*/i, "") || a.id}</span>
+                        <span className="notice-when">
+                          {now ? relativeTime(a.issued, now) : formatUTC(a.issued)} · {formatUTC(a.issued, now ?? undefined)}
+                        </span>
+                      </summary>
+                      <pre>{a.message}</pre>
+                    </details>
+                  </li>
+                );
+              })}
+            </ol>
           )}
         </div>
+      </div>
+
+      <div className="panel disc">
+        <div className="panel-head">
+          <h3>What NOAA&apos;s forecasters say</h3>
+          {disc.data?.issued && (
+            <span className="chip">
+              issued {formatUTC(disc.data.issued, now ?? undefined)}
+              {now && ` · ${relativeTime(disc.data.issued, now)}`}
+            </span>
+          )}
+        </div>
+        {sections.length > 0 ? (
+          <div className="disc-grid">
+            {sections.map((sct) => (
+              <article key={sct.title} className={`disc-card ${sct.title === "Geospace" ? "lead" : ""}`}>
+                <h4>
+                  {sct.title === "Geospace" ? "Geospace · what matters for aurora" : sct.title}
+                </h4>
+                {sct.forecast && <p>{sct.forecast}</p>}
+                {sct.summary && (
+                  <details>
+                    <summary>Past 24 hours</summary>
+                    <p>{sct.summary}</p>
+                  </details>
+                )}
+              </article>
+            ))}
+          </div>
+        ) : (
+          <p className="small muted">{disc.error ? "The forecast discussion is unavailable right now." : "Loading…"}</p>
+        )}
+        <p className="provenance">NOAA SWPC Forecast Discussion, quoted verbatim (line breaks joined).</p>
       </div>
 
       <ForecastSkill now={now} />
