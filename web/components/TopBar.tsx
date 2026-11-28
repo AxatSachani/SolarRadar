@@ -5,17 +5,9 @@ import type { Place, PlaceResult } from "@/lib/types";
 import { roundCoord } from "@/lib/format";
 import { PLACES } from "@/lib/places";
 import { Logo } from "./ui";
+import { VIEWS, hashFor, type Route, type ViewId } from "@/lib/views";
+import { ViewIcon } from "./ViewIcon";
 
-const SECTIONS = [
-  ["sky", "Your sky"],
-  ["nights", "Next 3 nights"],
-  ["map", "Aurora map"],
-  ["chain", "Sun → Earth"],
-  ["sun", "The Sun"],
-  ["cme", "CMEs"],
-  ["field", "Magnetosphere"],
-  ["forecast", "Forecast"],
-] as const;
 
 export type SelectedPlace = Place & { tz?: string };
 
@@ -25,7 +17,11 @@ export function TopBar({
   onPlace,
   onLocate,
   dataAgeSec,
+  route,
+  onRoute,
 }: {
+  route: Route;
+  onRoute: (r: Route) => void;
   theme: "night" | "red";
   setTheme: (t: "night" | "red") => void;
   onPlace: (p: SelectedPlace) => void;
@@ -33,7 +29,6 @@ export function TopBar({
   dataAgeSec: number | null;
 }) {
   const [clock, setClock] = useState<string | null>(null);
-  const [active, setActive] = useState<string>("sky");
 
   useEffect(() => {
     const tick = () => {
@@ -45,24 +40,13 @@ export function TopBar({
     return () => clearInterval(id);
   }, []);
 
-  // Highlight the section in view.
-  useEffect(() => {
-    if (!("IntersectionObserver" in window)) return;
-    const io = new IntersectionObserver(
-      (es) => {
-        const vis = es.filter((e) => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
-        if (vis[0]) setActive(vis[0].target.id.replace(/^s-/, ""));
-      },
-      { rootMargin: "-120px 0px -60% 0px" },
-    );
-    SECTIONS.forEach(([id]) => {
-      const el = document.getElementById(`s-${id}`);
-      if (el) io.observe(el);
-    });
-    return () => io.disconnect();
-  }, []);
-
   const stale = dataAgeSec != null && dataAgeSec > 900;
+  // Plain links (open-in-new-tab still works); a normal click switches view.
+  const go = (e: React.MouseEvent, id: ViewId) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+    e.preventDefault();
+    onRoute({ view: id });
+  };
 
   return (
     <>
@@ -96,39 +80,33 @@ export function TopBar({
             <span className="nv-text">Night vision</span>
           </button>
         </div>
-        <nav className="secnav" aria-label="Sections">
-          {SECTIONS.map(([id, name]) => (
-            <a key={id} href={`#s-${id}`} aria-current={active === id ? "true" : undefined}>
-              {name}
+        <nav className="secnav catnav" aria-label="Categories">
+          {VIEWS.map((v) => (
+            <a
+              key={v.id}
+              href={hashFor({ view: v.id })}
+              aria-current={route.view === v.id ? "page" : undefined}
+              title={v.desc}
+              onClick={(e) => go(e, v.id)}
+            >
+              <ViewIcon id={v.id} size={16} />
+              {v.label}
             </a>
           ))}
         </nav>
       </div>
     </header>
-    <nav className="tabbar" aria-label="Sections (quick)">
-      {TABS.map(([id, name, icon]) => (
-        <a key={id} href={`#s-${id}`} aria-current={active === id || (id === "chain" && SPACE.has(active)) ? "true" : undefined}>
-          <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
-            {icon}
-          </svg>
-          <span>{name}</span>
+    <nav className="tabbar" aria-label="Categories (quick)">
+      {VIEWS.map((v) => (
+        <a key={v.id} href={hashFor({ view: v.id })} aria-current={route.view === v.id ? "page" : undefined} onClick={(e) => go(e, v.id)}>
+          <ViewIcon id={v.id} size={22} />
+          <span>{v.short}</span>
         </a>
       ))}
     </nav>
     </>
   );
 }
-
-// Thumb-reach tabs on phones (CSS shows them under 640 px). Five stops; the
-// space-weather sections share "Space".
-const SPACE = new Set(["chain", "sun", "cme", "field"]);
-const TABS: [string, string, React.ReactNode][] = [
-  ["sky", "Sky", <path key="a" d="M3 18c3-6 6-9 9-9s6 3 9 9M12 3v2M5.6 5.6l1.4 1.4M18.4 5.6 17 7M3 21h18" />],
-  ["nights", "Nights", <path key="a" d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" />],
-  ["map", "Map", <g key="a"><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18" /></g>],
-  ["chain", "Space", <g key="a"><circle cx="6" cy="12" r="3" /><path d="M10 12h4M17 9l3 3-3 3" /></g>],
-  ["forecast", "Forecast", <path key="a" d="M4 19V9M10 19V5M16 19v-7M22 19H2" />],
-];
 
 function PlaceSearch({ onPlace, onLocate }: { onPlace: (p: SelectedPlace) => void; onLocate: () => void }) {
   const [q, setQ] = useState("");

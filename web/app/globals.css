@@ -456,7 +456,8 @@ code {
 }
 
 .secnav a:hover,
-.secnav a[aria-current="true"] {
+.secnav a[aria-current="true"],
+.secnav a[aria-current="page"] {
   color: var(--text);
   border-bottom-color: var(--accent);
 }
@@ -2662,4 +2663,164 @@ a.cme-alert:hover {
   text-decoration: underline;
   font: inherit;
   cursor: pointer;
+}
+
+/* ---------- category navigation ---------- */
+
+.catnav {
+  height: 46px;
+  gap: 4px;
+}
+
+.catnav a {
+  gap: 8px;
+  padding: 0 14px;
+  font-size: var(--step-0);
+  font-weight: 600;
+  border-bottom-width: 2px;
+  transition: color 0.15s, border-color 0.15s, background 0.15s;
+}
+
+.catnav a svg {
+  opacity: 0.75;
+}
+
+.catnav a[aria-current="page"] {
+  color: var(--text);
+  border-bottom-color: var(--aurora);
+  background: linear-gradient(to top, color-mix(in srgb, var(--aurora) 10%, transparent), transparent 70%);
+}
+
+.catnav a[aria-current="page"] svg {
+  opacity: 1;
+  color: var(--aurora);
+}
+
+.tabbar a[aria-current="page"] {
+  color: var(--text);
+  background: color-mix(in srgb, var(--aurora) 10%, transparent);
+}
+.tabbar a[aria-current="page"] svg {
+  color: var(--aurora);
+}
+
+/* Space-weather sub-tabs */
+.subnav {
+  display: flex;
+  gap: 6px;
+  margin: 0 0 18px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-bottom: 2px;
+}
+.subnav::-webkit-scrollbar {
+  display: none;
+}
+.subnav a {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: 999px;
+  border: 1px solid var(--line-2);
+  color: var(--text-2);
+  text-decoration: none;
+  font-size: var(--step--1);
+  font-weight: 600;
+  transition: color 0.15s, border-color 0.15s, background 0.15s;
+}
+.subnav a:hover {
+  color: var(--text);
+  border-color: var(--text-2);
+}
+.subnav a[aria-current="page"] {
+  color: var(--bg);
+  background: var(--text);
+  border-color: var(--text);
+}
+
+/* Explore cards (Tonight view) */
+.explore h2.label {
+  margin: 0 0 10px;
+}
+.explore-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 12px;
+}
+.explore-card {
+  display: grid;
+  gap: 4px;
+  padding: 14px 16px;
+  border-radius: var(--radius);
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--text);
+  text-decoration: none;
+  transition: border-color 0.15s, transform 0.15s, background 0.15s;
+}
+.explore-card:hover,
+.explore-card:focus-visible {
+  border-color: var(--line-2);
+  background: color-mix(in srgb, var(--text) 3%, var(--panel));
+}
+@media (prefers-reduced-motion: no-preference) {
+  .explore-card:hover {
+    transform: translateY(-2px);
+  }
+}
+.explore-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--step--1);
+  color: var(--text-2);
+  font-weight: 600;
+}
+.explore-go {
+  margin-left: auto;
+  transition: transform 0.15s;
+}
+.explore-card:hover .explore-go {
+  transform: translateX(3px);
+}
+.explore-value {
+  font-size: var(--step-2);
+  font-variant-numeric: tabular-nums;
+}
+.explore-line {
+  font-size: var(--step--1);
+  color: var(--text-2);
+}
+.explore-card.good {
+  border-color: color-mix(in srgb, var(--aurora) 45%, var(--line));
+}
+.explore-card.good .explore-value {
+  color: var(--aurora);
+}
+.explore-card.alert {
+  border-color: color-mix(in srgb, var(--aurora-high) 50%, var(--line));
+}
+.explore-card.alert .explore-value {
+  color: var(--aurora-high);
+}
+
+/* Map view: give the map the full width. */
+.map-wide .map-section {
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+}
+@media (max-width: 900px) {
+  .map-wide .map-section {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Tonight: the map stays in view while the facts column scrolls (desktop). */
+@media (min-width: 900px) {
+  .hero-side {
+    position: sticky;
+    top: 110px;
+    align-self: start;
+  }
 }

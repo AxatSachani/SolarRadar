@@ -26,8 +26,10 @@ import { StatusFooter } from "./StatusFooter";
 import { Ticker } from "./Ticker";
 import { TopBar, type SelectedPlace } from "./TopBar";
 import { Logo, SectionHead } from "./ui";
-import { LazyMount, Loading } from "./LazyMount";
+import { Loading } from "./LazyMount";
 import { ShareSheet } from "./ShareSheet";
+import { ExploreCards } from "./ExploreCards";
+import { SPACE_SUBS, hashFor, parseHash, type Route, type SpaceSub } from "@/lib/views";
 import { freshNights } from "@/lib/nights";
 import { placeShare } from "./ShareButton";
 
@@ -173,13 +175,40 @@ export function Dashboard({
     }
   }, [grid.data]);
 
-  const choose = useCallback((p: SelectedPlace) => {
-    setPlace(p);
-    save("sr.place", p);
-    setGeoMsg(null);
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    document.getElementById("s-sky")?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+  // Category routing (lib/views): the hash is the source of truth, so Back,
+  // deep links and shared links work; old #s-… anchors are rewritten in place.
+  const [route, setRoute] = useState<Route>({ view: "tonight" });
+  useEffect(() => {
+    const sync = () => {
+      const r = parseHash(window.location.hash);
+      if (window.location.hash && window.location.hash !== hashFor(r)) history.replaceState(null, "", hashFor(r));
+      setRoute(r);
+    };
+    sync();
+    window.addEventListener("hashchange", sync);
+    window.addEventListener("popstate", sync);
+    return () => {
+      window.removeEventListener("hashchange", sync);
+      window.removeEventListener("popstate", sync);
+    };
   }, []);
+  const go = useCallback((r: Route) => {
+    const h = hashFor(r);
+    if (window.location.hash !== h) history.pushState(null, "", h);
+    setRoute(r);
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    window.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" });
+  }, []);
+
+  const choose = useCallback(
+    (p: SelectedPlace) => {
+      setPlace(p);
+      save("sr.place", p);
+      setGeoMsg(null);
+      go({ view: "tonight" });
+    },
+    [go],
+  );
 
   const locate = useCallback(() => {
     if (!("geolocation" in navigator)) {
@@ -252,7 +281,7 @@ export function Dashboard({
       <a className="skip" href="#main">
         Skip to content
       </a>
-      <TopBar theme={theme} setTheme={setTheme} onPlace={choose} onLocate={locate} dataAgeSec={windAge} />
+      <TopBar theme={theme} setTheme={setTheme} onPlace={choose} onLocate={locate} dataAgeSec={windAge} route={route} onRoute={go} />
       <Ticker data={data} now={now} stale={oldSnapshot} />
 
       <main className="wrap" id="main" tabIndex={-1}>
@@ -264,7 +293,7 @@ export function Dashboard({
           </div>
         )}
         {banner && (
-          <a className="cme-alert" role="note" href="#s-cme" style={{ marginTop: 16 }}>
+          <a className="cme-alert" role="note" href="#space/cme" style={{ marginTop: 16 }}>
             <span className="label" style={{ color: "var(--aurora-high)" }}>
               {banner.kicker}
             </span>
@@ -273,137 +302,141 @@ export function Dashboard({
           </a>
         )}
 
-        <section className="section" id="s-sky" aria-label="Your sky" style={{ paddingTop: 20 }}>
-          <div className="grid hero">
-            <SkyPanel
-              place={place}
-              point={point.data}
-              outlook={outlookData}
-              data={data}
-              cells={cells}
-              theme={theme}
-              now={now}
-              onLocate={locate}
-              onPlace={choose}
-              geoMsg={geoMsg}
-              setRed={() => setTheme("red")}
-              gridMeta={grid.data ? { status: grid.data.status, forecastTime: grid.data.forecastTime } : null}
-              sightings={sightingCells}
-              onReported={() => setSightBump((b) => b + 1)}
+        {route.view === "tonight" && (
+          <>
+            <section className="section" id="s-sky" aria-label="Your sky" style={{ paddingTop: 20 }}>
+              <div className="grid hero">
+                <SkyPanel
+                  place={place}
+                  point={point.data}
+                  outlook={outlookData}
+                  data={data}
+                  cells={cells}
+                  theme={theme}
+                  now={now}
+                  onLocate={locate}
+                  onPlace={choose}
+                  geoMsg={geoMsg}
+                  setRed={() => setTheme("red")}
+                  gridMeta={grid.data ? { status: grid.data.status, forecastTime: grid.data.forecastTime } : null}
+                  sightings={sightingCells}
+                  onReported={() => setSightBump((b) => b + 1)}
+                />
+                <div className="hero-side">
+                  <AuroraMap place={place} onPick={choose} theme={theme} now={now} gridResp={grid.data} gridError={grid.error} kpNow={data.kpEstimate.latest?.kp ?? null} sightings={sightingCells} />
+                </div>
+              </div>
+            </section>
+            <ExploreCards data={data} outlook={place ? outlookData : null} cells={cells} forecastTime={grid.data?.forecastTime ?? null} tz={place?.tz} now={now} onRoute={go} />
+          </>
+        )}
+
+        {route.view === "map" && (
+          <section className="section" id="s-map" aria-labelledby="h-map" style={{ paddingTop: 20 }}>
+            <SectionHead
+              id="h-map"
+              kicker="Live · NOAA OVATION"
+              title="Where is the aurora right now?"
+              lede="The live model on a polar map or a 3-D globe. Replay the last 6 hours, drag “what if Kp were…”, tap anywhere to check that spot. Diamonds are visitor reports."
             />
-            <div id="s-map">
+            <div className="map-wide">
               <AuroraMap place={place} onPick={choose} theme={theme} now={now} gridResp={grid.data} gridError={grid.error} kpNow={data.kpEstimate.latest?.kp ?? null} sightings={sightingCells} />
             </div>
-          </div>
-        </section>
-
-        <div style={{ marginTop: 16 }}>
-          <NowSpots cells={cells} forecastTime={grid.data?.forecastTime ?? null} onPick={choose} now={now} />
-        </div>
-
-        <section className="section" id="s-nights" aria-labelledby="h-nights">
-          <SectionHead
-            id="h-nights"
-            kicker="Planner"
-            title={place ? `The next 3 nights in ${place.label.split(",")[0]}` : "The next 3 nights"}
-            lede="When to go out: NOAA's 3-hour Kp forecast against the Kp your latitude needs, only while it's actually dark, with clouds and moonlight."
-            right={
-              place ? (
-                <div className="place-line" style={{ marginTop: 0 }}>
-                  <CalendarLinks place={place} />
-                  <ShareSheet
-                    kind="place"
-                    {...(() => {
-                      const ps = placeShare(place);
-                      return { query: ps.query, path: ps.path, name: ps.name, text: `The next 3 aurora nights in ${ps.name}, from NOAA's live forecast:` };
-                    })()}
-                    defaultFormat="square"
-                    label="Share nights"
-                  />
-                </div>
-              ) : undefined
-            }
-          />
-          <NightPlanner outlook={place ? outlookData : null} placeTz={place?.tz} now={now} />
-          {place && (
             <div style={{ marginTop: 16 }}>
-              <LazyMount minHeight={300}>
+              <NowSpots cells={cells} forecastTime={grid.data?.forecastTime ?? null} onPick={choose} now={now} />
+            </div>
+          </section>
+        )}
+
+        {route.view === "plan" && (
+          <section className="section" id="s-nights" aria-labelledby="h-nights" style={{ paddingTop: 20 }}>
+            <SectionHead
+              id="h-nights"
+              kicker="Plan"
+              title={place ? `When to go out in ${place.label.split(",")[0]}` : "When to go out"}
+              lede="NOAA's 3-hour Kp forecast against the Kp your latitude needs, only while it's actually dark, with clouds and moonlight — then the best nights for the next 4 weeks."
+              right={
+                place ? (
+                  <div className="place-line" style={{ marginTop: 0 }}>
+                    <CalendarLinks place={place} />
+                    <ShareSheet
+                      kind="place"
+                      {...(() => {
+                        const ps = placeShare(place);
+                        return { query: ps.query, path: ps.path, name: ps.name, text: `The next 3 aurora nights in ${ps.name}, from NOAA's live forecast:` };
+                      })()}
+                      defaultFormat="square"
+                      label="Share nights"
+                    />
+                  </div>
+                ) : undefined
+              }
+            />
+            <NightPlanner outlook={place ? outlookData : null} placeTz={place?.tz} now={now} />
+            {place && (
+              <div style={{ marginTop: 16 }}>
                 <ClearSkies place={place} onPick={choose} />
-              </LazyMount>
-            </div>
-          )}
-          {place && (
-            <div style={{ marginTop: 16 }}>
-              <LazyMount minHeight={500}>
+              </div>
+            )}
+            {place && (
+              <div style={{ marginTop: 16 }}>
                 <MonthPlanner lat={place.lat} lon={place.lon} label={place.label} />
-              </LazyMount>
-            </div>
-          )}
-          {place && outlook.error && !outlook.data && <p className="unavailable">The outlook couldn&apos;t be loaded. Retrying.</p>}
-        </section>
+              </div>
+            )}
+            {place && outlook.error && !outlook.data && <p className="unavailable">The outlook couldn&apos;t be loaded. Retrying.</p>}
+          </section>
+        )}
 
-        <section className="section" id="s-chain" aria-labelledby="h-chain">
-          <SectionHead
-            id="h-chain"
-            kicker="Why · live chain"
-            title="From the Sun to your sky"
-            lede="Aurora is the end of a chain: the Sun releases plasma, the solar wind carries it past a monitor 1.5 million km away, and if its magnetic field points south it couples into Earth's. Here is every link, measured now."
-            right={<ShareSheet kind="space" path="/#s-chain" name="space-weather" text={spaceCaption(data)} defaultFormat="square" label="Share space weather" />}
-          />
-          <Chain data={data} regions={regions.data} now={now} />
-        </section>
+        {route.view === "space" && (
+          <section className="section" id="s-space" aria-labelledby="h-space" style={{ paddingTop: 20 }}>
+            <SectionHead
+              id="h-space"
+              kicker="Space weather · live"
+              title={SPACE_TITLES[route.sub ?? "chain"].title}
+              lede={SPACE_TITLES[route.sub ?? "chain"].lede}
+              right={
+                route.sub === "cme" ? (
+                  <ShareSheet kind="cme" path="/#space/cme" name="cme" text={cmeCaption(data)} label="Share CME countdown" />
+                ) : (
+                  <ShareSheet kind="space" path={`/#space/${route.sub ?? "chain"}`} name="space-weather" text={spaceCaption(data)} defaultFormat="square" label="Share" />
+                )
+              }
+            />
+            <nav className="subnav" aria-label="Space weather">
+              {SPACE_SUBS.map((x) => (
+                <a
+                  key={x.id}
+                  href={hashFor({ view: "space", sub: x.id })}
+                  aria-current={(route.sub ?? "chain") === x.id ? "page" : undefined}
+                  onClick={(e) => {
+                    if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+                    e.preventDefault();
+                    go({ view: "space", sub: x.id });
+                  }}
+                >
+                  {x.label}
+                </a>
+              ))}
+            </nav>
+            {(route.sub ?? "chain") === "chain" && <Chain data={data} regions={regions.data} now={now} />}
+            {route.sub === "sun" && <SunPanel data={data} regions={regions.data} now={now} />}
+            {route.sub === "cme" && <CmeTracker now={now} />}
+            {route.sub === "field" && <FieldPanel kp={kp.data} now={now} />}
+          </section>
+        )}
 
-        <section className="section" id="s-sun" aria-labelledby="h-sun">
-          <SectionHead
-            id="h-sun"
-            kicker="Source"
-            title="The Sun right now"
-            lede="NASA's Solar Dynamics Observatory, refreshed every 15 minutes, with NOAA's numbered sunspot regions and flare odds."
-            right={<ShareSheet kind="space" path="/#s-sun" name="space-weather" text={spaceCaption(data)} defaultFormat="square" />}
-          />
-          <LazyMount minHeight={900}>
-            <SunPanel data={data} regions={regions.data} now={now} />
-          </LazyMount>
-        </section>
-
-        <section className="section" id="s-cme" aria-labelledby="h-cme">
-          <SectionHead
-            id="h-cme"
-            kicker="Incoming"
-            title="Coronal mass ejections"
-            lede="Billion-ton clouds of plasma that cause the biggest storms. NASA tracks each one; the WSA-Enlil model forecasts if and when it reaches Earth."
-            right={<ShareSheet kind="cme" path="/#s-cme" name="cme" text={cmeCaption(data)} label="Share CME countdown" />}
-          />
-          <LazyMount minHeight={600}>
-            <CmeTracker now={now} />
-          </LazyMount>
-        </section>
-
-        <section className="section" id="s-field" aria-labelledby="h-field">
-          <SectionHead
-            id="h-field"
-            kicker="Instruments"
-            title="Solar wind & magnetosphere"
-            lede="The raw measurements behind every forecast on this page. Hover or touch a chart for exact values."
-            right={<ShareSheet kind="space" path="/#s-field" name="space-weather" text={spaceCaption(data)} defaultFormat="square" />}
-          />
-          <LazyMount minHeight={1200}>
-            <FieldPanel kp={kp.data} now={now} />
-          </LazyMount>
-        </section>
-
-        <section className="section" id="s-forecast" aria-labelledby="h-forecast">
-          <SectionHead
-            id="h-forecast"
-            kicker="NOAA SWPC"
-            title="Official forecast"
-            lede="Probabilities and words from the forecasters at NOAA's Space Weather Prediction Center."
-            right={<ShareSheet kind="space" path="/#s-forecast" name="space-weather" text={spaceCaption(data)} defaultFormat="square" />}
-          />
-          <LazyMount minHeight={900}>
+        {route.view === "forecast" && (
+          <section className="section" id="s-forecast" aria-labelledby="h-forecast" style={{ paddingTop: 20 }}>
+            <SectionHead
+              id="h-forecast"
+              kicker="NOAA SWPC"
+              title="Official forecast"
+              lede="Storm levels now, the odds for the next 3 days, and what NOAA's forecasters are saying."
+              right={<ShareSheet kind="space" path="/#forecast" name="space-weather" text={spaceCaption(data)} defaultFormat="square" />}
+            />
             <ForecastPanel data={data} now={now} />
-          </LazyMount>
-        </section>
+          </section>
+        )}
 
         <p className="provenance" style={{ marginTop: 24 }}>
           Page data generated {formatUTC(data.generatedAt, now ?? undefined)}. Every number on this page carries its own timestamp.
@@ -455,3 +488,13 @@ function cmeCaption(d: Now) {
     ? `A CME is modeled to reach Earth ${new Date(c.earthArrival!).toUTCString().slice(0, 22)} UTC (±10 h, NASA WSA-Enlil). Countdown:`
     : "No Earth-directed CME is modeled right now. Live CME tracker:";
 }
+
+const SPACE_TITLES: Record<SpaceSub, { title: string; lede: string }> = {
+  chain: {
+    title: "From the Sun to your sky",
+    lede: "Aurora is the end of a chain: the Sun releases plasma, the solar wind carries it past a monitor 1.5 million km away, and if its magnetic field points south it couples into Earth's. Every link, measured now.",
+  },
+  sun: { title: "The Sun right now", lede: "NASA's Solar Dynamics Observatory every 15 minutes, NOAA's numbered sunspot regions, flare odds and the last week of flares." },
+  cme: { title: "Coronal mass ejections", lede: "Billion-ton clouds of plasma behind the biggest storms. NASA tracks each one; the WSA-Enlil model forecasts if and when it reaches Earth." },
+  field: { title: "Instruments", lede: "The raw measurements behind every forecast: Kp, solar wind, magnetic field, auroral power, Dst and protons. Hover or touch a chart for exact values." },
+};
