@@ -108,7 +108,7 @@ export function ExploreCards({
         {cards.map((c) => (
           <a
             key={c.title}
-            className={`explore-card ${c.tone ?? ""}`}
+            className={`explore-card cat-${c.view} ${c.tone ?? ""}`}
             href={hashFor({ view: c.view, sub: c.sub })}
             onClick={(e) => {
               if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;

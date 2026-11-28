@@ -111,7 +111,7 @@ export async function renderCard({
   const R = 230;
   return new ImageResponse(
     (
-      <div style={{ width: "100%", height: "100%", display: "flex", background: "#05070c", color: "#e1e7f0", fontFamily: "Atkinson", padding: 56 }}>
+      <div style={{ width: "100%", height: "100%", display: "flex", background: "#070b1d", color: "#e9edfb", fontFamily: "Atkinson", padding: 56 }}>
         <div style={{ display: "flex", flexDirection: "column", flex: 1, paddingRight: 40 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 14, fontSize: 26, fontWeight: 700 }}>
             <svg width="34" height="34" viewBox="0 0 24 24">
@@ -155,15 +155,15 @@ export async function renderCard({
         </div>
         <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center" }}>
           <svg width={R * 2} height={R * 2} viewBox={`0 0 ${R * 2} ${R * 2}`}>
-            <circle cx={R} cy={R} r={R} fill="#0a0e17" stroke="#263043" strokeWidth="2" />
-            {land ? <path d={land} fill="#1a2232" stroke="#3a4660" strokeWidth="1" /> : null}
+            <circle cx={R} cy={R} r={R} fill="#0b1236" stroke="#26335f" strokeWidth="2" />
+            {land ? <path d={land} fill="#1d2a55" stroke="#3c4c80" strokeWidth="1" /> : null}
             {[50, 60, 70, 80].map((a) => (
               <circle key={a} cx={R} cy={R} r={((90 - a) / 50) * R} fill="none" stroke="#263043" strokeWidth="1.2" />
             ))}
             {oval ? <path d={oval.faint} fill="#5ef0a0" fillOpacity="0.32" /> : null}
             {oval ? <path d={oval.main} fill="#5ef0a0" fillOpacity="0.9" /> : null}
             {/* Mask everything outside the disc (satori has no clip paths). */}
-            <circle cx={R} cy={R} r={R * 1.5} fill="none" stroke="#05070c" strokeWidth={R} />
+            <circle cx={R} cy={R} r={R * 1.5} fill="none" stroke="#070b1d" strokeWidth={R} />
             <circle cx={R} cy={R} r={R - 1} fill="none" stroke="#263043" strokeWidth="2" />
           </svg>
           <div style={{ display: "flex", marginTop: 12, fontSize: 18, color: "#7d889c" }}>

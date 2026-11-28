@@ -588,3 +588,25 @@ without a cloud forecast never wins on clouds) → higher Kp. Plan opens with a
 Moon), a 3-night cloud/Moon comparison, and the calendar actions (moved out
 of the header). Cards whose activity is good but sky ≥ 75 % cloud show a
 cloud warning beside the badge; the chart key is folded.
+
+## D-038 · "Polar night" visual theme (2026-11-28)
+
+The near-black + grey palette was generic and said nothing about the
+subject. New palette, derived from the polar night sky (ui-ux-pro-max: night
+indigo bases, low white emission, a few vivid accents used sparingly):
+- **Base:** deep indigo-navy sky (#070b1d) with a vertical gradient and two
+  faint, static aurora glows at the top — decorative only, never tied to
+  data. Text off-white/blue-grey, not pure white (night glare).
+- **Surfaces:** layered translucent panels (top-lit gradient, hairline
+  highlight, soft depth shadow); glass header with an aurora hairline.
+- **Meaningful accents:** oxygen green = good aurora; pink-red only for
+  storms; amber for the Sun and warnings; sky blue for instruments/links;
+  teal and violet for the upper aurora. Primary buttons use the aurora
+  gradient with dark text.
+- **One accent per category** for wayfinding: Tonight green, Live map teal,
+  Plan violet, Space weather solar amber, Forecast sky blue (nav, section
+  labels, sub-tabs, Explore cards, panels' top edge).
+- **Contrast:** every text token ≥ 4.5:1 on every surface (worst 5.4:1,
+  text-3 on the lightest panel point); button text 9–13:1. Night-vision red
+  mode overrides every new token (no gradients, pure red on black).
+- Share cards use the same palette.

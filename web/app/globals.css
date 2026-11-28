@@ -4,28 +4,49 @@
    night-vision (D-010). Color never carries meaning alone (§2.7). */
 
 :root {
-  --bg: #05070c;
-  --bg-raise: #0a0e17;
-  --panel: #0c111b;
-  --panel-2: #101726;
-  --line: #1a2232;
-  --line-2: #263043;
-  --text: #e1e7f0;
-  --text-2: #a3aec0; /* 8.4:1 on --bg */
-  --text-3: #7d889c; /* 5.3:1 on --bg — secondary info only */
-  --accent: #7cc4ff; /* instruments, links, focus */
-  --aurora: #5ef0a0; /* oxygen 557.7 nm — aurora only */
-  --aurora-high: #ff6f8e; /* oxygen 630 nm — storm levels */
+  /* "Polar night" — deep indigo sky, aurora accents (see D-038). */
+  --bg: #070b1d;
+  --bg-raise: #0c1330;
+  --panel: #0e1532;
+  --panel-2: #141d40;
+  --line: #1f2b55;
+  --line-2: #2f3d6e;
+  --text: #e9edfb;
+  --text-2: #adb7d9;
+  --text-3: #8b97c2;
+  --accent: #82c8ff; /* sky blue: instruments, links */
+  --aurora: #5ef0a0; /* oxygen 557.7 nm — good aurora */
+  --aurora-high: #ff6f9e; /* oxygen 630 nm red — storm levels */
+  --teal: #46d9d0;
+  --violet: #b49bff;
+  --sun: #ffb547;
   --ok: #5ef0a0;
-  --warn: #f2b95c;
-  --danger: #ff7b7b;
-  --series-1: #7cc4ff;
-  --series-2: #f2b95c;
-  --series-3: #c592ff;
+  --warn: #f5be62;
+  --danger: #ff7b8f;
+  --series-1: #82c8ff;
+  --series-2: #f5be62;
+  --series-3: #b49bff;
   --series-4: #5ef0a0;
-  --focus: #9cd0ff;
-  --ground: #03050a;
+  --focus: #a7d6ff;
+  --ground: #050817;
   --day-wash: #6f8fbf;
+
+  /* surfaces & effects */
+  --grad-aurora: linear-gradient(100deg, #5ef0a0 0%, #46d9d0 48%, #8fb5ff 100%);
+  --surface: linear-gradient(180deg, rgba(36, 50, 102, 0.42) 0%, rgba(14, 21, 50, 0.72) 100%);
+  --surface-hi: inset 0 1px 0 rgba(170, 190, 255, 0.07);
+  --shadow: 0 18px 40px -24px rgba(0, 0, 0, 0.75);
+  --sky-bg:
+    radial-gradient(1100px 480px at 12% -12%, rgba(94, 240, 160, 0.09), transparent 62%),
+    radial-gradient(900px 460px at 88% -18%, rgba(180, 155, 255, 0.11), transparent 62%),
+    linear-gradient(180deg, #0b1236 0%, #070b1d 40%, #050817 100%);
+
+  /* one accent per category (wayfinding) */
+  --cat-tonight: var(--aurora);
+  --cat-map: var(--teal);
+  --cat-plan: var(--violet);
+  --cat-space: var(--sun);
+  --cat-forecast: var(--accent);
 
   /* legacy aliases used by older components */
   --sky: var(--bg);
@@ -73,6 +94,14 @@
   --focus: #ff6b6b;
   --ground: #000;
   --day-wash: #3a0000;
+  --teal: #ff5555;
+  --violet: #ff5555;
+  --sun: #ff4a4a;
+  --grad-aurora: #ff3b3b;
+  --surface: #080000;
+  --surface-hi: none;
+  --shadow: none;
+  --sky-bg: #000;
 }
 
 *,
@@ -94,7 +123,9 @@ html {
 
 body {
   margin: 0;
-  background: var(--bg);
+  background: var(--sky-bg);
+  background-color: var(--bg);
+  background-attachment: fixed;
   color: var(--text);
   font-family: "Atkinson Hyperlegible", system-ui, sans-serif;
   font-size: var(--step-0);
@@ -4012,4 +4043,186 @@ a.cme-alert:hover {
   .pp-cloud {
     grid-column: 1 / -1;
   }
+}
+
+/* =====================================================================
+   "Polar night" theme layer (D-038): surfaces, header, buttons, category
+   accents. Tokens above carry the palette; this gives it depth.
+   ===================================================================== */
+
+/* Elevated surfaces */
+.panel,
+.sky-card,
+.night,
+.explore-card,
+.chain,
+.windstream,
+.plan-pick.none {
+  background: var(--surface);
+  background-color: var(--panel);
+  border-color: var(--line);
+  box-shadow: var(--surface-hi), var(--shadow);
+}
+.stage {
+  background: transparent;
+}
+.chain {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+/* Header: indigo glass with an aurora hairline */
+.topbar {
+  background: color-mix(in srgb, #0a1030 82%, transparent);
+  border-bottom-color: transparent;
+  position: sticky;
+}
+.topbar::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--aurora) 55%, transparent) 25%, color-mix(in srgb, var(--violet) 55%, transparent) 75%, transparent);
+}
+:root[data-theme="red"] .topbar {
+  background: #000;
+}
+:root[data-theme="red"] .topbar::after {
+  background: var(--line-2);
+}
+
+/* Ticker strip */
+.ticker {
+  background: linear-gradient(180deg, rgba(20, 29, 64, 0.65), rgba(12, 19, 48, 0.55));
+  border-bottom-color: var(--line);
+}
+:root[data-theme="red"] .ticker {
+  background: #050000;
+}
+
+/* Buttons */
+.button {
+  background: color-mix(in srgb, var(--panel-2) 85%, transparent);
+  border-color: var(--line-2);
+  transition: border-color 0.15s, background 0.15s, transform 0.15s;
+}
+.button:hover {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--line-2));
+}
+.button.primary {
+  background: var(--grad-aurora);
+  color: #04131a;
+  border-color: transparent;
+  box-shadow: 0 6px 18px -8px color-mix(in srgb, var(--aurora) 60%, transparent);
+}
+.button.primary:hover {
+  filter: brightness(1.06);
+}
+.button.ghost {
+  background: transparent;
+}
+:root[data-theme="red"] .button.primary {
+  color: #000;
+  box-shadow: none;
+}
+
+/* Chips and segmented controls pick up the indigo lines */
+.chip,
+.seg {
+  border-color: var(--line-2);
+}
+.seg button[aria-pressed="true"],
+.seg button[aria-checked="true"] {
+  background: color-mix(in srgb, var(--accent) 12%, var(--panel-2));
+}
+
+/* Focus: visible on indigo */
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* ---------- category accents ---------- */
+.catnav a[href="#tonight"],
+.tabbar a[href="#tonight"],
+main[data-view="tonight"],
+.explore-card.cat-tonight {
+  --cat: var(--cat-tonight);
+}
+.catnav a[href="#map"],
+.tabbar a[href="#map"],
+main[data-view="map"],
+.explore-card.cat-map {
+  --cat: var(--cat-map);
+}
+.catnav a[href="#plan"],
+.tabbar a[href="#plan"],
+main[data-view="plan"],
+.explore-card.cat-plan {
+  --cat: var(--cat-plan);
+}
+.catnav a[href^="#space"],
+.tabbar a[href^="#space"],
+main[data-view="space"],
+.explore-card.cat-space {
+  --cat: var(--cat-space);
+}
+.catnav a[href="#forecast"],
+.tabbar a[href="#forecast"],
+main[data-view="forecast"],
+.explore-card.cat-forecast {
+  --cat: var(--cat-forecast);
+}
+.catnav a svg {
+  color: var(--cat);
+  opacity: 0.85;
+}
+.catnav a[aria-current="page"] {
+  border-bottom-color: var(--cat);
+  background: linear-gradient(to top, color-mix(in srgb, var(--cat) 14%, transparent), transparent 75%);
+}
+.catnav a[aria-current="page"] svg,
+.tabbar a[aria-current="page"] svg {
+  color: var(--cat);
+  opacity: 1;
+}
+.tabbar a[aria-current="page"] {
+  background: color-mix(in srgb, var(--cat) 12%, transparent);
+}
+main[data-view] .section-head .kicker {
+  color: var(--cat);
+}
+main[data-view] .subnav a[aria-current="page"] {
+  background: var(--cat);
+  border-color: var(--cat);
+  color: #071022;
+}
+.explore-card .explore-top svg {
+  color: var(--cat);
+}
+.explore-card:hover {
+  border-color: color-mix(in srgb, var(--cat) 55%, var(--line));
+}
+
+/* Section headings: slightly tighter, brighter */
+.section-head h2,
+.verdict-block h1 {
+  letter-spacing: -0.015em;
+}
+
+/* Each category's panels carry a faint top edge in its colour. */
+main[data-view] .panel,
+main[data-view] .night,
+main[data-view] .sky-card,
+main[data-view] .chain {
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--cat) 28%, transparent), var(--shadow);
+}
+:root[data-theme="red"] main[data-view] .panel,
+:root[data-theme="red"] main[data-view] .night,
+:root[data-theme="red"] main[data-view] .sky-card,
+:root[data-theme="red"] main[data-view] .chain {
+  box-shadow: none;
 }

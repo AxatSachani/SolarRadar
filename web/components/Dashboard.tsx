@@ -284,7 +284,7 @@ export function Dashboard({
       <TopBar theme={theme} setTheme={setTheme} onPlace={choose} onLocate={locate} dataAgeSec={windAge} route={route} onRoute={go} />
       <Ticker data={data} now={now} stale={oldSnapshot} />
 
-      <main className="wrap" id="main" tabIndex={-1}>
+      <main className="wrap" id="main" tabIndex={-1} data-view={route.view}>
         {(!online || oldSnapshot) && (
           <div className="offline" role="status">
             {!online ? "You're offline. " : "Couldn't refresh. "}
@@ -323,7 +323,17 @@ export function Dashboard({
                   onReported={() => setSightBump((b) => b + 1)}
                 />
                 <div className="hero-side">
-                  <AuroraMap place={place} onPick={choose} theme={theme} now={now} gridResp={grid.data} gridError={grid.error} kpNow={data.kpEstimate.latest?.kp ?? null} sightings={sightingCells} />
+                  <AuroraMap
+                    place={place}
+                    onPick={choose}
+                    theme={theme}
+                    now={now}
+                    gridResp={grid.data}
+                    gridError={grid.error}
+                    kpNow={data.kpEstimate.latest?.kp ?? null}
+                    sightings={sightingCells}
+                    power={{ north: data.hemiPower.north, south: data.hemiPower.south, time: data.hemiPower.forecastTime }}
+                  />
                 </div>
               </div>
             </section>
