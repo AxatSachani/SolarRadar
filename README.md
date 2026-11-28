@@ -12,6 +12,9 @@ Live at **[allinoneradar.com](https://allinoneradar.com)** (once deployed).
 
 ## What it does
 
+Five places to go, one tap each (top bar on desktop, tab bar on phones):
+**Tonight** · **Live map** · **Plan** · **Space weather** · **Forecast**.
+
 **For aurora watchers**
 - **Your sky, right now.** A computed view toward the pole from your location:
   the real Sun and Moon positions, and NOAA's aurora model ray-traced as light

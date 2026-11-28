@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import type { FlareEvent, Now, RegionsResponse, XrayResponse } from "@/lib/types";
 import { formatUTC, relativeTime } from "@/lib/format";
 import { b0Angle, diskXY } from "@/lib/solar";
+import { FlareTimeline } from "./FlareTimeline";
 import { useResource } from "@/lib/useResource";
 import { AsOf } from "./AsOf";
 import { TimeSeries } from "./TimeSeries";
@@ -25,6 +26,7 @@ export function SunPanel({ data, regions, now }: { data: Now; regions: RegionsRe
   const [movie, setMovie] = useState(false);
   const [showRegions, setShowRegions] = useState(true);
   const [picked, setPicked] = useState<number | null>(null);
+  const [hl, setHl] = useState<number | null>(null); // region card hovered/focused
   const lazy = useRef<HTMLDivElement>(null);
   const xray = useResource<XrayResponse>("/v1/xray?hours=24", { every: 5 * 60_000, lazyRef: lazy });
   const flares = useResource<{ status: string; items: FlareEvent[] }>("/v1/sun/flares", { every: 10 * 60_000, lazyRef: lazy });
@@ -108,7 +110,14 @@ export function SunPanel({ data, regions, now }: { data: Now; regions: RegionsRe
                 >
                   {/* Generous invisible touch target around the small marker. */}
                   <circle cx={x} cy={y} r={0.05} fill="transparent" />
-                  <circle cx={x} cy={y} r={0.022} fill="none" stroke={r.mFlareProbability >= 20 ? "#ffb347" : "#9cd0ff"} strokeWidth={0.003} />
+                  <circle
+                    cx={x}
+                    cy={y}
+                    r={hl === r.number || picked === r.number ? 0.03 : 0.022}
+                    fill="none"
+                    stroke={hl === r.number || picked === r.number ? "#5ef0a0" : r.mFlareProbability >= 20 ? "#ffb347" : "#9cd0ff"}
+                    strokeWidth={hl === r.number || picked === r.number ? 0.007 : 0.003}
+                  />
                   <text
                     x={x > 0.82 ? x - 0.03 : x + 0.03}
                     y={y + 0.009}
@@ -197,31 +206,10 @@ export function SunPanel({ data, regions, now }: { data: Now; regions: RegionsRe
             <h3>Flares, last 7 days</h3>
             <span className="chip">{notable.length} C-class or above</span>
           </div>
-          {notable.length === 0 ? (
-            <p className="small muted">{flares.data ? "No C-class or stronger flares this week." : "Loading…"}</p>
+          {!flares.data ? (
+            <p className="small muted">{flares.error ? "The flare list is unavailable right now." : "Loading…"}</p>
           ) : (
-            <div className="table-scroll" style={{ maxHeight: 220, overflowY: "auto" }}>
-              <table className="table">
-                <thead>
-                  <tr>
-                    <th>Peak (UTC)</th>
-                    <th>Class</th>
-                    <th className="num">Duration</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {notable.slice(0, 30).map((f) => (
-                    <tr key={f.begin}>
-                      <td className="mono">{formatUTC(f.peak, now ?? undefined)}</td>
-                      <td style={{ color: /^X/.test(f.maxClass) ? "var(--aurora-high)" : /^M/.test(f.maxClass) ? "var(--warn)" : undefined, fontWeight: 700 }}>
-                        {f.maxClass}
-                      </td>
-                      <td className="num mono">{f.end ? `${Math.round((Date.parse(f.end) - Date.parse(f.begin)) / 60000)} min` : "ongoing"}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <FlareTimeline flares={notable} now={now} />
           )}
         </div>
       </div>
@@ -232,43 +220,55 @@ export function SunPanel({ data, regions, now }: { data: Now; regions: RegionsRe
           {regions && <span className="chip">NOAA report {regions.observed} · {regions.items.length} numbered regions</span>}
         </div>
         {regions && regions.items.length > 0 ? (
-          <div className="table-scroll">
-            <table className="table">
-              <thead>
-                <tr>
-                  <th>Region</th>
-                  <th>Location</th>
-                  <th className="num">Area</th>
-                  <th>Spots (McIntosh)</th>
-                  <th>Magnetic</th>
-                  <th className="num">C</th>
-                  <th className="num">M</th>
-                  <th className="num">X</th>
-                  <th className="num">Flares</th>
-                </tr>
-              </thead>
-              <tbody>
-                {regions.items.map((r) => (
-                  <tr key={r.number}>
-                    <td className="mono">AR {r.number}</td>
-                    <td className="mono">{r.location}</td>
-                    <td className="num">{r.area}</td>
-                    <td>
-                      {r.spotClass} · {r.spots}
-                    </td>
-                    <td title={magTitle(r.magClass)}>{r.magClass}</td>
-                    <td className="num">{r.cFlareProbability}%</td>
-                    <td className="num" style={{ color: r.mFlareProbability >= 20 ? "var(--warn)" : undefined }}>
-                      {r.mFlareProbability}%
-                    </td>
-                    <td className="num" style={{ color: r.xFlareProbability >= 5 ? "var(--aurora-high)" : undefined }}>
-                      {r.xFlareProbability}%
-                    </td>
-                    <td className="num">{r.cFlares + r.mFlares + r.xFlares || "—"}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          <div className="region-grid">
+            {[...regions.items]
+              .sort((a, b) => b.mFlareProbability + b.xFlareProbability * 3 - (a.mFlareProbability + a.xFlareProbability * 3))
+              .map((r) => {
+                const cx = /D/.test(r.magClass) ? "delta" : /G/.test(r.magClass) ? "gamma" : /B/.test(r.magClass) ? "beta" : "alpha";
+                return (
+                  <button
+                    key={r.number}
+                    type="button"
+                    className={`region-card ${cx} ${picked === r.number ? "on" : ""}`}
+                    onMouseEnter={() => setHl(r.number)}
+                    onMouseLeave={() => setHl(null)}
+                    onFocus={() => setHl(r.number)}
+                    onBlur={() => setHl(null)}
+                    onClick={() => setPicked(picked === r.number ? null : r.number)}
+                    aria-pressed={picked === r.number}
+                  >
+                    <span className="rc-top">
+                      <b>AR {r.number}</b>
+                      <span className="mono small">{r.location}</span>
+                      <span className={`rc-mag ${cx}`} title={magTitle(r.magClass)}>
+                        {MAG_WORD[cx]}
+                      </span>
+                    </span>
+                    <span className="rc-odds">
+                      {(
+                        [
+                          ["C", r.cFlareProbability],
+                          ["M", r.mFlareProbability],
+                          ["X", r.xFlareProbability],
+                        ] as [string, number][]
+                      ).map(([k, v]) => (
+                        <span key={k} className={`rc-odd k-${k.toLowerCase()}`}>
+                          <span className="rc-k">{k}</span>
+                          <span className="rc-bar">
+                            <i style={{ width: `${Math.max(2, v)}%` }} />
+                          </span>
+                          <span className="mono small">{v}%</span>
+                        </span>
+                      ))}
+                    </span>
+                    <span className="small faint">
+                      {r.spots} spots · area {r.area}
+                      {r.spotClass ? ` · ${r.spotClass}` : ""}
+                      {r.cFlares + r.mFlares + r.xFlares ? ` · ${r.cFlares + r.mFlares + r.xFlares} flares today` : ""}
+                    </span>
+                  </button>
+                );
+              })}
           </div>
         ) : (
           <p className="small muted">{regions ? "No numbered sunspot regions on the visible disk." : "Loading the region report…"}</p>
@@ -282,6 +282,8 @@ export function SunPanel({ data, regions, now }: { data: Now; regions: RegionsRe
     </div>
   );
 }
+
+const MAG_WORD: Record<string, string> = { delta: "δ · highest risk", gamma: "γ · complex", beta: "β · bipolar", alpha: "α · simple" };
 
 function magTitle(c: string) {
   if (/D/.test(c)) return "Delta: opposite polarities in one penumbra — highest flare risk";

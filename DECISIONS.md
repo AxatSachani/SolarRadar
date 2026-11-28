@@ -512,3 +512,24 @@ it off.
 **Revisit:** coordinated fake reports → require the model's view line to be
 within reach of the cell before counting, or a proof-of-work on submit;
 photo uploads only with moderation.
+
+## D-033 · Information architecture and data presentation (2026-11-28)
+
+Benchmarked against SpaceWeatherLive (category menus, one-metric cards with
+gauges, plain-language status cards), NOAA's aurora dashboard (R/S/G tiles,
+questions as section titles) and the aurora apps; design guidance from the
+ui-ux-pro-max skill (≤ 5 bottom-nav items, deep links + working Back, bullet
+charts for KPI-vs-range, SVG icons, "live" only when fresh, no hover-only).
+- **Five categories, one view at a time** (`lib/views.ts`, tested): Tonight,
+  Live map, Plan, Space weather (sub-tabs: Sun → Earth, The Sun, CMEs,
+  Instruments), Forecast. Hash-addressed; pushState so Back works; old
+  `#s-…` anchors rewrite to their new home. The 11.5k-px page is gone.
+- **Tables → visuals, always with the number in text:** NOAA-style level
+  tiles; one 3-day probability heat grid; notices as a typed timeline;
+  forecaster text as cards with "past 24 h" collapsed; flares as a 7-day
+  log-flux timeline (list fallback); active regions as risk-sorted cards
+  linked to their disk markers; solar-wind/coupling/power readings as
+  bullet charts (`components/Bullet.tsx`) with named bands (Bz diverging).
+- **Explore cards** on Tonight: each category with a live headline value.
+**Revisit:** if analytics show people bounce between Tonight and Plan, merge
+the 3-night summary into Tonight.

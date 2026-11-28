@@ -1,8 +1,9 @@
 "use client";
 
 import type { Now, RegionsResponse } from "@/lib/types";
-import { fmtDuration, formatUTC, kpThirds, relativeTime } from "@/lib/format";
+import { fmtDuration, formatUTC, relativeTime } from "@/lib/format";
 import { Sparkline, StatusChip } from "./ui";
+import { Bullet, SCALES } from "./Bullet";
 import { SolarWindStream } from "./SolarWindStream";
 import { briefing } from "@/lib/briefing";
 
@@ -132,18 +133,16 @@ export function Chain({ data, regions, now }: { data: Now; regions: RegionsRespo
           )}
           <div style={{ display: "flex", gap: 14, alignItems: "center" }}>
             <ClockDial by={d.byGsm} bz={sw.bzGsm} />
-            <dl style={{ flex: 1 }}>
-              <dt>Speed</dt>
-              <dd>{sw.speed != null ? `${Math.round(sw.speed)} km/s` : "—"}</dd>
-              <dt>Density</dt>
-              <dd>{sw.density != null ? `${sw.density.toFixed(1)} /cm³` : "—"}</dd>
-              <dt>Pressure</dt>
-              <dd>{d.pressure != null ? `${d.pressure.toFixed(1)} nPa` : "—"}</dd>
-              <dt>Bz · Bt</dt>
-              <dd>
-                {sw.bzGsm != null ? `${sw.bzGsm.toFixed(1)}` : "—"} · {sw.bt != null ? `${sw.bt.toFixed(1)} nT` : "—"}
-              </dd>
-            </dl>
+            <span className="small faint" style={{ flex: 1 }}>
+              Field direction (clock angle) — pointing down = south, the direction that lets energy in.
+              {d.pressure != null && ` Pressure ${d.pressure.toFixed(1)} nPa.`}
+            </span>
+          </div>
+          <div className="bullets">
+            <Bullet label="Speed" value={sw.speed} {...SCALES.speed} />
+            <Bullet label="Density" value={sw.density} {...SCALES.density} />
+            <Bullet label="Bz (north–south)" value={sw.bzGsm} {...SCALES.bz} />
+            <Bullet label="Bt (total field)" value={sw.bt} {...SCALES.bt} />
           </div>
           <p className="small">
             {d.arrivesAt && arrivalIn != null
@@ -173,13 +172,13 @@ export function Chain({ data, regions, now }: { data: Now; regions: RegionsRespo
               label="Newell coupling over the last three hours"
             />
           </div>
+          <div className="bullets">
+            <Bullet label="Energy coupling now" value={d.coupling} {...SCALES.coupling} />
+            <Bullet label="Kp (1-min estimate)" value={kp} {...SCALES.kp} />
+          </div>
           <dl>
-            <dt>Coupling now</dt>
-            <dd>{d.coupling != null ? `${d.coupling.toFixed(1)} kNewell` : "—"}</dd>
             <dt>Bz south for</dt>
             <dd>{d.southward.minutes > 0 ? `${fmtDuration(d.southward.minutes)} (mean ${d.southward.meanBz} nT)` : "not south now"}</dd>
-            <dt>Kp (1-min estimate)</dt>
-            <dd>{kp != null ? kpThirds(kp) : "—"}</dd>
             <dt>Dst ring current</dt>
             <dd>{data.dst.latest ? `${Math.round(data.dst.latest.dst)} nT` : "—"}</dd>
           </dl>
@@ -193,11 +192,11 @@ export function Chain({ data, regions, now }: { data: Now; regions: RegionsRespo
           </div>
           <h3 id="st-4">The aurora</h3>
           <p className="say">{auroraSay}</p>
+          <div className="bullets">
+            <Bullet label="Aurora power · north" value={hp} {...SCALES.power} />
+            <Bullet label="Aurora power · south" value={data.hemiPower.south} {...SCALES.power} />
+          </div>
           <dl>
-            <dt>Auroral power · north</dt>
-            <dd>{hp != null ? `${Math.round(hp)} GW` : "—"}</dd>
-            <dt>Auroral power · south</dt>
-            <dd>{data.hemiPower.south != null ? `${Math.round(data.hemiPower.south)} GW` : "—"}</dd>
             <dt>Oval edge (rule of thumb)</dt>
             <dd>{ovalEdge != null ? `≈ ${ovalEdge.toFixed(0)}° magnetic` : "—"}</dd>
             <dt>NOAA G-scale today</dt>
