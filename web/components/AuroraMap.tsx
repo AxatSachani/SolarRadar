@@ -1,9 +1,11 @@
 "use client";
 
 import { ShareSheet } from "./ShareSheet";
+import { edgeFor, kpLine, reachedAt } from "@/lib/whatif";
+import { CITIES } from "@/lib/cities";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { AuroraGridResponse, Place } from "@/lib/types";
-import { formatLat, formatLon, formatUTC, roundCoord } from "@/lib/format";
+import { formatLat, formatLon, formatUTC, kpThirds, roundCoord } from "@/lib/format";
 import {
   BANDS,
   CELLS,
@@ -64,6 +66,7 @@ export function AuroraMap({
   now,
   gridResp,
   gridError,
+  kpNow = null,
 }: {
   place: Place | null;
   onPick: (p: Place) => void;
@@ -71,6 +74,8 @@ export function AuroraMap({
   now: Date | null;
   gridResp: AuroraGridResponse | null; // shared with the sky view (one download)
   gridError: boolean;
+  /** NOAA's current Kp estimate, shown next to the what-if slider. */
+  kpNow?: number | null;
 }) {
   const sectionRef = useRef<HTMLElement>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -81,6 +86,9 @@ export function AuroraMap({
   const [hemi, setHemi] = useState<Hemisphere>("north");
   const [mode, setMode] = useState<"polar" | "globe">("polar");
   const [hover, setHover] = useState<string | null>(null);
+  // "What if Kp were …?" (lib/whatif): null = off.
+  const [whatIf, setWhatIf] = useState<number | null>(null);
+  const [sweeping, setSweeping] = useState(false);
 
   // Follow the chosen place's hemisphere.
   useEffect(() => {
@@ -174,6 +182,22 @@ export function AuroraMap({
   const forecastTime = frame ? new Date(frame.forecast) : grid?.resp.forecastTime ? new Date(grid.resp.forecastTime) : null;
   const sun = useMemo(() => (forecastTime ? sunAt(forecastTime) : null), [forecastTime?.getTime()]); // eslint-disable-line react-hooks/exhaustive-deps
   const line = useMemo(() => (cells ? viewLine(cells, hemi) : null), [cells, hemi]);
+  const wiLine = useMemo(() => (whatIf != null ? kpLine(whatIf, hemi) : null), [whatIf, hemi]);
+  const wiReach = useMemo(() => (whatIf != null ? reachedAt(whatIf, CITIES.filter((x) => (x.lat < 0 ? "south" : "north") === hemi)) : null), [whatIf, hemi]);
+  // Sweep Kp 0 → 9 over ~6 s (user-started; stops on any slider input).
+  useEffect(() => {
+    if (!sweeping) return;
+    let raf = 0;
+    const t0 = performance.now();
+    const step = (t: number) => {
+      const k = Math.min(9, ((t - t0) / 6000) * 9);
+      setWhatIf(Math.round(k * 3) / 3);
+      if (k < 9) raf = requestAnimationFrame(step);
+      else setSweeping(false);
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [sweeping]);
 
   const proj: Projection | null = useMemo(() => {
     if (!size || !sun) return null;
@@ -319,6 +343,30 @@ export function AuroraMap({
       }
       ctx.stroke();
       ctx.setLineDash([]);
+
+      // What-if line (hypothetical): solid, focus colour, labelled.
+      if (wiLine && wiLine.length && whatIf != null) {
+        ctx.strokeStyle = rgba(c.focus, 0.95);
+        ctx.lineWidth = 3;
+        ctx.shadowColor = rgba(c.focus, 0.6);
+        ctx.shadowBlur = 8;
+        ctx.beginPath();
+        // Join neighbouring longitudes; lift the pen at gaps; close across
+        // the ±180° seam only when the line actually wraps around.
+        wiLine.forEach((p, i) => {
+          const [x, y] = project(proj, p.lon, p.lat);
+          if (i > 0 && p.lon - wiLine[i - 1].lon <= 4) ctx.lineTo(x, y);
+          else ctx.moveTo(x, y);
+        });
+        const first = wiLine[0];
+        const lastP = wiLine[wiLine.length - 1];
+        if (first.lon + 360 - lastP.lon <= 4) {
+          const [x, y] = project(proj, first.lon, first.lat);
+          ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+      }
       ctx.restore();
 
       // Disc edge + latitude labels along the bottom spoke (outside the clip).
@@ -362,7 +410,7 @@ export function AuroraMap({
       }
     });
     return () => cancelAnimationFrame(raf);
-  }, [proj, cells, sun, land, line, place, hemi, size, theme]);
+  }, [proj, cells, sun, land, line, place, hemi, size, theme, wiLine, whatIf]);
 
   // ---- words: the map's text alternative and caption (§2.7) ----
   const summary = useMemo(() => {
@@ -436,8 +484,52 @@ export function AuroraMap({
             ⟲ Replay last 6 h
           </button>
         )}
+        {mode === "polar" && (
+          <button className="button" type="button" aria-pressed={whatIf != null} onClick={() => (whatIf == null ? setWhatIf(Math.max(5, Math.round((kpNow ?? 5) * 3) / 3)) : (setWhatIf(null), setSweeping(false)))}>
+            {whatIf == null ? "What if Kp were…" : "✕ What-if"}
+          </button>
+        )}
         <ShareSheet kind="now" path="/now" name="aurora-map" text="Where the aurora is right now, from NOAA's live model:" defaultFormat="square" label="Share map" />
       </div>
+      {whatIf != null && mode === "polar" && (
+        <div className="whatif" role="group" aria-label="What if Kp were higher">
+          <div className="whatif-row">
+            <label htmlFor="whatif-kp" className="whatif-kp">
+              Kp <strong>{kpThirds(whatIf)}</strong>
+            </label>
+            <input
+              id="whatif-kp"
+              type="range"
+              min={0}
+              max={9}
+              step={1 / 3}
+              value={whatIf}
+              onChange={(e) => {
+                setSweeping(false);
+                setWhatIf(Number(e.target.value));
+              }}
+              aria-valuetext={`Kp ${kpThirds(whatIf)}`}
+            />
+            <button className="button ghost" type="button" onClick={() => setSweeping(true)} disabled={sweeping}>
+              ▶ Sweep 0–9
+            </button>
+          </div>
+          <p className="small" aria-live="polite">
+            <strong>Hypothetical.</strong> At Kp {kpThirds(whatIf)} the rule of thumb puts aurora in view down to about {edgeFor(whatIf).toFixed(1)}° magnetic
+            latitude (solid line).{" "}
+            {wiReach && wiReach.length > 0
+              ? `${wiReach.length} of our ${hemi === "north" ? "northern" : "southern"} places would be in range — furthest from the pole: ${wiReach
+                  .slice(0, 5)
+                  .map((x) => x.name)
+                  .join(", ")}.`
+              : "None of our places would be in range."}
+          </p>
+          <p className="small faint">
+            NOAA&apos;s Kp now: {kpNow != null ? kpThirds(kpNow) : "unavailable"}. Not a forecast — the dashed line is the live model. The rule stops at Kp 9; the
+            most extreme storms have been seen further from the pole.
+          </p>
+        </div>
+      )}
       {replay && frame && (
         <div className="player" style={{ marginTop: 0, marginBottom: 8 }}>
           <button

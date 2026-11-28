@@ -469,3 +469,21 @@ removed the Next dev overlay before screenshots, hiding the errors.
   "AudioContext is closed" when stopped right after starting (a discarded
   `resume()` promise); fixed, and no other discarded promises remain.
 **Revisit:** if client-only markup grows, add a headless-browser pass to CI.
+
+## D-031 · Data-driven motion (2026-11-28)
+
+Motion must carry information or it isn't added; nothing moves on invented
+data.
+- **Solar-wind stream** (`components/SolarWindStream.tsx`): particle speed ∝
+  measured km/s, count ∝ density, arrows = measured (By, Bz), Earth glow ∝
+  Newell coupling, polar rings ∝ hemispheric power. A missing value draws
+  nothing and says so; scaling is stated ("motion scaled to fit").
+- **What-if Kp** (`lib/whatif.ts`, tested): the app's own rule of thumb
+  (|Λ| ≥ 66.5 − 2·Kp) as a draggable/sweepable line + places in range,
+  labelled hypothetical, next to NOAA's real Kp, with the rule's Kp-9 limit
+  stated (extreme storms have been seen further).
+- **Live values** (`components/LiveValue.tsx`): on a new reading the number
+  eases old → new (0.7 s) with ▲/▼ for 4 s; at rest only real readings show.
+- Everything: `prefers-reduced-motion` → still frames / no easing; canvases
+  pause off-screen and in hidden tabs.
+**Revisit:** battery reports on low-end phones → lower particle caps.

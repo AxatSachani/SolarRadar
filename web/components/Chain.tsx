@@ -3,6 +3,7 @@
 import type { Now, RegionsResponse } from "@/lib/types";
 import { fmtDuration, formatUTC, kpThirds, relativeTime } from "@/lib/format";
 import { Sparkline, StatusChip } from "./ui";
+import { SolarWindStream } from "./SolarWindStream";
 import { briefing } from "@/lib/briefing";
 
 // From the Sun to your sky, in four measured steps. Each stage's sentence is
@@ -76,33 +77,20 @@ export function Chain({ data, regions, now }: { data: Now; regions: RegionsRespo
           <p style={{ marginTop: 6, maxWidth: "80ch" }}>{briefing(data, now.getTime()).join(" ")}</p>
         </div>
       )}
-      <svg viewBox="0 0 900 132" className="schematic" role="img" aria-label="Schematic of the Sun, the L1 monitoring point, and Earth, with travel times">
-        <defs>
-          <radialGradient id="sunGrad">
-            <stop offset="0" stopColor="#fff3c4" />
-            <stop offset="0.6" stopColor="#ffb347" />
-            <stop offset="1" stopColor="#ff7a1a" stopOpacity="0" />
-          </radialGradient>
-        </defs>
-        <circle cx="60" cy="66" r="54" fill="url(#sunGrad)" />
-        <line x1="120" y1="66" x2="826" y2="66" stroke="var(--line-2)" strokeDasharray="3 5" />
-        {/* L1 sits 1% of the way from Earth: shown closer than to scale. */}
-        <line x1="760" y1="40" x2="760" y2="92" stroke="var(--accent)" />
-        <text x="760" y="32" textAnchor="middle" style={{ fill: "var(--accent)" }}>
-          L1 · {sw.spacecraft ?? "monitor"}
-        </text>
-        <circle cx="850" cy="66" r="14" fill="#2b5fa0" />
-        <circle cx="850" cy="66" r="22" fill="none" stroke="var(--aurora)" strokeOpacity="0.5" />
-        <text x="850" y="112" textAnchor="middle">Earth</text>
-        <text x="60" y="128" textAnchor="middle">Sun</text>
-        <text x="440" y="56" textAnchor="middle">light (flares): 8 min 19 s · solar wind: 2–5 days · CMEs: 15 h–4 days</text>
-        <text x="796" y="84" textAnchor="middle" style={{ fill: "var(--text-2)", fontSize: 10 }}>
-          {d.arrivalMinutes != null ? `≈${Math.round(d.arrivalMinutes)} min` : "—"}
-        </text>
-        <text x="440" y="86" textAnchor="middle" style={{ fill: "var(--text-3)", fontSize: 10 }}>
-          150 million km · L1 drawn closer than to scale (1.5 million km from Earth)
-        </text>
-      </svg>
+      <SolarWindStream
+        speed={sw.speed}
+        density={sw.density}
+        bz={sw.bzGsm}
+        by={d.byGsm}
+        coupling={d.coupling}
+        power={data.hemiPower.north}
+        arrivalMinutes={d.arrivalMinutes}
+        spacecraft={sw.spacecraft}
+        stale={sw.plasma.status !== "fresh" || sw.mag.status !== "fresh"}
+      />
+      <p className="small faint" style={{ margin: "4px 0 0" }}>
+        Light from flares takes 8 min 19 s · the solar wind 2–5 days · CMEs 15 h–4 days. L1 is 1.5 million km from Earth, 1% of the way to the Sun.
+      </p>
 
       <div className="chain">
         <section className="stage" aria-labelledby="st-1">

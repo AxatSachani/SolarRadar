@@ -280,7 +280,7 @@ export function Dashboard({
               gridMeta={grid.data ? { status: grid.data.status, forecastTime: grid.data.forecastTime } : null}
             />
             <div id="s-map">
-              <AuroraMap place={place} onPick={choose} theme={theme} now={now} gridResp={grid.data} gridError={grid.error} />
+              <AuroraMap place={place} onPick={choose} theme={theme} now={now} gridResp={grid.data} gridError={grid.error} kpNow={data.kpEstimate.latest?.kp ?? null} />
             </div>
           </div>
         </section>

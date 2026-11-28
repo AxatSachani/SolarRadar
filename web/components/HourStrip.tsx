@@ -58,12 +58,12 @@ export function HourStrip({ hours, nowMs, tz }: { hours: Hour[]; nowMs: number; 
         </span>
       </div>
       <ol className="hours-strip" ref={ref} tabIndex={0} aria-label="Tonight hour by hour; scroll sideways">
-        {hours.map((h) => {
+        {hours.map((h, idx) => {
           const isNow = Date.parse(h.time) === nowHour;
           const lvl = h.sky === "dark" && h.bin ? h.bin.level : "daylight";
           const label = `${fmtClock(h.time, tz)}: ${SKY[h.sky]}${h.moonUp ? ", Moon up" : ""}; ${h.bin ? `NOAA Kp ${h.bin.kp.toFixed(1)} (${h.bin.kind}), ${LEVEL[lvl]}` : "no Kp forecast"}; ${h.cloud != null ? `${h.cloud}% cloud` : "no cloud forecast"}${h.tempC != null ? `; ${degC(h.tempC)}` : ""}${h.best ? "; best hour" : ""}`;
           return (
-            <li key={h.time} className={`hour sky-${h.sky}${h.best ? " best" : ""}${isNow ? " now" : ""}`} aria-label={label}>
+            <li key={h.time} className={`hour sky-${h.sky}${h.best ? " best" : ""}${isNow ? " now" : ""}`} aria-label={label} style={{ ["--i" as string]: idx }}>
               <span className="hour-tag" aria-hidden="true">
                 {h.best ? "Best" : isNow ? "Now" : ""}
               </span>

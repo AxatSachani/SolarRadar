@@ -36,6 +36,10 @@ Live at **[allinoneradar.com](https://allinoneradar.com)** (once deployed).
   issues a storm watch strong enough to reach you.
 - **Watch mode** for waiting outside: screen stays on, red light, and a soft
   chime when the forecast for your spot improves.
+- **Data you can watch and play with:** the solar wind streams from L1 to
+  Earth at its measured speed and density with the live field direction;
+  drag or sweep "what if Kp were…?" on the map to see how far aurora could
+  reach; live numbers ease to each new reading with ▲/▼.
 - **Share what you see:** live cards for your place, tonight's nights, space
   weather, a CME countdown and "where the aurora is right now", as a story,
   square or link image, sent straight to WhatsApp, Instagram and friends.

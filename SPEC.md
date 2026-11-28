@@ -149,6 +149,7 @@ vs. verdicts) and log the change in DECISIONS.md.
 | 13 | NOAA Kp forecast skill tracking (D-020), NOAA R/S/G "levels now" with impacts | ✅ 2026-11-26 |
 | 12 | Storm mode: CDN rules, capped page staleness, cacheable share images, measured origin capacity (docs/storm-mode.md) | ✅ 2026-11-26 |
 | 16 | Atom alerts feed, L1 shock detection (D-026), calendar subscription, developers page | ✅ 2026-11-26 |
+| 19 | Competitor review (docs/competitors.md); data-driven motion: live solar-wind stream, what-if Kp line, live value easing (D-031) | ✅ 2026-11-28 |
 | 18 | Share cards (4 kinds × 3 formats), share sheet with image sharing, section share buttons, /at pages, domain-agnostic snippets/feeds (D-029) | ✅ 2026-11-26 |
 | 17 | Tonight's call + outdoor conditions + Open-Meteo commercial key (D-027); hour-by-hour strip and "where to look" compass (D-028); phone layout (answer first, bottom tab bar); city pages and share cards carry the call | ✅ 2026-11-26 |
 

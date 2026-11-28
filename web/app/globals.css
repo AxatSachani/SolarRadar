@@ -2403,3 +2403,173 @@ a.cme-alert:hover {
     padding: 6px 10px;
   }
 }
+
+/* ---------- live solar-wind stream ---------- */
+
+.windstream {
+  margin: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: radial-gradient(120% 140% at 0% 50%, rgba(255, 179, 71, 0.08), transparent 45%), #04060c;
+  overflow: hidden;
+}
+
+.windstream canvas {
+  display: block;
+  width: 100%;
+  height: clamp(130px, 18vw, 190px);
+}
+
+.windstream-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  padding: 8px 12px 10px;
+  border-top: 1px solid var(--line);
+  font-size: var(--step--2);
+  color: var(--text-2);
+}
+
+.windstream-key span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.windstream-key i {
+  display: inline-block;
+  flex: none;
+}
+
+.k-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #e9eefc;
+}
+
+.k-arrow {
+  width: 14px;
+  height: 2px;
+  background: var(--text-2);
+  position: relative;
+}
+.k-arrow.south {
+  background: var(--aurora);
+}
+
+.k-ring {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 2px solid var(--aurora);
+}
+
+/* ---------- what-if Kp ---------- */
+
+.whatif {
+  margin: 4px 0 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid color-mix(in srgb, var(--focus) 45%, var(--line));
+  background: color-mix(in srgb, var(--focus) 6%, transparent);
+  display: grid;
+  gap: 6px;
+}
+
+.whatif p {
+  margin: 0;
+}
+
+.whatif-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.whatif-kp {
+  font-family: var(--mono);
+  min-width: 70px;
+}
+
+.whatif-kp strong {
+  font-size: var(--step-1);
+  color: var(--focus);
+}
+
+.whatif input[type="range"] {
+  flex: 1;
+  min-width: 160px;
+  accent-color: var(--focus);
+  height: 32px;
+}
+
+/* ---------- live values ---------- */
+
+.live-value {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 2px;
+  border-radius: 4px;
+  font-variant-numeric: tabular-nums;
+}
+
+.live-value.changed {
+  animation: live-flash 1.4s ease-out;
+}
+
+.live-dir {
+  font-style: normal;
+  font-size: 0.55em;
+  margin-left: 2px;
+}
+.live-dir.up {
+  color: var(--aurora);
+}
+.live-dir.down {
+  color: var(--warn);
+}
+
+@keyframes live-flash {
+  0% {
+    background: color-mix(in srgb, var(--aurora) 28%, transparent);
+  }
+  100% {
+    background: transparent;
+  }
+}
+
+/* Bars and gauges grow in when they first appear. */
+@media (prefers-reduced-motion: no-preference) {
+  .hour-kp .bar {
+    animation: grow-up 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    transform-origin: bottom;
+  }
+  .hour:nth-child(n) .bar {
+    animation-delay: calc(var(--i, 0) * 25ms);
+  }
+  .tonight-badge {
+    animation: pop-in 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+}
+
+@keyframes grow-up {
+  from {
+    transform: scaleY(0);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+
+@keyframes pop-in {
+  from {
+    transform: scale(0.85);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
