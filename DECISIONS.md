@@ -813,3 +813,24 @@ within 150 km ("Near Tromsø"), else "Your location" with the device time-zone c
 a hint ("Kolkata time zone"). No reverse-geocoding service is called, so coordinates
 never leave the browser for this. A real town/state name everywhere needs an offline
 gazetteer (e.g. GeoNames, CC BY 4.0) — a new source, pending approval.
+
+## D-047 · GeoNames for on-device location names (2026-12-02)
+
+**Approved** by the maintainer. GeoNames `cities15000` + `admin1CodesASCII` +
+`countryInfo` (CC BY 4.0, verified in the download readme) are compacted by
+`web/scripts/build-places.mjs` into `public/geo/places-v1.json` (34,255 places, ~430 KB
+gzipped, immutable cache) and committed — no run-time calls to GeoNames. The browser
+loads our copy only after "Use my location" succeeds and picks the nearest town (a
+bigger town within 15 km of the nearest wins, so suburbs read as the city; nothing
+beyond 100 km), from the **unrounded** position on the device. Stored: the name,
+"state, country" and the whole-degree position (D-006 unchanged). The place header
+credits "names: GeoNames". Until the file arrives (or if it fails) the D-046 fallback
+label stays.
+
+## D-048 · City page layout (2026-12-02)
+
+City pages were a 760 px column with two-thirds of a wide screen empty. Now: the
+answer, tonight's call and hour strip on the left; a sticky "Right now in <city>"
+panel (Kp needed, Kp now, darkness, Moon, best of 3 nights, provenance) on the right
+≥ 1000 px; "How often" and the embed snippet side by side ≥ 900 px. Phones keep one
+column in reading order.

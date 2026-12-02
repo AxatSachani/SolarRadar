@@ -22,7 +22,8 @@ export default function Privacy() {
           </p>
           <p>
             Your browser remembers the last place you picked, night-vision mode, whether alerts are on and, if you used &quot;Use my
-            location&quot;, that location rounded to whole degrees (named from our own place list, never looked up elsewhere), in its own local
+            location&quot;, that location rounded to whole degrees and its town name (matched on your device against a GeoNames place list we host
+            ourselves; your position is never sent anywhere to look it up), in its own local
             storage. You can clear this at any time in your browser settings.
           </p>
 

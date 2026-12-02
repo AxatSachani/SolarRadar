@@ -30,7 +30,7 @@ export function HomeCard() {
           <strong className="pb-name">{home.label.split("(")[0].trim()}</strong>
           <span className="pb-sub">
             {home.region ? `${home.region} · ` : ""}
-            {formatLat(home.lat)} {formatLon(home.lon)} · kept in this browser
+            {formatLat(home.lat)} {formatLon(home.lon)} · kept in this browser · names: GeoNames
           </span>
         </>
       ) : (

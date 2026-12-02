@@ -19,9 +19,10 @@ the same change (CLAUDE.md §2.5). Every URL below was fetched and inspected on
 | NASA CCMC DONKI (via api.nasa.gov) | US government work; NASA asks for credit | "CME analyses: NASA CCMC DONKI" |
 | Open-Meteo | Data CC BY 4.0; **free API is for non-commercial use** — maintainer has chosen to stay on Open-Meteo; for a commercial launch buy their plan and set `OPEN_METEO_API_KEY` (switches to `customer-api.open-meteo.com` / `customer-geocoding-api.open-meteo.com`, key as `apikey=` query param, never logged or returned in errors) | "Weather and place search: Open-Meteo.com (CC BY 4.0)" |
 | GFZ Potsdam (Kp since 1932) | Kp, ap, Ap: **CC BY 4.0** (file header, fetched 2026-12-02). The same file's sunspot number is CC BY-NC 4.0 (WDC-SILSO) — we parse it out and never store or show it. Cite Matzka et al. 2021, Space Weather, doi:10.1029/2020SW002641; data doi:10.5880/Kp.0001 | "Kp since 1932: GFZ Helmholtz Centre for Geosciences (CC BY 4.0), Matzka et al. 2021" (storm-size panel) |
+| GeoNames (place names) | **CC BY 4.0** (download readme, fetched 2026-12-02). Data provided "as is". Vendored, not fetched at run time | "names: GeoNames" (linked) on the "Your location" card |
 
 Approval: the maintainer explicitly approved additional sources on 2026-11-26
-(CLAUDE.md §5), and the GFZ Kp archive on 2026-12-02 (D-045). Each was fetched and inspected that day; fixtures saved.
+(CLAUDE.md §5), and the GFZ Kp archive and GeoNames on 2026-12-02 (D-045, D-047). Each was fetched and inspected that day; fixtures saved.
 
 Neither provider endorses SolarRadar; we must not imply that they do (no
 NOAA/NASA logos as branding).
@@ -107,3 +108,16 @@ Not an upstream provider: reports submitted by our own visitors via
 `POST /v1/sightings`. Unverified; never used in any forecast, alert or card.
 Stored per whole-degree cell for 24 h; public view is aggregated
 (`GET /v1/sightings?hours=1..24`). No attribution required.
+
+## Vendored: GeoNames place names (D-047)
+
+`web/public/geo/places-v1.json` (~1.2 MB, ~430 KB gzipped), built by
+`web/scripts/build-places.mjs` from `https://download.geonames.org/export/dump/`
+`cities15000.zip` (34,256 places with population > 15,000 or capitals),
+`admin1CodesASCII.txt` and `countryInfo.txt`, downloaded 2026-12-02. Kept per place:
+name, lat/lon to 0.01°, admin1 name, country name, log10 population. Licence CC BY 4.0.
+Never fetched at run time from GeoNames: the browser loads our copy only when someone
+presses "Use my location", and matches the position on the device. To refresh, rerun
+the script (instructions at its top) and bump the file version (`places-v2.json`)
+since `/geo/*` is cached as immutable.
+

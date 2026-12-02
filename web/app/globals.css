@@ -5914,3 +5914,59 @@ main[data-view] {
     margin-top: 6px;
   }
 }
+
+/* ---------- city pages: answer + "right now" side panel (D-048) ---------- */
+.city-hero {
+  display: grid;
+  gap: 18px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.city-main {
+  min-width: 0;
+}
+.city-main > p {
+  max-width: 70ch;
+}
+.city-side {
+  padding: 16px;
+  min-width: 0;
+}
+.city-side-h {
+  font-size: var(--step-1);
+  margin: 0 0 10px;
+}
+.city-stats {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.city-side .provenance {
+  margin-top: 12px;
+}
+@media (min-width: 1000px) {
+  .city-hero {
+    grid-template-columns: minmax(0, 1.7fr) minmax(300px, 1fr);
+    gap: 24px;
+    align-items: start;
+  }
+  .city-side {
+    position: sticky;
+    top: 84px;
+  }
+}
+.city-pair {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: minmax(0, 1fr);
+  margin-top: 8px;
+}
+.city-pair > .section {
+  margin: 0;
+  padding: 18px;
+}
+@media (min-width: 900px) {
+  .city-pair {
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  }
+}
+.city-stats .stat:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}

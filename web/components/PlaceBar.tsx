@@ -65,7 +65,10 @@ export function PlaceBar({
             <strong className="pb-name">{home.label.split("(")[0].trim()}</strong>
             <span className="pb-sub">
               {home.region ? `${home.region} · ` : ""}
-              {formatLat(home.lat)} {formatLon(home.lon)} · rounded to ~100 km, kept in this browser
+              {formatLat(home.lat)} {formatLon(home.lon)} · kept in this browser · names:{" "}
+              <a href="https://www.geonames.org" target="_blank" rel="noopener noreferrer">
+                GeoNames
+              </a>
             </span>
             {atHome ? (
               <span className="pb-act pb-on">Showing now</span>

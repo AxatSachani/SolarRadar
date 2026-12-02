@@ -70,7 +70,9 @@ export default async function CityPage({ params }: Props) {
   const bestHour = hours.find((h) => h.best) ?? null;
   const bestStr = bestHour ? `${fmtClock(bestHour.time, c.tz)} ${zn}` : null;
   const sharePlace = { lat, lon, label: `${c.name}, ${c.region}` };
-  const call = o ? decide(v, o.nights[0] ?? null, cloudNow, o.clouds?.hours ?? [], local?.kpNeeded ?? o.kpNeeded ?? null, c.tz, hours.find((h) => h.best) ?? null) : null;
+  const call = o
+    ? decide(v, o.nights[0] ?? null, cloudNow, o.clouds?.hours ?? [], local?.kpNeeded ?? o.kpNeeded ?? null, c.tz, hours.find((h) => h.best) ?? null)
+    : null;
 
   // Structured data: a web page about a place (helps search engines show it).
   const jsonLd = {
@@ -97,7 +99,8 @@ export default async function CityPage({ params }: Props) {
             </span>
             <strong className="pb-name">{c.name}</strong>
             <span className="pb-sub">
-              {c.region} · {Math.abs(c.lat).toFixed(1)}°{c.lat >= 0 ? "N" : "S"} {Math.abs(c.lon).toFixed(1)}°{c.lon >= 0 ? "E" : "W"} · {c.tz.split("/").pop()!.replace(/_/g, " ")} time
+              {c.region} · {Math.abs(c.lat).toFixed(1)}°{c.lat >= 0 ? "N" : "S"} {Math.abs(c.lon).toFixed(1)}°{c.lon >= 0 ? "E" : "W"} ·{" "}
+              {c.tz.split("/").pop()!.replace(/_/g, " ")} time
             </span>
             <a className="linkish pb-act" href="/aurora">
               Other cities
@@ -105,69 +108,72 @@ export default async function CityPage({ params }: Props) {
           </div>
           <HomeCard />
         </div>
-        <section className="section" style={{ paddingTop: 12 }}>
-          <div className="label">
-            {c.region} · {Math.abs(c.lat).toFixed(1)}°{c.lat >= 0 ? "N" : "S"} {Math.abs(c.lon).toFixed(1)}°{c.lon >= 0 ? "E" : "W"}
+        <section className="section city-hero" style={{ paddingTop: 12 }}>
+          <div className="city-main">
+            <div className="label">
+              {c.region} · {Math.abs(c.lat).toFixed(1)}°{c.lat >= 0 ? "N" : "S"} {Math.abs(c.lon).toFixed(1)}°{c.lon >= 0 ? "E" : "W"}
+            </div>
+            <h1 style={{ fontSize: "clamp(2rem, 8vw, var(--step-4))", margin: "8px 0 12px", textWrap: "balance" }}>
+              {lights(c)} in {c.name} tonight
+            </h1>
+            {v ? (
+              <p style={{ fontSize: "var(--step-1)", maxWidth: "60ch" }}>
+                <strong className={`lvl-${v.level}`}>{v.headline}.</strong> <span className="muted">{v.reason}</span>
+              </p>
+            ) : (
+              <p className="unavailable">The live aurora model is unavailable right now; the outlook below still uses NOAA&apos;s Kp forecast.</p>
+            )}
+            <div className="place-line hero-actions">
+              <ShareButton place={sharePlace} call={call} best={bestStr} label={`Share ${c.name}'s forecast`} className="button primary" />
+              <a className="button" href={`/?city=${c.slug}`}>
+                Open the live sky view →
+              </a>
+            </div>
+            <div>
+              {call && <TonightCall d={call} />}
+              <HourStrip hours={hours} nowMs={renderMs} tz={c.tz} />
+            </div>
           </div>
-          <h1 style={{ fontSize: "clamp(2rem, 8vw, var(--step-4))", margin: "8px 0 12px", textWrap: "balance" }}>
-            {lights(c)} in {c.name} tonight
-          </h1>
-          {v ? (
-            <p style={{ fontSize: "var(--step-1)", maxWidth: "60ch" }}>
-              <strong className={`lvl-${v.level}`}>{v.headline}.</strong> <span className="muted">{v.reason}</span>
+          <aside className="panel city-side" aria-labelledby="h-now">
+            <h2 id="h-now" className="city-side-h">
+              Right now in {c.name}
+            </h2>
+            <div className="stats city-stats">
+              <div className="stat">
+                <span className="label">Kp needed here</span>
+                <span className="v">{local ? (local.reachable ? `≈ ${kpThirds(local.kpNeeded)}` : "> 9") : "—"}</span>
+                <span className="m">magnetic latitude {local ? `${local.geomagneticLat.toFixed(1)}°` : "—"}</span>
+              </div>
+              <div className="stat">
+                <span className="label">Kp now</span>
+                <span className="v">{n?.kpEstimate.latest ? kpThirds(n.kpEstimate.latest.kp) : "—"}</span>
+                <span className="m">NOAA 1-minute estimate</span>
+              </div>
+              <div className="stat">
+                <span className="label">Dark sky</span>
+                <span className="v">{local?.darkNow ? "now" : local?.nextDarkStart ? fmtClock(local.nextDarkStart, c.tz) : "none"}</span>
+                <span className="m">{local?.nextDarkEnd ? `until ${fmtClock(local.nextDarkEnd, c.tz)} ${zn}` : "Sun stays above −12°"}</span>
+              </div>
+              <div className="stat">
+                <span className="label">Moon</span>
+                <span className="v">{local ? `${Math.round(local.moon.illumination * 100)}%` : "—"}</span>
+                <span className="m">{local ? `${local.moonPhase}, ${local.moon.altitude > 0 ? "up" : "down"}` : ""}</span>
+              </div>
+              <div className="stat">
+                <span className="label">Best of the next 3 nights</span>
+                <span className="v" style={{ fontSize: "var(--step-1)" }}>
+                  {best?.best && best.best.level !== "unlikely" && o
+                    ? `${nightName(best.date, o.nights[0].date)} ${fmtClock(best.best.start, c.tz)}`
+                    : "No good window"}
+                </span>
+                <span className="m">{best?.best ? `NOAA Kp ${kpThirds(best.best.kp)} ${best.best.kind}` : ""}</span>
+              </div>
+            </div>
+            <p className="provenance" style={{ marginTop: 10 }}>
+              {v && `Aurora model: NOAA OVATION for ${formatUTC(v.forecastTime)}. `}Kp needed: rule of thumb from magnetic latitude. Times in{" "}
+              {c.tz.replace("_", " ")} ({zn}). Page refreshed {n ? formatUTC(n.generatedAt) : "—"}.
             </p>
-          ) : (
-            <p className="unavailable">The live aurora model is unavailable right now; the outlook below still uses NOAA&apos;s Kp forecast.</p>
-          )}
-          <div className="place-line hero-actions">
-            <ShareButton place={sharePlace} call={call} best={bestStr} label={`Share ${c.name}'s forecast`} className="button primary" />
-            <a className="button" href={`/?city=${c.slug}`}>
-              Open the live sky view →
-            </a>
-          </div>
-          <div style={{ maxWidth: 760 }}>
-            {call && <TonightCall d={call} />}
-            <HourStrip hours={hours} nowMs={renderMs} tz={c.tz} />
-          </div>
-          <div className="stats" style={{ marginTop: 20 }}>
-            <div className="stat">
-              <span className="label">Kp needed here</span>
-              <span className="v">{local ? (local.reachable ? `≈ ${kpThirds(local.kpNeeded)}` : "> 9") : "—"}</span>
-              <span className="m">magnetic latitude {local ? `${local.geomagneticLat.toFixed(1)}°` : "—"}</span>
-            </div>
-            <div className="stat">
-              <span className="label">Kp now</span>
-              <span className="v">{n?.kpEstimate.latest ? kpThirds(n.kpEstimate.latest.kp) : "—"}</span>
-              <span className="m">NOAA 1-minute estimate</span>
-            </div>
-            <div className="stat">
-              <span className="label">Dark sky</span>
-              <span className="v">
-                {local?.darkNow ? "now" : local?.nextDarkStart ? fmtClock(local.nextDarkStart, c.tz) : "none"}
-              </span>
-              <span className="m">
-                {local?.nextDarkEnd ? `until ${fmtClock(local.nextDarkEnd, c.tz)} ${zn}` : "Sun stays above −12°"}
-              </span>
-            </div>
-            <div className="stat">
-              <span className="label">Moon</span>
-              <span className="v">{local ? `${Math.round(local.moon.illumination * 100)}%` : "—"}</span>
-              <span className="m">{local ? `${local.moonPhase}, ${local.moon.altitude > 0 ? "up" : "down"}` : ""}</span>
-            </div>
-            <div className="stat">
-              <span className="label">Best of the next 3 nights</span>
-              <span className="v" style={{ fontSize: "var(--step-1)" }}>
-                {best?.best && best.best.level !== "unlikely" && o
-                  ? `${nightName(best.date, o.nights[0].date)} ${fmtClock(best.best.start, c.tz)}`
-                  : "No good window"}
-              </span>
-              <span className="m">{best?.best ? `NOAA Kp ${kpThirds(best.best.kp)} ${best.best.kind}` : ""}</span>
-            </div>
-          </div>
-          <p className="provenance" style={{ marginTop: 10 }}>
-            {v && `Aurora model: NOAA OVATION for ${formatUTC(v.forecastTime)}. `}Kp needed: rule of thumb from magnetic latitude. Times in{" "}
-            {c.tz.replace("_", " ")} ({zn}). Page refreshed {n ? formatUTC(n.generatedAt) : "—"}.
-          </p>
+          </aside>
         </section>
 
         <section className="section" aria-labelledby="h-n">
@@ -177,38 +183,42 @@ export default async function CityPage({ params }: Props) {
           <NightPlanner outlook={o} placeTz={c.tz} now={null} />
         </section>
 
-        <section className="section" aria-labelledby="h-w" style={{ maxWidth: "var(--measure)" }}>
-          <h2 id="h-w" style={{ fontSize: "var(--step-2)", marginBottom: 10 }}>
-            How often can you see the aurora from {c.name}?
-          </h2>
-          {local && (
-            <p className="muted">
-              Aurora follows Earth&apos;s magnetic field, not geography. {c.name} sits at {local.geomagneticLat.toFixed(1)}° magnetic
-              latitude, so{" "}
-              {!local.reachable
-                ? "the auroral oval would have to reach farther than even a Kp 9 storm usually pushes it. Sightings here are historic events."
-                : local.kpNeeded < 1
-                  ? "it is under or beside the auroral oval on most nights: any clear, dark night can show aurora."
-                  : local.kpNeeded < 4
-                    ? `the oval reaches it at roughly Kp ${kpThirds(local.kpNeeded)}, which happens on many nights each month.`
-                    : local.kpNeeded < 6
-                      ? `the oval needs to reach about Kp ${kpThirds(local.kpNeeded)}, a minor storm: a few times a month near solar maximum, mostly low on the ${hemi}ern horizon.`
-                      : `it takes about Kp ${kpThirds(local.kpNeeded)}, a strong storm. Those come a handful of times a year near solar maximum; watch for CME warnings.`}{" "}
-              Look {hemi}, away from city lights, after dark, and give your eyes 15 minutes. A phone camera on night mode often shows
-              colour the eye can&apos;t.
-            </p>
-          )}
-        </section>
+        <div className="city-pair">
+          <section className="section panel" aria-labelledby="h-w">
+            <h2 id="h-w" style={{ fontSize: "var(--step-2)", marginBottom: 10 }}>
+              How often can you see the aurora from {c.name}?
+            </h2>
+            {local && (
+              <p className="muted">
+                Aurora follows Earth&apos;s magnetic field, not geography. {c.name} sits at {local.geomagneticLat.toFixed(1)}° magnetic latitude, so{" "}
+                {!local.reachable
+                  ? "the auroral oval would have to reach farther than even a Kp 9 storm usually pushes it. Sightings here are historic events."
+                  : local.kpNeeded < 1
+                    ? "it is under or beside the auroral oval on most nights: any clear, dark night can show aurora."
+                    : local.kpNeeded < 4
+                      ? `the oval reaches it at roughly Kp ${kpThirds(local.kpNeeded)}, which happens on many nights each month.`
+                      : local.kpNeeded < 6
+                        ? `the oval needs to reach about Kp ${kpThirds(local.kpNeeded)}, a minor storm: a few times a month near solar maximum, mostly low on the ${hemi}ern horizon.`
+                        : `it takes about Kp ${kpThirds(local.kpNeeded)}, a strong storm. Those come a handful of times a year near solar maximum; watch for CME warnings.`}{" "}
+                Look {hemi}, away from city lights, after dark, and give your eyes 15 minutes. A phone camera on night mode often shows colour the eye
+                can&apos;t.
+              </p>
+            )}
+          </section>
 
-        <section className="section" aria-labelledby="h-embed" style={{ maxWidth: "var(--measure)" }}>
-          <h2 id="h-embed" style={{ fontSize: "var(--step-1)", marginBottom: 8 }}>
-            Show live odds for {c.name} on your site
-          </h2>
-          <p className="small muted" style={{ marginBottom: 8 }}>
-            Free for tour operators, hotels and blogs. It updates itself and links back here.
-          </p>
-          <CopySnippet template={`<iframe src="{origin}/embed/${c.slug}" width="440" height="170" style="border:0" title="Aurora forecast for ${c.name}" loading="lazy"></iframe>`} label="Copy code" />
-        </section>
+          <section className="section panel" aria-labelledby="h-embed">
+            <h2 id="h-embed" style={{ fontSize: "var(--step-1)", marginBottom: 8 }}>
+              Show live odds for {c.name} on your site
+            </h2>
+            <p className="small muted" style={{ marginBottom: 8 }}>
+              Free for tour operators, hotels and blogs. It updates itself and links back here.
+            </p>
+            <CopySnippet
+              template={`<iframe src="{origin}/embed/${c.slug}" width="440" height="170" style="border:0" title="Aurora forecast for ${c.name}" loading="lazy"></iframe>`}
+              label="Copy code"
+            />
+          </section>
+        </div>
 
         <section className="section" aria-labelledby="h-near">
           <h2 id="h-near" style={{ fontSize: "var(--step-1)", marginBottom: 10 }}>

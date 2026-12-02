@@ -17,6 +17,7 @@ import { decodeGrid } from "@/lib/auroraMap";
 import { useResource } from "@/lib/useResource";
 import { CITIES, citiesBySlug } from "@/lib/cities";
 import { locationNames, nearestNamed } from "@/lib/placeName";
+import { loadGazetteer, nearestTown } from "@/lib/gazetteer";
 import { PlaceBar } from "./PlaceBar";
 import { AuroraMap } from "./AuroraMap";
 import { CalendarLinks } from "./CalendarLinks";
@@ -243,6 +244,23 @@ export function Dashboard({
         setHome(me);
         save("sr.home", me);
         choose(me);
+        // Then the real town / state / country from our GeoNames copy (D-047),
+        // matched on this device from the unrounded position; only the name and
+        // the whole-degree position are kept.
+        const exLat = pos.coords.latitude;
+        const exLon = pos.coords.longitude;
+        loadGazetteer().then((g) => {
+          const t = g ? nearestTown(g, exLat, exLon) : null;
+          if (!t) return;
+          const named: SelectedPlace = { ...me, label: t.km < 10 ? t.name : `Near ${t.name}`, region: t.region };
+          setHome(named);
+          save("sr.home", named);
+          setPlace((cur) => {
+            if (!cur || cur.via !== "location" || cur.lat !== lat || cur.lon !== lon) return cur;
+            save("sr.place", named);
+            return named;
+          });
+        });
       },
       (err) =>
         setGeoMsg(
