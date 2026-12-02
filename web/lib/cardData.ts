@@ -210,7 +210,7 @@ export async function cmeCard(): Promise<CmeCardData | null> {
 export type NowCardData = {
   kind: "now";
   asOf: string;
-  spots: { name: string; region: string; level: string; overhead: number }[];
+  spots: { name: string; region: string; level: string; overhead: number; lat: number; lon: number; slug: string }[];
   total: number;
   grid: AuroraGridResponse | null;
 };
@@ -232,7 +232,7 @@ export async function nowCard(limit = 8): Promise<NowCardData | null> {
   return {
     kind: "now",
     asOf: grid.data.forecastTime,
-    spots: v.slice(0, limit).map((x) => ({ name: x.place.name, region: x.place.region, level: x.level, overhead: x.overhead })),
+    spots: v.slice(0, limit).map((x) => ({ name: x.place.name, region: x.place.region, level: x.level, overhead: x.overhead, lat: x.place.lat, lon: x.place.lon, slug: x.place.slug })),
     total: v.length,
     grid: grid.data,
   };
