@@ -681,3 +681,25 @@ from four options, and asked for the layout to change too.
 - **Checked:** every text element on ≥ 0.8-opaque module background in all 8
   views (DOM audit), 60 fps on desktop, 390 px without horizontal scroll.
   Share cards use the same palette.
+
+## D-041 · Tonight back to two columns; charts drawn at real pixel size; type one step up (2026-12-02)
+
+**Context.** After D-040 the maintainer reported the page looked "too small" and "thin":
+the three-column Tonight console squeezed the answer into a ~440 px column, shrank the
+model sky to a 21:8 strip and left a ~700 px hole in the right column; meanwhile every
+SVG chart used a fixed 720-wide viewBox, so on a ~1370 px panel axis text and lines were
+stretched ~1.9× (and shrunk ~½ on phones).
+
+**Decision.**
+- Tonight (≥1000 px) is a wide main column (readout with radar beside a full-size
+  headline, the 16:9 model sky, tonight's call, hour timeline) beside the map and the
+  conditions; facts span both. Phones keep the one-column reading order. No content
+  was removed; the map is passed into SkyPanel as `side`.
+- `useMeasuredWidth` (lib) sets each chart's viewBox width to its rendered width
+  (snapped to 8 px), so chart text is a true 12 px and strokes a true 2 px everywhere.
+  TimeSeries grows up to 1.25× taller on wide panels so traces aren't flattened.
+- Type tokens up one step (body 15→16 px, small 13→14 px, smallest 12→13 px) and the
+  HUD's fixed 10–11 px labels up 1 px.
+
+**Revisit when.** A chart needs a fixed aspect ratio (e.g. exported images) — those
+should pass an explicit width rather than measure.

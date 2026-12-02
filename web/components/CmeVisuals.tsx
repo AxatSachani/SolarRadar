@@ -3,6 +3,7 @@
 import { useState } from "react";
 import type { CME } from "@/lib/types";
 import { formatUTC } from "@/lib/format";
+import { useMeasuredWidth } from "@/lib/useMeasuredWidth";
 
 // CME visuals (instead of a table). All positions come from DONKI/Enlil
 // times and speeds; the ±10 h band is the model's typical arrival error.
@@ -45,13 +46,13 @@ export function ArrivalWindow({ c, now }: { c: CME; now: Date | null }) {
   );
 }
 
-const W = 720;
 const H = 220;
 const PAD = { l: 44, r: 12, t: 14, b: 26 };
 
 /** Last 7 days of CMEs: launch time × speed, size = width, colour + label = Earth impact. */
 export function CmeChart({ items, now }: { items: CME[]; now: Date | null }) {
   const [sel, setSel] = useState<string | null>(null);
+  const [boxRef, W] = useMeasuredWidth<HTMLDivElement>();
   const end = now?.getTime() ?? Date.now();
   const start = end - 7 * 86400_000;
   const vmax = Math.max(1500, ...items.map((c) => c.speed ?? 0)) * 1.08;
@@ -60,7 +61,7 @@ export function CmeChart({ items, now }: { items: CME[]; now: Date | null }) {
   const kind = (c: CME) => (c.earthArrival ? (c.earthGlancing ? "glance" : "earth") : "miss");
   const s = items.find((c) => c.id === sel) ?? null;
   return (
-    <div className="cmechart">
+    <div className="cmechart" ref={boxRef}>
       <svg viewBox={`0 0 ${W} ${H}`} role="group" aria-label={`${items.length} CMEs in the last 7 days by launch time and speed`}>
         {[500, 1000].map((v) => (
           <g key={v}>

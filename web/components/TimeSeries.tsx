@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useMeasuredWidth } from "@/lib/useMeasuredWidth";
 
 // One interactive chart for every instrument series. Gaps in the data are
 // drawn as gaps (null or a jump larger than maxGapMs) — never bridged — and
@@ -30,7 +31,6 @@ function useSync(key: string | undefined) {
 export type Pt = { t: number; v: number | null };
 export type Series = { key: string; label: string; color: string; points: Pt[]; unit?: string; width?: number; dash?: string; fill?: boolean };
 
-const W = 720;
 const PAD = { l: 44, r: 10, t: 12, b: 24 };
 
 export function TimeSeries({
@@ -68,7 +68,9 @@ export function TimeSeries({
   /** Fill between a series and `v` where the series is below it (e.g. south Bz). */
   shadeBelow?: { key: string; v: number; color: string; label?: string };
 }) {
-  const H = height;
+  const [boxRef, W] = useMeasuredWidth<HTMLElement>();
+  // Wide panels get a little more height so the trace isn't squashed flat.
+  const H = Math.round(height * Math.min(1.25, Math.max(1, W / 900)));
   const svgRef = useRef<SVGSVGElement>(null);
   const [localT, setLocalT] = useState<number | null>(null);
   const sharedT = useSync(syncKey);
@@ -111,7 +113,7 @@ export function TimeSeries({
         return d;
       }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [series, t0, t1, lo, hi, log, H, maxGapMs],
+    [series, t0, t1, lo, hi, log, H, W, maxGapMs],
   );
 
   // Shaded area under a threshold (gaps stay gaps).
@@ -144,7 +146,7 @@ export function TimeSeries({
     close();
     return d;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [series, shadeBelow?.key, shadeBelow?.v, t0, t1, lo, hi, H, maxGapMs]);
+  }, [series, shadeBelow?.key, shadeBelow?.v, t0, t1, lo, hi, H, W, maxGapMs]);
 
   // Y ticks.
   const yticks: number[] = [];
@@ -179,7 +181,7 @@ export function TimeSeries({
     : null;
 
   return (
-    <figure style={{ margin: 0 }}>
+    <figure style={{ margin: 0 }} ref={boxRef}>
       <svg
         ref={svgRef}
         viewBox={`0 0 ${W} ${H}`}
@@ -237,7 +239,7 @@ export function TimeSeries({
             d={paths[i]}
             fill="none"
             stroke={s.color}
-            strokeWidth={s.width ?? 1.6}
+            strokeWidth={s.width ?? 2}
             strokeDasharray={s.dash}
             strokeLinejoin="round"
           />

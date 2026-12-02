@@ -3,12 +3,12 @@
 import { useState } from "react";
 import type { KpPoint } from "@/lib/types";
 import { kpThirds } from "@/lib/format";
+import { useMeasuredWidth } from "@/lib/useMeasuredWidth";
 
 // 3-hour Kp bars from NOAA's combined observed/estimated/predicted product.
 // Kind is shown by fill style AND named in the legend and per-bar labels —
 // never by color alone (§2.7).
 
-const W = 720;
 const H = 250;
 const PAD = { l: 30, r: 8, t: 22, b: 30 };
 
@@ -20,6 +20,7 @@ function kpTone(kp: number) {
 
 export function KpChart({ points, now }: { points: KpPoint[]; now: Date }) {
   const [sel, setSel] = useState<string | null>(null);
+  const [boxRef, W] = useMeasuredWidth<HTMLElement>();
   // Show ~3 days back and everything forecast ahead.
   const from = now.getTime() - 3 * 86400_000;
   const pts = points.filter((p) => new Date(p.time).getTime() + p.binMinutes * 60_000 > from);
@@ -42,7 +43,7 @@ export function KpChart({ points, now }: { points: KpPoint[]; now: Date }) {
   )}.`;
 
   return (
-    <figure style={{ margin: 0 }}>
+    <figure style={{ margin: 0 }} ref={boxRef}>
       <svg viewBox={`0 0 ${W} ${H}`} className="chart" role="img" aria-label={label}>
         <defs>
           <pattern id="hatch" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">

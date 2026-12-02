@@ -67,7 +67,7 @@ export function ForecastSkill({ now }: { now: Date | null }) {
               maxGapMs={4 * 3600_000}
               thresholds={[{ v: 5, label: "G1", color: "var(--aurora-high)" }]}
               series={[
-                { key: "o", label: "Observed", color: "var(--text)", width: 2, points: pts((b) => b.observed) },
+                { key: "o", label: "Observed", color: "var(--text)", width: 2.5, points: pts((b) => b.observed) },
                 { key: "p24", label: "Predicted 24 h ahead", color: "var(--series-2)", dash: "5 4", points: pts((b) => b.predicted24) },
                 { key: "p3", label: "Predicted 3 h ahead", color: "var(--series-1)", dash: "2 3", points: pts((b) => b.predicted3) },
               ]}

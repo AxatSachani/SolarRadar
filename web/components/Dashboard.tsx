@@ -344,20 +344,22 @@ export function Dashboard({
                   gridMeta={grid.data ? { status: grid.data.status, forecastTime: grid.data.forecastTime } : null}
                   sightings={sightingCells}
                   onReported={() => setSightBump((b) => b + 1)}
+                  side={
+                    <div className="hero-side">
+                      <AuroraMap
+                        place={place}
+                        onPick={choose}
+                        theme={theme}
+                        now={now}
+                        gridResp={grid.data}
+                        gridError={grid.error}
+                        kpNow={data.kpEstimate.latest?.kp ?? null}
+                        sightings={sightingCells}
+                        power={{ north: data.hemiPower.north, south: data.hemiPower.south, time: data.hemiPower.forecastTime }}
+                      />
+                    </div>
+                  }
                 />
-                <div className="hero-side">
-                  <AuroraMap
-                    place={place}
-                    onPick={choose}
-                    theme={theme}
-                    now={now}
-                    gridResp={grid.data}
-                    gridError={grid.error}
-                    kpNow={data.kpEstimate.latest?.kp ?? null}
-                    sightings={sightingCells}
-                    power={{ north: data.hemiPower.north, south: data.hemiPower.south, time: data.hemiPower.forecastTime }}
-                  />
-                </div>
               </div>
             </section>
             <ExploreCards data={data} outlook={place ? outlookData : null} cells={cells} forecastTime={grid.data?.forecastTime ?? null} tz={place?.tz} now={now} onRoute={go} />

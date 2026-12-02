@@ -23,7 +23,7 @@ import { MoonIcon } from "./ui";
 import { cameraAdvice } from "@/lib/camera";
 import { nearestAurora } from "@/lib/sky";
 import { bestNightIndex } from "@/lib/nights";
-import { useMemo } from "react";
+import { useMemo, type ReactNode } from "react";
 import { briefing } from "@/lib/briefing";
 import { Icon, type IconName } from "./Icon";
 import { VerdictRadar } from "./VerdictRadar";
@@ -51,6 +51,7 @@ export function SkyPanel({
   gridMeta,
   sightings = null,
   onReported,
+  side = null,
 }: {
   place: SelectedPlace | null;
   point: AuroraPointResponse | null;
@@ -67,6 +68,8 @@ export function SkyPanel({
   /** Visitor reports, last 3 h (unverified). */
   sightings?: SightingCell[] | null;
   onReported?: () => void;
+  /** The live map module, pinned in the side column next to the answer. */
+  side?: ReactNode;
 }) {
   // How far the aurora is right now (model cells, not a guess). Two full-grid
   // scans: memoized on the grid and place.
@@ -74,7 +77,13 @@ export function SkyPanel({
     () => (cells && place ? { n10: nearestAurora(cells, place.lat, place.lon, 10), n30: nearestAurora(cells, place.lat, place.lon, 30) } : null),
     [cells, place],
   );
-  if (!place) return <Welcome onLocate={onLocate} onPlace={onPlace} geoMsg={geoMsg} data={data} />;
+  if (!place)
+    return (
+      <>
+        <Welcome onLocate={onLocate} onPlace={onPlace} geoMsg={geoMsg} data={data} />
+        {side}
+      </>
+    );
 
   const v = point?.verdict ?? null;
   const local = point?.local ?? null;
@@ -150,110 +159,115 @@ export function SkyPanel({
 
   return (
     <div className="sky-card hud-console">
-      <section className="hud-mod mod-readout" aria-labelledby="verdict-heading" aria-live="polite">
-        <div className="mod-head">
-          <span>Primary readout</span>
-          <span className="mod-meta">{gridMeta?.forecastTime ? `NOAA OVATION · ${new Date(gridMeta.forecastTime).toISOString().slice(11, 16)} UTC` : "NOAA OVATION"}</span>
-        </div>
-        <div className="readout-body">
-          {v && <VerdictRadar overhead={v.overheadProbability} horizon={v.horizonProbability} level={v.level} time={gridMeta?.forecastTime ?? null} />}
-          <div className="verdict-block">
-        {v ? (
-          <>
-            <span className={`verdict-level lvl-${v.level}`}>
-              <span className="dot" aria-hidden="true" />
-              {LEVEL_WORD[v.level] ?? v.level}
-            </span>
-            <h1 id="verdict-heading">{v.headline}</h1>
-          </>
-        ) : point?.status === "down" ? (
-          <h1 id="verdict-heading">The aurora model is unavailable</h1>
-        ) : (
-          <h1 id="verdict-heading">Reading the sky over {place.label}…</h1>
-        )}
-        <p className="place-sub">
-          <Icon name="locate" size={13} /> {place.label.split("(")[0].trim()} · {formatLat(place.lat)} {formatLon(place.lon)}
-          {local && ` · magnetic ${local.geomagneticLat.toFixed(1)}°`}{" "}
-          {placeShare(place).path.startsWith("/aurora/") && (
-            <a href={placeShare(place).path} className="place-link">
-              city page →
-            </a>
+      <div className="hud-col hud-main">
+        <section className="hud-mod mod-readout" aria-labelledby="verdict-heading" aria-live="polite">
+          <div className="mod-head">
+            <span>Primary readout</span>
+            <span className="mod-meta">{gridMeta?.forecastTime ? `NOAA OVATION · ${new Date(gridMeta.forecastTime).toISOString().slice(11, 16)} UTC` : "NOAA OVATION"}</span>
+          </div>
+          <div className="readout-body">
+            {v && <VerdictRadar overhead={v.overheadProbability} horizon={v.horizonProbability} level={v.level} time={gridMeta?.forecastTime ?? null} />}
+            <div className="verdict-block">
+          {v ? (
+            <>
+              <span className={`verdict-level lvl-${v.level}`}>
+                <span className="dot" aria-hidden="true" />
+                {LEVEL_WORD[v.level] ?? v.level}
+              </span>
+              <h1 id="verdict-heading">{v.headline}</h1>
+            </>
+          ) : point?.status === "down" ? (
+            <h1 id="verdict-heading">The aurora model is unavailable</h1>
+          ) : (
+            <h1 id="verdict-heading">Reading the sky over {place.label}…</h1>
           )}
-          <button className="linkish" type="button" onClick={onLocate}>
-            use my location
-          </button>
-        </p>
-        {v ? (
-          <p className="reason">{v.reason}</p>
-        ) : (
-          point?.status === "down" && <p className="reason">No current OVATION run from NOAA. The verdict returns as soon as one arrives; the outlook below still works.</p>
-        )}
+          <p className="place-sub">
+            <Icon name="locate" size={13} /> {place.label.split("(")[0].trim()} · {formatLat(place.lat)} {formatLon(place.lon)}
+            {local && ` · magnetic ${local.geomagneticLat.toFixed(1)}°`}{" "}
+            {placeShare(place).path.startsWith("/aurora/") && (
+              <a href={placeShare(place).path} className="place-link">
+                city page →
+              </a>
+            )}
+            <button className="linkish" type="button" onClick={onLocate}>
+              use my location
+            </button>
+          </p>
+          {v ? (
+            <p className="reason">{v.reason}</p>
+          ) : (
+            point?.status === "down" && <p className="reason">No current OVATION run from NOAA. The verdict returns as soon as one arrives; the outlook below still works.</p>
+          )}
+            </div>
+          </div>
+        </section>
+
+        <div className="hud-mod mod-view">
+          <div className="mod-head">
+            <span>Optical · model sky</span>
+            <span className="mod-meta">simulated from OVATION</span>
+          </div>
+          <SkyView cells={cells} lat={place.lat} lon={place.lon} local={local} theme={theme} />
+        </div>
+
+        <div className="hud-mod mod-call">
+          {call && (
+            <TonightCall d={call} action={<ShareButton place={place} call={call} best={bestStr} label="Share" className="button primary tonight-share" />} />
+          )}
+          <div className="action-bar" role="group" aria-label="Actions">
+            <SightingButton place={place} dark={local ? local.sunElevation < -6 : false} call={call} onReported={onReported} />
+            <WatchMode level={v?.level ?? null} headline={v?.headline ?? null} setRed={setRed} />
+            {!call && <ShareButton place={place} call={null} />}
+          </div>
+          <div className="alert-slot">
+            <AlertButton place={place} />
           </div>
         </div>
-      </section>
 
-      {(glance.length > 0 || (sightNear && sightNear.count > 0)) && (
-      <div className="hud-mod mod-status">
-        <div className="mod-head">
-          <span>Conditions</span>
-          <span className="mod-meta">{place.label.split("(")[0].split(",")[0].trim()}</span>
-        </div>
-        {glance.length > 0 && (
-          <ul className="glance" aria-label="Conditions at a glance">
-            {glance.map((g) => (
-              <li key={g.label} className={`glance-item t-${g.tone}`}>
-                <span className="glance-icon" aria-hidden="true">
-                  {g.icon === "moon" && local ? <MoonIcon illumination={local.moon.illumination} waxing={local.moon.waxing} size={18} /> : <Icon name={g.icon as IconName} size={18} />}
-                </span>
-                <span className="glance-text">
-                  <span className="glance-label">
-                    {g.label} · <b>{TONE_WORD[g.tone]}</b>
+        {now && (
+          <div className="hud-mod mod-timeline">
+            <HourStrip hours={hours} nowMs={now.getTime()} tz={tz} />
+          </div>
+        )}
+      </div>
+
+      <div className="hud-col hud-side">
+        {side}
+        {(glance.length > 0 || (sightNear && sightNear.count > 0)) && (
+        <div className="hud-mod mod-status">
+          <div className="mod-head">
+            <span>Conditions</span>
+            <span className="mod-meta">{place.label.split("(")[0].split(",")[0].trim()}</span>
+          </div>
+          {glance.length > 0 && (
+            <ul className="glance" aria-label="Conditions at a glance">
+              {glance.map((g) => (
+                <li key={g.label} className={`glance-item t-${g.tone}`}>
+                  <span className="glance-icon" aria-hidden="true">
+                    {g.icon === "moon" && local ? <MoonIcon illumination={local.moon.illumination} waxing={local.moon.waxing} size={18} /> : <Icon name={g.icon as IconName} size={18} />}
                   </span>
-                  <strong>{g.value}</strong>
-                  <span className="glance-word">{g.word}</span>
-                </span>
-              </li>
-            ))}
-          </ul>
-        )}
+                  <span className="glance-text">
+                    <span className="glance-label">
+                      {g.label} · <b>{TONE_WORD[g.tone]}</b>
+                    </span>
+                    <strong>{g.value}</strong>
+                    <span className="glance-word">{g.word}</span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
 
-        {sightNear && sightNear.count > 0 && (
-          <p className="sighting-near" role="note">
-            <Icon name="sparkles" size={14} /> {sightNear.count} visitor report{sightNear.count === 1 ? "" : "s"} within 300 km in the last hour
-            {sightNear.strongest ? ` · strongest: ${INTENSITY[sightNear.strongest].label.toLowerCase()}` : ""}
-            {sightNear.latest && now ? ` · latest ${relativeTime(sightNear.latest, now)}` : ""} <span className="faint">(unverified)</span>
-          </p>
+          {sightNear && sightNear.count > 0 && (
+            <p className="sighting-near" role="note">
+              <Icon name="sparkles" size={14} /> {sightNear.count} visitor report{sightNear.count === 1 ? "" : "s"} within 300 km in the last hour
+              {sightNear.strongest ? ` · strongest: ${INTENSITY[sightNear.strongest].label.toLowerCase()}` : ""}
+              {sightNear.latest && now ? ` · latest ${relativeTime(sightNear.latest, now)}` : ""} <span className="faint">(unverified)</span>
+            </p>
+          )}
+        </div>
         )}
       </div>
-      )}
-
-      <div className="hud-mod mod-call">
-        {call && (
-          <TonightCall d={call} action={<ShareButton place={place} call={call} best={bestStr} label="Share" className="button primary tonight-share" />} />
-        )}
-        <div className="action-bar" role="group" aria-label="Actions">
-          <SightingButton place={place} dark={local ? local.sunElevation < -6 : false} call={call} onReported={onReported} />
-          <WatchMode level={v?.level ?? null} headline={v?.headline ?? null} setRed={setRed} />
-          {!call && <ShareButton place={place} call={null} />}
-        </div>
-        <div className="alert-slot">
-          <AlertButton place={place} />
-        </div>
-      </div>
-
-      <div className="hud-mod mod-view">
-        <div className="mod-head">
-          <span>Optical · model sky</span>
-          <span className="mod-meta">simulated from OVATION</span>
-        </div>
-        <SkyView cells={cells} lat={place.lat} lon={place.lon} local={local} theme={theme} />
-      </div>
-
-      {now && (
-        <div className="hud-mod mod-timeline">
-          <HourStrip hours={hours} nowMs={now.getTime()} tz={tz} />
-        </div>
-      )}
 
       <div className="facts">
         {cells && (

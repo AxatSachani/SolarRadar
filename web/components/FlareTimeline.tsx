@@ -3,6 +3,7 @@
 import { useState } from "react";
 import type { FlareEvent } from "@/lib/types";
 import { formatUTC } from "@/lib/format";
+import { useMeasuredWidth } from "@/lib/useMeasuredWidth";
 
 // Last 7 days of C/M/X flares on a time × log-flux plot (instead of a
 // table). Each flare is a stem with its class printed; focus/tap shows the
@@ -10,12 +11,12 @@ import { formatUTC } from "@/lib/format";
 
 const LO = -6; // C1 = 1e-6 W/m²
 const HI = -3.3; // ~X5
-const W = 720;
 const H = 170;
 const PAD = { l: 30, r: 10, t: 12, b: 22 };
 
 export function FlareTimeline({ flares, now }: { flares: FlareEvent[]; now: Date | null }) {
   const [sel, setSel] = useState<number | null>(null);
+  const [boxRef, W] = useMeasuredWidth<HTMLDivElement>();
   const end = now?.getTime() ?? Date.now();
   const start = end - 7 * 86400_000;
   const x = (t: number) => PAD.l + ((t - start) / (end - start)) * (W - PAD.l - PAD.r);
@@ -28,7 +29,7 @@ export function FlareTimeline({ flares, now }: { flares: FlareEvent[]; now: Date
   const s = sel != null ? items[sel] : null;
 
   return (
-    <div className="flares">
+    <div className="flares" ref={boxRef}>
       <svg viewBox={`0 0 ${W} ${H}`} className="flares-svg" role="group" aria-label={`${items.length} flares of class C or above in the last 7 days`}>
         {[
           [-6, "C"],
