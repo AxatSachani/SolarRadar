@@ -97,7 +97,11 @@ export function AlertButton({ place }: { place: Place & { tz?: string } }) {
         const reg = await navigator.serviceWorker.getRegistration();
         const sub = await reg?.pushManager.getSubscription();
         if (!sub) return;
-        const r = await fetch("/api/v1/push/places", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ endpoint: sub.endpoint }) });
+        const r = await fetch("/api/v1/push/places", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ endpoint: sub.endpoint }),
+        });
         if (!r.ok) return;
         const { places: server } = (await r.json()) as { places: AlertPlace[] };
         const next: Saved | null = server.length ? { endpoint: sub.endpoint, places: server } : null;
@@ -209,8 +213,7 @@ export function AlertButton({ place }: { place: Place & { tz?: string } }) {
   if (state === "ios-install")
     return (
       <p className="small muted">
-        For aurora alerts on iPhone: tap <strong>Share → Add to Home Screen</strong>, open SolarRadar from there, then tap
-        &quot;Alert me&quot;.
+        For aurora alerts on iPhone: tap <strong>Share → Add to Home Screen</strong>, open SolarRadar from there, then tap &quot;Alert me&quot;.
       </p>
     );
   if (state === "denied")
@@ -220,7 +223,9 @@ export function AlertButton({ place }: { place: Place & { tz?: string } }) {
     <div className="alertbox">
       {places.length > 0 && (
         <div className="place-line" style={{ marginTop: 0, marginBottom: 8 }}>
-          <span className="chip aurora"><Icon name="live" size={10} /> Alerts on</span>
+          <span className="chip aurora">
+            <Icon name="live" size={10} /> Alerts on
+          </span>
           {places.map((p) => (
             <span key={`${p.lat},${p.lon}`} className="chip" title={optsText(p)}>
               {p.label}
@@ -248,7 +253,15 @@ export function AlertButton({ place }: { place: Place & { tz?: string } }) {
         ) : null}
         {!here && places.length < MAX_PLACES && (
           <button className={`button ${places.length ? "" : "primary"}`} type="button" onClick={add} disabled={state === "busy"}>
-            {state === "busy" ? "Working…" : places.length ? `+ Add ${short(place.label)}` : (<><Icon name="bell" /> Alert me</>)}
+            {state === "busy" ? (
+              "Working…"
+            ) : places.length ? (
+              `+ Add ${short(place.label)}`
+            ) : (
+              <>
+                <Icon name="bell" /> Alert me
+              </>
+            )}
           </button>
         )}
         {here && (
@@ -315,12 +328,11 @@ export function AlertButton({ place }: { place: Place & { tz?: string } }) {
       <details className="howto">
         <summary>How alerts work · what we store</summary>
         <p className="provenance">
-        Checked every 5 minutes against NOAA&apos;s model, only when the sky there is dark; at most one alert per place per 6 hours
-        unless it gets stronger. Plus one advance notice when NOAA issues a storm watch strong enough to reach you. &quot;Clear skies
-        only&quot; holds an alert while the Open-Meteo forecast for that hour is over 50% cloud (if the forecast is unavailable you still
-        get it, marked so). The evening heads-up uses NOAA&apos;s 3-day Kp forecast for tonight. We store your browser&apos;s push
-        address, each place rounded to ~100 km, your threshold and these options — nothing else.
-      </p>
+          Checked every 5 minutes against NOAA&apos;s model, only when the sky there is dark; at most one alert per place per 6 hours unless it gets stronger.
+          Plus one advance notice when NOAA issues a storm watch strong enough to reach you. &quot;Clear skies only&quot; holds an alert while the Open-Meteo
+          forecast for that hour is over 50% cloud (if the forecast is unavailable you still get it, marked so). The evening heads-up uses NOAA&apos;s 3-day Kp
+          forecast for tonight. We store your browser&apos;s push address, each place rounded to ~100 km, your threshold and these options — nothing else.
+        </p>
       </details>
     </div>
   );

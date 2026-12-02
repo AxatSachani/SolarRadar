@@ -23,11 +23,7 @@ export function LazyMount({ children, minHeight = 400 }: { children: React.React
     io.observe(el);
     return () => io.disconnect();
   }, []);
-  return show ? (
-    <SectionBoundary minHeight={minHeight}>{children}</SectionBoundary>
-  ) : (
-    <div ref={ref} style={{ minHeight }} aria-busy="true" />
-  );
+  return show ? <SectionBoundary minHeight={minHeight}>{children}</SectionBoundary> : <div ref={ref} style={{ minHeight }} aria-busy="true" />;
 }
 
 /** Placeholder shown while a split chunk downloads: keeps the height. */
@@ -55,8 +51,8 @@ class SectionBoundary extends Component<{ children: React.ReactNode; minHeight: 
     if (!this.state.failed) return this.props.children;
     return (
       <div className="unavailable" role="status" style={{ minHeight: Math.min(this.props.minHeight, 160) }}>
-        This section couldn&apos;t load{typeof navigator !== "undefined" && !navigator.onLine ? " while you're offline" : ""}. It
-        will retry when the connection is back.{" "}
+        This section couldn&apos;t load{typeof navigator !== "undefined" && !navigator.onLine ? " while you're offline" : ""}. It will retry when the connection
+        is back.{" "}
         <button className="button ghost" type="button" onClick={this.retry}>
           Retry now
         </button>

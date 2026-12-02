@@ -59,8 +59,8 @@ export function shotPlan(
         : look.topElev != null && look.topElev < 0
           ? `Point ${look.compass}: the nearest aurora is below your horizon from here right now; that is where it would rise first`
           : look.topElev != null && look.topElev < 10
-          ? `Point ${look.compass}, low: the top of the glow is about ${Math.max(0, Math.round(look.topElev))}° up`
-          : `Point ${look.compass}${look.topElev != null ? `, up to about ${Math.round(look.topElev)}° high` : ""}`;
+            ? `Point ${look.compass}, low: the top of the glow is about ${Math.max(0, Math.round(look.topElev))}° up`
+            : `Point ${look.compass}${look.topElev != null ? `, up to about ${Math.round(look.topElev)}° high` : ""}`;
   const up = moon.altitude > 0;
   const moonInFrame = up && moon.illumination >= 0.3 && gap(look.bearing, moon.azimuth) < 60;
   const moonText = !up

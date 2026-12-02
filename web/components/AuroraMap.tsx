@@ -194,7 +194,16 @@ export function AuroraMap({
   const sun = useMemo(() => (forecastTime ? sunAt(forecastTime) : null), [forecastTime?.getTime()]); // eslint-disable-line react-hooks/exhaustive-deps
   const line = useMemo(() => (cells ? viewLine(cells, hemi) : null), [cells, hemi]);
   const wiLine = useMemo(() => (whatIf != null ? kpLine(whatIf, hemi) : null), [whatIf, hemi]);
-  const wiReach = useMemo(() => (whatIf != null ? reachedAt(whatIf, CITIES.filter((x) => (x.lat < 0 ? "south" : "north") === hemi)) : null), [whatIf, hemi]);
+  const wiReach = useMemo(
+    () =>
+      whatIf != null
+        ? reachedAt(
+            whatIf,
+            CITIES.filter((x) => (x.lat < 0 ? "south" : "north") === hemi),
+          )
+        : null,
+    [whatIf, hemi],
+  );
   // Sweep Kp 0 → 9 over ~6 s (user-started; stops on any slider input).
   useEffect(() => {
     if (!sweeping) return;
@@ -469,7 +478,9 @@ export function AuroraMap({
   const where = hemi === "north" ? "northern" : "southern";
   const summary = stats
     ? `${stats.pk.prob > 0 ? `Highest modeled chance in the ${where} hemisphere: ${stats.pk.prob}% near ${formatLat(stats.pk.lat)} ${formatLon(stats.pk.lon)}.` : `The model shows no aurora in the ${where} hemisphere right now.`} ${
-        stats.reach ? `Where it's dark, the view line reaches as far as ${formatLat(stats.reach.lat)} (near ${formatLon(stats.reach.lon)}).` : "Nowhere that is dark right now reaches even a low chance."
+        stats.reach
+          ? `Where it's dark, the view line reaches as far as ${formatLat(stats.reach.lat)} (near ${formatLon(stats.reach.lon)}).`
+          : "Nowhere that is dark right now reaches even a low chance."
       }`
     : null;
   const reportCount = (sightings ?? []).filter((x) => (x.lat < 0 ? "south" : "north") === hemi).reduce((a, x) => a + x.count, 0);
@@ -497,160 +508,181 @@ export function AuroraMap({
   return (
     <section className="map-section grid" aria-label="Live aurora map" ref={sectionRef}>
       <div className="panel">
-      <div className="panel-head map-tools">
-        <div className="tool-group" role="group" aria-label="View">
-        <div className="seg" role="group" aria-label="Hemisphere">
-          {(["north", "south"] as const).map((h) => (
-            <button key={h} type="button" aria-pressed={hemi === h} onClick={() => setHemi(h)}>
-              {h === "north" ? "Northern lights" : "Southern lights"}
+        <div className="panel-head map-tools">
+          <div className="tool-group" role="group" aria-label="View">
+            <div className="seg" role="group" aria-label="Hemisphere">
+              {(["north", "south"] as const).map((h) => (
+                <button key={h} type="button" aria-pressed={hemi === h} onClick={() => setHemi(h)}>
+                  {h === "north" ? "Northern lights" : "Southern lights"}
+                </button>
+              ))}
+            </div>
+            <div className="seg" role="group" aria-label="Projection">
+              <button type="button" aria-pressed={mode === "polar"} onClick={() => setMode("polar")}>
+                Map
+              </button>
+              <button type="button" aria-pressed={mode === "globe"} onClick={() => setMode("globe")}>
+                Globe
+              </button>
+            </div>
+          </div>
+          <div className="tool-group" role="group" aria-label="Tools">
+            {replay ? (
+              <button className="button" type="button" onClick={() => setReplay(null)}>
+                <Icon name="live" size={12} /> Back to live
+              </button>
+            ) : (
+              <button className="button" type="button" onClick={startReplay} disabled={!grid?.cells}>
+                <Icon name="replay" /> Replay last 6 h
+              </button>
+            )}
+            {mode === "polar" && (
+              <button
+                className="button"
+                type="button"
+                aria-pressed={whatIf != null}
+                onClick={() => (whatIf == null ? setWhatIf(Math.max(5, Math.round((kpNow ?? 5) * 3) / 3)) : (setWhatIf(null), setSweeping(false)))}
+              >
+                {whatIf == null ? (
+                  "What if Kp were…"
+                ) : (
+                  <>
+                    <Icon name="x" /> What-if
+                  </>
+                )}
+              </button>
+            )}
+            <ShareSheet
+              kind="now"
+              path="/now"
+              name="aurora-map"
+              text="Where the aurora is right now, from NOAA's live model:"
+              defaultFormat="square"
+              label="Share map"
+            />
+          </div>
+        </div>
+        {whatIf != null && mode === "polar" && (
+          <div className="whatif" role="group" aria-label="What if Kp were higher">
+            <div className="whatif-row">
+              <label htmlFor="whatif-kp" className="whatif-kp">
+                Kp <strong>{kpThirds(whatIf)}</strong>
+              </label>
+              <input
+                id="whatif-kp"
+                type="range"
+                min={0}
+                max={9}
+                step={1 / 3}
+                value={whatIf}
+                onChange={(e) => {
+                  setSweeping(false);
+                  setWhatIf(Number(e.target.value));
+                }}
+                aria-valuetext={`Kp ${kpThirds(whatIf)}`}
+              />
+              <button className="button ghost" type="button" onClick={() => setSweeping(true)} disabled={sweeping}>
+                <Icon name="play" size={12} /> Sweep 0–9
+              </button>
+            </div>
+            <p className="small" aria-live="polite">
+              <strong>Hypothetical.</strong> At Kp {kpThirds(whatIf)} the rule of thumb puts aurora in view down to about {edgeFor(whatIf).toFixed(1)}° magnetic
+              latitude (solid line).{" "}
+              {wiReach && wiReach.length > 0
+                ? `${wiReach.length} of our ${hemi === "north" ? "northern" : "southern"} places would be in range — furthest from the pole: ${wiReach
+                    .slice(0, 5)
+                    .map((x) => x.name)
+                    .join(", ")}.`
+                : "None of our places would be in range."}
+            </p>
+            <p className="small faint">
+              NOAA&apos;s Kp now: {kpNow != null ? kpThirds(kpNow) : "unavailable"}. Not a forecast — the dashed line is the live model. The rule stops at Kp 9;
+              the most extreme storms have been seen further from the pole.
+            </p>
+          </div>
+        )}
+        {replay && frame && (
+          <div className="player" style={{ marginTop: 0, marginBottom: 8 }}>
+            <button
+              className="button"
+              type="button"
+              aria-pressed={replay.playing}
+              onClick={() => setReplay((r) => r && { ...r, playing: !r.playing, i: !r.playing && r.i >= r.frames.length - 1 ? 0 : r.i })}
+            >
+              <Icon name={replay.playing ? "pause" : "play"} size={14} />
             </button>
-          ))}
-        </div>
-        <div className="seg" role="group" aria-label="Projection">
-          <button type="button" aria-pressed={mode === "polar"} onClick={() => setMode("polar")}>
-            Map
-          </button>
-          <button type="button" aria-pressed={mode === "globe"} onClick={() => setMode("globe")}>
-            Globe
-          </button>
-        </div>
-        </div>
-        <div className="tool-group" role="group" aria-label="Tools">
-        {replay ? (
-          <button className="button" type="button" onClick={() => setReplay(null)}>
-            <Icon name="live" size={12} /> Back to live
-          </button>
-        ) : (
-          <button className="button" type="button" onClick={startReplay} disabled={!grid?.cells}>
-            <Icon name="replay" /> Replay last 6 h
-          </button>
-        )}
-        {mode === "polar" && (
-          <button className="button" type="button" aria-pressed={whatIf != null} onClick={() => (whatIf == null ? setWhatIf(Math.max(5, Math.round((kpNow ?? 5) * 3) / 3)) : (setWhatIf(null), setSweeping(false)))}>
-            {whatIf == null ? "What if Kp were…" : (<><Icon name="x" /> What-if</>)}
-          </button>
-        )}
-        <ShareSheet kind="now" path="/now" name="aurora-map" text="Where the aurora is right now, from NOAA's live model:" defaultFormat="square" label="Share map" />
-        </div>
-      </div>
-      {whatIf != null && mode === "polar" && (
-        <div className="whatif" role="group" aria-label="What if Kp were higher">
-          <div className="whatif-row">
-            <label htmlFor="whatif-kp" className="whatif-kp">
-              Kp <strong>{kpThirds(whatIf)}</strong>
-            </label>
             <input
-              id="whatif-kp"
               type="range"
               min={0}
-              max={9}
-              step={1 / 3}
-              value={whatIf}
-              onChange={(e) => {
-                setSweeping(false);
-                setWhatIf(Number(e.target.value));
-              }}
-              aria-valuetext={`Kp ${kpThirds(whatIf)}`}
+              max={replay.frames.length - 1}
+              value={replay.i}
+              aria-label="Model run"
+              onChange={(e) => setReplay((r) => r && { ...r, i: Number(e.target.value), playing: false })}
             />
-            <button className="button ghost" type="button" onClick={() => setSweeping(true)} disabled={sweeping}>
-              <Icon name="play" size={12} /> Sweep 0–9
-            </button>
+            <span className="mono small" style={{ whiteSpace: "nowrap" }}>
+              {formatUTC(frame.forecast, now ?? undefined)}
+            </span>
           </div>
-          <p className="small" aria-live="polite">
-            <strong>Hypothetical.</strong> At Kp {kpThirds(whatIf)} the rule of thumb puts aurora in view down to about {edgeFor(whatIf).toFixed(1)}° magnetic
-            latitude (solid line).{" "}
-            {wiReach && wiReach.length > 0
-              ? `${wiReach.length} of our ${hemi === "north" ? "northern" : "southern"} places would be in range — furthest from the pole: ${wiReach
-                  .slice(0, 5)
-                  .map((x) => x.name)
-                  .join(", ")}.`
-              : "None of our places would be in range."}
-          </p>
-          <p className="small faint">
-            NOAA&apos;s Kp now: {kpNow != null ? kpThirds(kpNow) : "unavailable"}. Not a forecast — the dashed line is the live model. The rule stops at Kp 9; the
-            most extreme storms have been seen further from the pole.
-          </p>
-        </div>
-      )}
-      {replay && frame && (
-        <div className="player" style={{ marginTop: 0, marginBottom: 8 }}>
-          <button
-            className="button"
-            type="button"
-            aria-pressed={replay.playing}
-            onClick={() => setReplay((r) => r && { ...r, playing: !r.playing, i: !r.playing && r.i >= r.frames.length - 1 ? 0 : r.i })}
-          >
-            <Icon name={replay.playing ? "pause" : "play"} size={14} />
-          </button>
-          <input
-            type="range"
-            min={0}
-            max={replay.frames.length - 1}
-            value={replay.i}
-            aria-label="Model run"
-            onChange={(e) => setReplay((r) => r && { ...r, i: Number(e.target.value), playing: false })}
-          />
-          <span className="mono small" style={{ whiteSpace: "nowrap" }}>
-            {formatUTC(frame.forecast, now ?? undefined)}
-          </span>
-        </div>
-      )}
-      {replayMsg && <p className="small muted" role="status">{replayMsg}</p>}
-      {(replay || mode === "globe") && (
-        <span className="small faint">
-          {replay
-            ? `Replay: NOAA OVATION run ${replay.i + 1} of ${replay.frames.length}, recorded by SolarRadar (every 10 min, gaps = missed runs)`
-            : "Drag to rotate · tap to check a spot"}
-        </span>
-      )}
-
-      <div className="map-wrap" ref={wrapRef}>
-        {down ? (
-          <p className="unavailable" role="alert">
-            The aurora model is unavailable right now. We don&apos;t draw a map without real model data; this retries
-            every 5 minutes.
-          </p>
-        ) : !cells || !land ? (
-          <p className="lede" aria-busy="true">
-            {error ?? "Loading the aurora model…"}
-          </p>
-        ) : null}
-        <canvas
-          ref={canvasRef}
-          className="map-canvas"
-          style={{ width: size, height: size, display: cells && land && !down && mode === "polar" ? "block" : "none" }}
-          role="img"
-          aria-label={summary ? `Aurora map. ${summary}` : "Aurora map"}
-          onPointerMove={(e) => {
-            const c = cellAt(e);
-            setHover(c ? describeCell(c.lat, c.lon) : null);
-          }}
-          onPointerLeave={() => setHover(null)}
-          onClick={(e) => {
-            const c = cellAt(e);
-            if (c) onPick({ lat: c.lat, lon: c.lon, label: `map point near ${formatLat(c.lat)} ${formatLon(c.lon)}` });
-          }}
-        />
-        {mode === "globe" && cells && land && sun && line && !down && size > 0 && (
-          <GlobeView
-            cells={cells}
-            land={land}
-            sun={sun}
-            place={place}
-            hemi={hemi}
-            size={size}
-            theme={theme}
-            line={line}
-            onPick={(lat, lon) => onPick({ lat, lon, label: `map point near ${formatLat(lat)} ${formatLon(lon)}` })}
-            onHover={(lat, lon) => setHover(describeCell(lat, lon))}
-          />
         )}
-      </div>
+        {replayMsg && (
+          <p className="small muted" role="status">
+            {replayMsg}
+          </p>
+        )}
+        {(replay || mode === "globe") && (
+          <span className="small faint">
+            {replay
+              ? `Replay: NOAA OVATION run ${replay.i + 1} of ${replay.frames.length}, recorded by SolarRadar (every 10 min, gaps = missed runs)`
+              : "Drag to rotate · tap to check a spot"}
+          </span>
+        )}
 
-      {/* Hover readout; on touch screens (no hover) the slot holds the hint. */}
-      <p className={`map-readout${hover ? "" : " hint"}`} aria-hidden="true" style={{ display: cells && !down && mode === "polar" ? undefined : "none" }}>
-        {hover ?? "Tap anywhere on the map to check that spot"}
-      </p>
+        <div className="map-wrap" ref={wrapRef}>
+          {down ? (
+            <p className="unavailable" role="alert">
+              The aurora model is unavailable right now. We don&apos;t draw a map without real model data; this retries every 5 minutes.
+            </p>
+          ) : !cells || !land ? (
+            <p className="lede" aria-busy="true">
+              {error ?? "Loading the aurora model…"}
+            </p>
+          ) : null}
+          <canvas
+            ref={canvasRef}
+            className="map-canvas"
+            style={{ width: size, height: size, display: cells && land && !down && mode === "polar" ? "block" : "none" }}
+            role="img"
+            aria-label={summary ? `Aurora map. ${summary}` : "Aurora map"}
+            onPointerMove={(e) => {
+              const c = cellAt(e);
+              setHover(c ? describeCell(c.lat, c.lon) : null);
+            }}
+            onPointerLeave={() => setHover(null)}
+            onClick={(e) => {
+              const c = cellAt(e);
+              if (c) onPick({ lat: c.lat, lon: c.lon, label: `map point near ${formatLat(c.lat)} ${formatLon(c.lon)}` });
+            }}
+          />
+          {mode === "globe" && cells && land && sun && line && !down && size > 0 && (
+            <GlobeView
+              cells={cells}
+              land={land}
+              sun={sun}
+              place={place}
+              hemi={hemi}
+              size={size}
+              theme={theme}
+              line={line}
+              onPick={(lat, lon) => onPick({ lat, lon, label: `map point near ${formatLat(lat)} ${formatLon(lon)}` })}
+              onHover={(lat, lon) => setHover(describeCell(lat, lon))}
+            />
+          )}
+        </div>
+
+        {/* Hover readout; on touch screens (no hover) the slot holds the hint. */}
+        <p className={`map-readout${hover ? "" : " hint"}`} aria-hidden="true" style={{ display: cells && !down && mode === "polar" ? undefined : "none" }}>
+          {hover ?? "Tap anywhere on the map to check that spot"}
+        </p>
       </div>
       {cells && !down && (
         <div className="map-side">
@@ -660,7 +692,9 @@ export function AuroraMap({
                 <div className="ms">
                   <span className="ms-l">Strongest now</span>
                   <strong>{stats.pk.prob > 0 ? `${stats.pk.prob}%` : "none"}</strong>
-                  <span className="ms-s">{stats.pk.prob > 0 ? `near ${formatLat(stats.pk.lat)} ${formatLon(stats.pk.lon)}` : `no aurora in the ${where} model`}</span>
+                  <span className="ms-s">
+                    {stats.pk.prob > 0 ? `near ${formatLat(stats.pk.lat)} ${formatLon(stats.pk.lon)}` : `no aurora in the ${where} model`}
+                  </span>
                 </div>
                 <div className="ms">
                   <span className="ms-l">View line reaches</span>
@@ -671,7 +705,16 @@ export function AuroraMap({
                   <span className="ms-l">Aurora power</span>
                   <strong>{hemiPower != null ? `${Math.round(hemiPower)} GW` : "—"}</strong>
                   <span className="ms-s">
-                    {hemiPower == null ? "unavailable" : hemiPower >= 100 ? "storm-level oval" : hemiPower >= 50 ? "active oval" : hemiPower >= 20 ? "moderate" : "quiet"} · {hemi}
+                    {hemiPower == null
+                      ? "unavailable"
+                      : hemiPower >= 100
+                        ? "storm-level oval"
+                        : hemiPower >= 50
+                          ? "active oval"
+                          : hemiPower >= 20
+                            ? "moderate"
+                            : "quiet"}{" "}
+                    · {hemi}
                   </span>
                 </div>
                 <div className="ms">
@@ -691,7 +734,10 @@ export function AuroraMap({
               <div className="scale-labels">
                 {[...BANDS].reverse().map((b) => (
                   <span key={b.label}>
-                    <b>{b.label}</b> {b.meaning.replace("visible low on the horizon from ~550 km away", "low on the horizon").replace("faint; cameras may catch it", "faint · camera")}
+                    <b>{b.label}</b>{" "}
+                    {b.meaning
+                      .replace("visible low on the horizon from ~550 km away", "low on the horizon")
+                      .replace("faint; cameras may catch it", "faint · camera")}
                   </span>
                 ))}
               </div>

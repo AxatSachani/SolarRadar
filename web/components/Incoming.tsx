@@ -39,13 +39,15 @@ export function Incoming({ rows, now }: { rows: Row[]; now: Date | null }) {
         nowT={t}
         maxGapMs={4 * 60_000}
         thresholds={[{ v: -5, label: "−5 nT: sustained south drives aurora", color: "var(--aurora)" }]}
-        series={[{ key: "bz", label: "Bz at Earth arrival", unit: "nT", color: "var(--series-4)", width: 2, points: arr.map((a) => ({ t: a.arrives, v: a.bz })) }]}
+        series={[
+          { key: "bz", label: "Bz at Earth arrival", unit: "nT", color: "var(--series-4)", width: 2, points: arr.map((a) => ({ t: a.arrives, v: a.bz })) },
+        ]}
         format={(v) => v.toFixed(0)}
         ariaLabel="Bz measured at L1, plotted at its estimated arrival time at Earth"
       />
       <p className="provenance">
-        Each minute measured at L1 is shifted by 1.5 million km ÷ its own measured speed. Right of the blue line has not reached
-        Earth yet. Timing is approximate (± a few minutes).
+        Each minute measured at L1 is shifted by 1.5 million km ÷ its own measured speed. Right of the blue line has not reached Earth yet. Timing is
+        approximate (± a few minutes).
       </p>
     </div>
   );

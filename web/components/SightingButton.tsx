@@ -24,7 +24,7 @@ function clientToken(): string {
     return t;
   } catch {
     // Storage blocked: a per-page token still prevents double counting here.
-    return (window as unknown as { __srTok?: string }).__srTok ??= crypto.randomUUID();
+    return ((window as unknown as { __srTok?: string }).__srTok ??= crypto.randomUUID());
   }
 }
 
@@ -126,8 +126,8 @@ export function SightingButton({
         </p>
       )}
       <p className="provenance" style={{ margin: 0 }}>
-        Reported for the ~100 km area around {name}, now. Others see it as an unverified visitor report; it never changes the forecast. We
-        keep only the area, the time and a random browser token, for 24 hours.
+        Reported for the ~100 km area around {name}, now. Others see it as an unverified visitor report; it never changes the forecast. We keep only the area,
+        the time and a random browser token, for 24 hours.
       </p>
     </div>
   );

@@ -13,7 +13,12 @@ const isDev = process.env.NODE_ENV === "development";
 // but never hydrated (no live data). No effect on production builds.
 const DEV_ORIGINS = (process.env.DEV_ORIGINS ?? "")
   .split(",")
-  .map((h) => h.trim().replace(/^https?:\/\//, "").replace(/\/.*$/, ""))
+  .map((h) =>
+    h
+      .trim()
+      .replace(/^https?:\/\//, "")
+      .replace(/\/.*$/, ""),
+  )
   .filter(Boolean);
 
 // Per Next.js's CSP guide: React needs eval() in DEVELOPMENT for debugging

@@ -36,7 +36,10 @@ export function ExploreCards({
   const spots = useMemo(() => {
     if (!cells || !forecastTime) return null;
     const v = verdictsFor<City>(cells, CITIES, new Date(forecastTime));
-    return { possible: v.filter((x) => x.level === "likely" || x.level === "possible").length, any: v.filter((x) => x.level === "likely" || x.level === "possible" || x.level === "low").length };
+    return {
+      possible: v.filter((x) => x.level === "likely" || x.level === "possible").length,
+      any: v.filter((x) => x.level === "likely" || x.level === "possible" || x.level === "low").length,
+    };
   }, [cells, forecastTime]);
 
   const cards: Card[] = [];
@@ -47,13 +50,16 @@ export function ExploreCards({
   cards.push({
     view: "plan",
     title: "Plan",
-    value: !outlook ? "Pick a place" : bn?.best && bn.best.level !== "unlikely" && bn.best.level !== "daylight" ? nightName(bn.date, outlook.nights[0].date) : "No good night",
-    line:
-      !outlook
-        ? "Search a town to plan the next 3 nights and 4 weeks"
-        : bn?.best && bn.best.level !== "unlikely" && bn.best.level !== "daylight"
-          ? `peak Kp ${kpThirds(bn.best.kp)} from ${fmtClock(bn.best.start, tz)} · then the next 4 weeks`
-          : "in the next 3 nights here · see the 4-week outlook",
+    value: !outlook
+      ? "Pick a place"
+      : bn?.best && bn.best.level !== "unlikely" && bn.best.level !== "daylight"
+        ? nightName(bn.date, outlook.nights[0].date)
+        : "No good night",
+    line: !outlook
+      ? "Search a town to plan the next 3 nights and 4 weeks"
+      : bn?.best && bn.best.level !== "unlikely" && bn.best.level !== "daylight"
+        ? `peak Kp ${kpThirds(bn.best.kp)} from ${fmtClock(bn.best.start, tz)} · then the next 4 weeks`
+        : "in the next 3 nights here · see the 4-week outlook",
     tone: bn?.best && (bn.best.level === "good" || bn.best.level === "possible") ? "good" : undefined,
   });
 
@@ -62,7 +68,13 @@ export function ExploreCards({
     view: "map",
     title: "Live map",
     value: spots ? (spots.possible > 0 ? `${spots.possible} places` : spots.any > 0 ? `${spots.any} faint` : "Quiet") : "Model unavailable",
-    line: spots ? (spots.possible > 0 ? "with aurora possible and a dark sky now" : spots.any > 0 ? "places with a low chance now" : "no listed place has a chance now") : "NOAA OVATION isn't answering",
+    line: spots
+      ? spots.possible > 0
+        ? "with aurora possible and a dark sky now"
+        : spots.any > 0
+          ? "places with a low chance now"
+          : "no listed place has a chance now"
+      : "NOAA OVATION isn't answering",
     tone: spots && spots.possible > 0 ? "good" : undefined,
   });
 

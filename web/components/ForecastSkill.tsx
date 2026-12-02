@@ -23,7 +23,8 @@ function StatLine({ label, s }: { label: string; s?: Stats }) {
         ±{s.mae!.toFixed(2)} <small>Kp avg. error</small>
       </span>
       <span className="m">
-        {Math.round(s.within1! * 100)}% within 1 Kp · {s.bias! > 0.05 ? `over-forecasts by ${s.bias!.toFixed(2)}` : s.bias! < -0.05 ? `under-forecasts by ${(-s.bias!).toFixed(2)}` : "no bias"} · {s.n} bins
+        {Math.round(s.within1! * 100)}% within 1 Kp ·{" "}
+        {s.bias! > 0.05 ? `over-forecasts by ${s.bias!.toFixed(2)}` : s.bias! < -0.05 ? `under-forecasts by ${(-s.bias!).toFixed(2)}` : "no bias"} · {s.n} bins
         {s.storms > 0 || s.falseAlarms > 0 ? ` · storms caught ${s.hits}/${s.storms}, false alarms ${s.falseAlarms}` : ""}
       </span>
     </div>
@@ -56,8 +57,8 @@ export function ForecastSkill({ now }: { now: Date | null }) {
             </div>
           ) : (
             <p className="small muted" style={{ marginBottom: 10 }}>
-              Collecting. NOAA overwrites past predictions, so we record them ourselves: the first comparisons appear once NOAA has
-              observed the bins we saw forecast a day ahead (about 24–30 hours after tracking starts).
+              Collecting. NOAA overwrites past predictions, so we record them ourselves: the first comparisons appear once NOAA has observed the bins we saw
+              forecast a day ahead (about 24–30 hours after tracking starts).
             </p>
           )}
           {d.bins.length > 1 && (
@@ -77,8 +78,8 @@ export function ForecastSkill({ now }: { now: Date | null }) {
             />
           )}
           <p className="provenance" style={{ marginTop: 6 }}>
-            Predictions are NOAA SWPC&apos;s 3-hour Kp forecast as we saw it 21–27 h and 0–6 h before each bin; observed is NOAA&apos;s
-            planetary Kp. Storm = Kp ≥ 5.
+            Predictions are NOAA SWPC&apos;s 3-hour Kp forecast as we saw it 21–27 h and 0–6 h before each bin; observed is NOAA&apos;s planetary Kp. Storm = Kp
+            ≥ 5.
           </p>
         </>
       )}

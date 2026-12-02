@@ -97,7 +97,7 @@ export function WatchMode({ level, headline, setRed }: { level: string | null; h
   const toggle = () => {
     if (!on) {
       setRed();
-      last.current = level != null ? RANK[level] ?? 0 : null;
+      last.current = level != null ? (RANK[level] ?? 0) : null;
       audio.current ??= makeAudio(); // created in the tap: unlocks audio on iOS
       chime(audio.current);
       setNote("Watching. The screen stays on; you'll hear a chime if the forecast here improves.");

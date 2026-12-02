@@ -343,7 +343,10 @@ export function Backdrop({ scene, live, disabled }: { scene: Scene; live: Backdr
       ctx!.beginPath();
       for (const s of [-1, 1]) {
         ctx!.moveTo(ex + Math.cos(toSun + s * 1.25) * bow, ey + Math.sin(toSun + s * 1.25) * bow);
-        ctx!.lineTo(ex - Math.cos(toSun) * bow * 3 + Math.cos(toSun + (s * Math.PI) / 2) * bow * 0.9, ey - Math.sin(toSun) * bow * 3 + Math.sin(toSun + (s * Math.PI) / 2) * bow * 0.9);
+        ctx!.lineTo(
+          ex - Math.cos(toSun) * bow * 3 + Math.cos(toSun + (s * Math.PI) / 2) * bow * 0.9,
+          ey - Math.sin(toSun) * bow * 3 + Math.sin(toSun + (s * Math.PI) / 2) * bow * 0.9,
+        );
       }
       ctx!.stroke();
       line(CY, 0.85, 1.2);
@@ -479,7 +482,12 @@ export function Backdrop({ scene, live, disabled }: { scene: Scene; live: Backdr
           <span className="backdrop-live" aria-hidden="true" />
           Background<span className="backdrop-detail"> · {caption}</span>
         </span>
-        <button type="button" onClick={() => setPaused(!paused)} aria-pressed={paused} aria-label={paused ? "Play background animation" : "Pause background animation"}>
+        <button
+          type="button"
+          onClick={() => setPaused(!paused)}
+          aria-pressed={paused}
+          aria-label={paused ? "Play background animation" : "Pause background animation"}
+        >
           <Icon name={paused ? "play" : "pause"} size={12} />
         </button>
       </div>

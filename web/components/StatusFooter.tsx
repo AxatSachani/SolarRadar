@@ -47,9 +47,7 @@ export function StatusFooter({ attribution }: { attribution: string[] }) {
   return (
     <footer className="footer" ref={ref}>
       <div className="wrap">
-        <div className="label">
-          Data status · {feeds.length ? `${counts.fresh ?? 0} of ${feeds.length} feeds live` : "checking…"}
-        </div>
+        <div className="label">Data status · {feeds.length ? `${counts.fresh ?? 0} of ${feeds.length} feeds live` : "checking…"}</div>
         <ul className="feeds">
           {feeds.map((f) => (
             <li key={f.id} className={f.status}>
@@ -64,8 +62,8 @@ export function StatusFooter({ attribution }: { attribution: string[] }) {
           </p>
         ))}
         <p style={{ marginTop: 14 }}>
-          SolarRadar is independent and open source (Apache-2.0), not affiliated with or endorsed by NOAA, NASA or Open-Meteo. Every
-          value shows its own time; nothing is estimated in place of a missing measurement.
+          SolarRadar is independent and open source (Apache-2.0), not affiliated with or endorsed by NOAA, NASA or Open-Meteo. Every value shows its own time;
+          nothing is estimated in place of a missing measurement.
         </p>
         <nav className="sitemap-row" aria-label="Site">
           <a href="/">Live dashboard</a>

@@ -15,7 +15,12 @@ function SkyIcon({ sky, moonUp }: { sky: Hour["sky"]; moonUp: boolean | null }) 
     return (
       <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true">
         <circle cx="10" cy="10" r="4" fill="#f5c76b" />
-        <path d="M10 1.5v2.5M10 16v2.5M1.5 10H4M16 10h2.5M4 4l1.7 1.7M14.3 14.3 16 16M4 16l1.7-1.7M14.3 5.7 16 4" stroke="#f5c76b" strokeWidth="1.4" strokeLinecap="round" />
+        <path
+          d="M10 1.5v2.5M10 16v2.5M1.5 10H4M16 10h2.5M4 4l1.7 1.7M14.3 14.3 16 16M4 16l1.7-1.7M14.3 5.7 16 4"
+          stroke="#f5c76b"
+          strokeWidth="1.4"
+          strokeLinecap="round"
+        />
       </svg>
     );
   if (sky === "twilight")
@@ -63,7 +68,12 @@ export function HourStrip({ hours, nowMs, tz }: { hours: Hour[]; nowMs: number; 
           const lvl = h.sky === "dark" && h.bin ? h.bin.level : "daylight";
           const label = `${fmtClock(h.time, tz)}: ${SKY[h.sky]}${h.moonUp ? ", Moon up" : ""}; ${h.bin ? `NOAA Kp ${h.bin.kp.toFixed(1)} (${h.bin.kind}), ${LEVEL[lvl]}` : "no Kp forecast"}; ${h.cloud != null ? `${h.cloud}% cloud` : "no cloud forecast"}${h.tempC != null ? `; ${degC(h.tempC)}` : ""}${h.best ? "; best hour" : ""}`;
           return (
-            <li key={h.time} className={`hour sky-${h.sky}${h.best ? " best" : ""}${isNow ? " now" : ""}`} aria-label={label} style={{ ["--i" as string]: idx }}>
+            <li
+              key={h.time}
+              className={`hour sky-${h.sky}${h.best ? " best" : ""}${isNow ? " now" : ""}`}
+              aria-label={label}
+              style={{ ["--i" as string]: idx }}
+            >
               <span className="hour-tag" aria-hidden="true">
                 {h.best ? "Best" : isNow ? "Now" : ""}
               </span>
@@ -91,8 +101,8 @@ export function HourStrip({ hours, nowMs, tz }: { hours: Hour[]; nowMs: number; 
         })}
       </ol>
       <p className="provenance" style={{ marginTop: 6 }}>
-        Bars: NOAA 3-hour Kp for this place (word = what it means here, only while dark). Cloud and temperature: Open-Meteo. Best =
-        highest NOAA level while dark, then fewest clouds.
+        Bars: NOAA 3-hour Kp for this place (word = what it means here, only while dark). Cloud and temperature: Open-Meteo. Best = highest NOAA level while
+        dark, then fewest clouds.
       </p>
     </div>
   );

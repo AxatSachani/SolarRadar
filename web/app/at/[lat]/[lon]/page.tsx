@@ -28,7 +28,10 @@ function parse(p: { lat: string; lon: string }) {
   return { lat, lon };
 }
 const cleanName = (n: string | undefined, lat: number, lon: number) =>
-  n?.replace(/[^\p{L}\p{N} ,.'()-]/gu, "").trim().slice(0, 40) || `${Math.abs(lat)}°${lat >= 0 ? "N" : "S"} ${Math.abs(lon)}°${lon >= 0 ? "E" : "W"}`;
+  n
+    ?.replace(/[^\p{L}\p{N} ,.'()-]/gu, "")
+    .trim()
+    .slice(0, 40) || `${Math.abs(lat)}°${lat >= 0 ? "N" : "S"} ${Math.abs(lon)}°${lon >= 0 ? "E" : "W"}`;
 
 export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
   const p = parse(await params);
@@ -113,7 +116,6 @@ export default async function AtPage({ params, searchParams }: Props) {
             {v && `NOAA OVATION for ${formatUTC(v.forecastTime)}. `}
             {local && `Kp needed here ≈ ${kpThirds(local.kpNeeded)}. `}Times {zoneName(tz)}.{best && ` Best hour ${fmtClock(best.time, tz)}.`}
           </p>
-
         </section>
         <section className="section" aria-labelledby="h-n">
           <h2 id="h-n" style={{ fontSize: "var(--step-2)", marginBottom: 14 }}>

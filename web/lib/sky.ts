@@ -64,7 +64,7 @@ export function visibleCurtains(grid: Uint8Array, lat: number, lon: number, minP
 
 /** Signed azimuth difference a − b in (−180, 180]. */
 export function azDiff(a: number, b: number): number {
-  const d = (((a - b) % 360) + 540) % 360 - 180;
+  const d = ((((a - b) % 360) + 540) % 360) - 180;
   return d === -180 ? 180 : d;
 }
 
@@ -83,7 +83,6 @@ export function skyStops(sunElev: number): [string, string, string] {
 export function terminatorScale(illumination: number): number {
   return 2 * illumination - 1; // −1 new … 0 quarter … +1 full
 }
-
 
 // ---------- volumetric rendering (ray casting through the auroral layer) ----------
 

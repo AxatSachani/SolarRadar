@@ -56,8 +56,16 @@ export function LiveValue({ value }: { value: string | null }) {
   return (
     <span className={`live-value${dir ? " changed" : ""}`}>
       {shown ?? "—"}
-      {dir === "up" && <i className="live-dir up" aria-hidden="true">▲</i>}
-      {dir === "down" && <i className="live-dir down" aria-hidden="true">▼</i>}
+      {dir === "up" && (
+        <i className="live-dir up" aria-hidden="true">
+          ▲
+        </i>
+      )}
+      {dir === "down" && (
+        <i className="live-dir down" aria-hidden="true">
+          ▼
+        </i>
+      )}
     </span>
   );
 }

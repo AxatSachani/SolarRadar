@@ -25,14 +25,16 @@ test("best night: clouds break ties within the same level", () => {
   assert.equal(bestNightIndex([d("a", "good", 2), d("b", "good", 5)], { a: 50, b: null }), 0);
 });
 
-
 const fn = (date: string, darkEnd: string | null, noDarkness = false) => ({ date, darkStart: darkEnd ? "x" : null, darkEnd, noDarkness }) as never;
 
 test("freshNights drops a night once its darkness has ended", () => {
   const nights = [fn("2026-11-25", "2026-11-26T06:10:00Z"), fn("2026-11-26", "2026-11-27T06:12:00Z")];
   assert.equal(freshNights(nights, Date.parse("2026-11-26T05:00:00Z")).length, 2); // still dark
   const after = freshNights(nights, Date.parse("2026-11-26T06:20:00Z"));
-  assert.deepEqual(after.map((x: { date: string }) => x.date), ["2026-11-26"]);
+  assert.deepEqual(
+    after.map((x: { date: string }) => x.date),
+    ["2026-11-26"],
+  );
   // Polar day: no darkness at all is still "tonight".
   assert.equal(freshNights([fn("2026-06-20", null, true)], Date.parse("2026-06-20T12:00:00Z")).length, 1);
 });

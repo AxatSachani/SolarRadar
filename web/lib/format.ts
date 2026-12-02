@@ -7,10 +7,7 @@ const pad = (n: number) => String(n).padStart(2, "0");
 export function formatUTC(iso: string, now: Date = new Date()): string {
   const d = new Date(iso);
   const hm = `${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())} UTC`;
-  const sameDay =
-    d.getUTCFullYear() === now.getUTCFullYear() &&
-    d.getUTCMonth() === now.getUTCMonth() &&
-    d.getUTCDate() === now.getUTCDate();
+  const sameDay = d.getUTCFullYear() === now.getUTCFullYear() && d.getUTCMonth() === now.getUTCMonth() && d.getUTCDate() === now.getUTCDate();
   return sameDay ? hm : `${MONTHS[d.getUTCMonth()]} ${d.getUTCDate()}, ${hm}`;
 }
 
@@ -97,7 +94,9 @@ export function fmtDay(iso: string, tz?: string): string {
 
 /** Short zone name, e.g. "CET", "GMT+1", for labeling local times. */
 export function zoneName(tz?: string, at: Date = new Date()): string {
-  const part = dtf(tz, { timeZoneName: "short" }).formatToParts(at).find((p) => p.type === "timeZoneName");
+  const part = dtf(tz, { timeZoneName: "short" })
+    .formatToParts(at)
+    .find((p) => p.type === "timeZoneName");
   return part?.value ?? "local";
 }
 
@@ -123,7 +122,13 @@ export function gScale(kp: number): number {
 
 /** X-ray class letter + number from flux (W/m²), e.g. 3.2e-6 → "C3.2". */
 export function flareClass(flux: number): string {
-  const classes: [string, number][] = [["X", 1e-4], ["M", 1e-5], ["C", 1e-6], ["B", 1e-7], ["A", 1e-8]];
+  const classes: [string, number][] = [
+    ["X", 1e-4],
+    ["M", 1e-5],
+    ["C", 1e-6],
+    ["B", 1e-7],
+    ["A", 1e-8],
+  ];
   for (const [c, base] of classes) if (flux >= base) return `${c}${(flux / base).toFixed(1)}`;
   return `A${(flux / 1e-8).toFixed(1)}`;
 }

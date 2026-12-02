@@ -32,7 +32,11 @@ export default async function Embed({ params }: { params: Promise<{ city: string
       <a href={`/aurora/${c.slug}`} target="_blank" rel="noopener" className="embed-card">
         <span className="label">Aurora · {c.name}</span>
         <span className={`verdict-level lvl-${v?.level ?? "unlikely"}`}>{v ? WORD[v.level] : "Model unavailable"}</span>
-        {v && modelStatus === "stale" && <span className="asof stale"><Icon name="warn" size={12} /> Model run out of date ({formatUTC(v.forecastTime)})</span>}
+        {v && modelStatus === "stale" && (
+          <span className="asof stale">
+            <Icon name="warn" size={12} /> Model run out of date ({formatUTC(v.forecastTime)})
+          </span>
+        )}
         <span className="embed-row">
           <span>
             <b>{v ? `${Math.max(v.overheadProbability, v.horizonProbability)}%` : "—"}</b> model
@@ -50,9 +54,7 @@ export default async function Embed({ params }: { params: Promise<{ city: string
                 : "no dark sky"}
           </span>
         </span>
-        <span className="provenance">
-          NOAA OVATION {v ? formatUTC(v.forecastTime) : ""} · SolarRadar live forecast →
-        </span>
+        <span className="provenance">NOAA OVATION {v ? formatUTC(v.forecastTime) : ""} · SolarRadar live forecast →</span>
       </a>
     </main>
   );

@@ -28,5 +28,8 @@ test("shot plan: where to point, Moon in frame, fast storms", () => {
   const storm = shotPlan(cameraAdvice(25, 0, false, true), look, { altitude: -1, azimuth: 0, illumination: 0 }, 6);
   assert.ok(storm.fast && storm.seconds <= 3);
   assert.match(shotPlan(base, { ...look, topElev: -3.2 }, { altitude: -1, azimuth: 0, illumination: 0 }, 1).point, /below your horizon/);
-  assert.match(shotPlan(base, { kind: "pole", bearing: 0, compass: "N", topElev: null }, { altitude: -1, azimuth: 0, illumination: 0 }, 1).point, /poleward horizon/);
+  assert.match(
+    shotPlan(base, { kind: "pole", bearing: 0, compass: "N", topElev: null }, { altitude: -1, azimuth: 0, illumination: 0 }, 1).point,
+    /poleward horizon/,
+  );
 });

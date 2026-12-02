@@ -8,7 +8,11 @@ const T = Date.parse("2026-12-03T12:00:00Z");
 const fixture = (kp: number | null, status = "fresh", arrival?: string, g?: number) =>
   ({
     kpEstimate: { status, latest: kp == null ? null : { time: "2026-12-03T11:57:00Z", kp, kind: "estimated", binMinutes: 1 } },
-    cmes: { status: "fresh", count7d: 1, earthDirected: arrival ? [{ id: "x", start: "2026-12-01T00:00Z", earthArrival: arrival, earthGlancing: false, impacts: [] }] : [] },
+    cmes: {
+      status: "fresh",
+      count7d: 1,
+      earthDirected: arrival ? [{ id: "x", start: "2026-12-01T00:00Z", earthArrival: arrival, earthGlancing: false, impacts: [] }] : [],
+    },
     scales: { status: "fresh", days: g ? [{ offset: 1, time: "2026-12-04T00:00:00Z", g, gText: "minor" }] : [] },
   }) as unknown as Pick<Now, "kpEstimate" | "cmes" | "scales">;
 

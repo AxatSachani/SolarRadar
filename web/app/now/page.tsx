@@ -98,7 +98,14 @@ export default async function NowPage() {
                   kind="now"
                   path="/now"
                   name="aurora-now"
-                  text={d.total ? `Aurora possible right now in ${spots.slice(0, 3).map((s) => s.name).join(", ")} (NOAA model). Live list:` : "Where is the aurora right now? Live list from NOAA's model:"}
+                  text={
+                    d.total
+                      ? `Aurora possible right now in ${spots
+                          .slice(0, 3)
+                          .map((s) => s.name)
+                          .join(", ")} (NOAA model). Live list:`
+                      : "Where is the aurora right now? Live list from NOAA's model:"
+                  }
                   defaultFormat="square"
                   className="button primary"
                 />
@@ -273,8 +280,8 @@ export default async function NowPage() {
             </li>
           </ol>
           <p className="small faint" style={{ margin: "12px 0 0" }}>
-            A place is listed when NOAA&apos;s OVATION model gives it a chance and the Sun is low enough for a dark sky. Clouds aren&apos;t included
-            here; the dashboard and city pages add them.
+            A place is listed when NOAA&apos;s OVATION model gives it a chance and the Sun is low enough for a dark sky. Clouds aren&apos;t included here; the
+            dashboard and city pages add them.
           </p>
         </section>
       </main>

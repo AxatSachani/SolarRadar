@@ -10,7 +10,6 @@ import { VIEWS, hashFor, type Route, type ViewId } from "@/lib/views";
 import { ViewIcon } from "./ViewIcon";
 import { Icon } from "./Icon";
 
-
 /** How the place was chosen, for the place header ("from search", …). */
 export type PlaceVia = "search" | "city" | "location" | "link" | "quick";
 export type SelectedPlace = Place & { tz?: string; region?: string; via?: PlaceVia };
@@ -62,66 +61,60 @@ export function TopBar({
 
   return (
     <>
-    <header className="topbar">
-      <div className="wrap">
-        <div className="topbar-row">
-          <a className="brand" href="/" aria-label="SolarRadar home">
-            <Logo />
-            SolarRadar <small>aurora &amp; space weather</small>
-          </a>
-          <PlaceSearch onPlace={onPlace} onLocate={onLocate} />
-          <PlaceSwitch place={place} home={home} onUseHome={onUseHome} onLocate={onLocate} locating={locating} />
-          <div className="spacer" />
-          <span className={`livebadge ${stale ? "stale" : ""}`} title="Age of the newest solar wind measurement">
-            <span className={`dot ${stale ? "" : "live"}`} aria-hidden="true" />
-            {dataAgeSec == null ? "connecting" : stale ? `data ${Math.round(dataAgeSec / 60)} min old` : "live"}
-          </span>
-          <span className="clock" aria-label="Current time, UTC">
-            {clock ?? "--:--:--"} <span className="faint">UTC</span>
-          </span>
-          <button
-            className="button ghost"
-            type="button"
-            aria-pressed={theme === "red"}
-            onClick={() => setTheme(theme === "red" ? "night" : "red")}
-            title="Red light keeps your eyes adapted to the dark"
-            aria-label="Night vision (red light)"
-          >
-            <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9z" fill="currentColor" />
-            </svg>
-            <span className="nv-text">Night vision</span>
-          </button>
-        </div>
-        <nav className="secnav catnav" aria-label="Categories">
-          {VIEWS.map((v) => (
-            <a
-              key={v.id}
-              href={hashFor({ view: v.id })}
-              aria-current={route.view === v.id ? "page" : undefined}
-              title={v.desc}
-              onClick={(e) => go(e, v.id)}
-            >
-              <ViewIcon id={v.id} size={16} />
-              {v.label}
+      <header className="topbar">
+        <div className="wrap">
+          <div className="topbar-row">
+            <a className="brand" href="/" aria-label="SolarRadar home">
+              <Logo />
+              SolarRadar <small>aurora &amp; space weather</small>
             </a>
-          ))}
-          <span className="catnav-more" aria-label="More pages">
-            <a href="/now">Right now</a>
-            <a href="/aurora">Cities</a>
-            <a href="/learn">Learn</a>
-          </span>
-        </nav>
-      </div>
-    </header>
-    <nav className="tabbar" aria-label="Categories (quick)">
-      {VIEWS.map((v) => (
-        <a key={v.id} href={hashFor({ view: v.id })} aria-current={route.view === v.id ? "page" : undefined} onClick={(e) => go(e, v.id)}>
-          <ViewIcon id={v.id} size={22} />
-          <span>{v.short}</span>
-        </a>
-      ))}
-    </nav>
+            <PlaceSearch onPlace={onPlace} onLocate={onLocate} />
+            <PlaceSwitch place={place} home={home} onUseHome={onUseHome} onLocate={onLocate} locating={locating} />
+            <div className="spacer" />
+            <span className={`livebadge ${stale ? "stale" : ""}`} title="Age of the newest solar wind measurement">
+              <span className={`dot ${stale ? "" : "live"}`} aria-hidden="true" />
+              {dataAgeSec == null ? "connecting" : stale ? `data ${Math.round(dataAgeSec / 60)} min old` : "live"}
+            </span>
+            <span className="clock" aria-label="Current time, UTC">
+              {clock ?? "--:--:--"} <span className="faint">UTC</span>
+            </span>
+            <button
+              className="button ghost"
+              type="button"
+              aria-pressed={theme === "red"}
+              onClick={() => setTheme(theme === "red" ? "night" : "red")}
+              title="Red light keeps your eyes adapted to the dark"
+              aria-label="Night vision (red light)"
+            >
+              <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9z" fill="currentColor" />
+              </svg>
+              <span className="nv-text">Night vision</span>
+            </button>
+          </div>
+          <nav className="secnav catnav" aria-label="Categories">
+            {VIEWS.map((v) => (
+              <a key={v.id} href={hashFor({ view: v.id })} aria-current={route.view === v.id ? "page" : undefined} title={v.desc} onClick={(e) => go(e, v.id)}>
+                <ViewIcon id={v.id} size={16} />
+                {v.label}
+              </a>
+            ))}
+            <span className="catnav-more" aria-label="More pages">
+              <a href="/now">Right now</a>
+              <a href="/aurora">Cities</a>
+              <a href="/learn">Learn</a>
+            </span>
+          </nav>
+        </div>
+      </header>
+      <nav className="tabbar" aria-label="Categories (quick)">
+        {VIEWS.map((v) => (
+          <a key={v.id} href={hashFor({ view: v.id })} aria-current={route.view === v.id ? "page" : undefined} onClick={(e) => go(e, v.id)}>
+            <ViewIcon id={v.id} size={22} />
+            <span>{v.short}</span>
+          </a>
+        ))}
+      </nav>
     </>
   );
 }
@@ -238,7 +231,9 @@ function PlaceSearch({ onPlace, onLocate }: { onPlace: (p: SelectedPlace) => voi
               setOpen(false);
             }}
           >
-            <span><Icon name="locate" size={14} /> Use my location</span>
+            <span>
+              <Icon name="locate" size={14} /> Use my location
+            </span>
             <span className="sub">Rounded to ~100 km on your device before it is sent</span>
           </li>
           {status === "loading" && <li className="sub">Searching…</li>}

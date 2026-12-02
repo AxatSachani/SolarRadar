@@ -8,9 +8,7 @@ export const OVAL_EDGE_PER_KP = 2;
 const rad = (d: number) => (d * Math.PI) / 180;
 
 export function geomagneticLatitude(lat: number, lon: number): number {
-  const s =
-    Math.sin(rad(lat)) * Math.sin(rad(DIPOLE_POLE_LAT)) +
-    Math.cos(rad(lat)) * Math.cos(rad(DIPOLE_POLE_LAT)) * Math.cos(rad(lon - DIPOLE_POLE_LON));
+  const s = Math.sin(rad(lat)) * Math.sin(rad(DIPOLE_POLE_LAT)) + Math.cos(rad(lat)) * Math.cos(rad(DIPOLE_POLE_LAT)) * Math.cos(rad(lon - DIPOLE_POLE_LON));
   return (Math.asin(Math.max(-1, Math.min(1, s))) * 180) / Math.PI;
 }
 

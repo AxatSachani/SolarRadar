@@ -2,7 +2,9 @@
 const VOID = new Set("area base br col embed hr img input link meta param source track wbr".split(" "));
 const RAW = new Set(["script", "style", "textarea", "title"]);
 const NOT_IN_P = new Set(
-  "address article aside blockquote details dialog div dl fieldset figcaption figure footer form h1 h2 h3 h4 h5 h6 header hgroup hr main menu nav ol p pre section table ul".split(" "),
+  "address article aside blockquote details dialog div dl fieldset figcaption figure footer form h1 h2 h3 h4 h5 h6 header hgroup hr main menu nav ol p pre section table ul".split(
+    " ",
+  ),
 );
 const NOT_IN_BUTTON = new Set(["a", "button", "input", "select", "textarea", "details", "label", "iframe"]);
 
@@ -38,4 +40,3 @@ export function check(html) {
   for (const [id, n] of ids) if (n > 1) problems.push(`duplicate id "${id}" (${n}×)`);
   return problems;
 }
-

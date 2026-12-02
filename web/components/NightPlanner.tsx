@@ -28,7 +28,6 @@ const LEVEL_TEXT: Record<string, string> = {
   daylight: "No darkness",
 };
 
-
 export function NightPlanner({
   outlook,
   placeTz,
@@ -75,38 +74,37 @@ export function NightPlanner({
       </div>
       <details className="howto chart-key">
         <summary>How to read these charts</summary>
-      <div className="legend-row" style={{ marginTop: 8 }}>
-        <span>
-          <i style={{ background: "var(--text-3)" }} />
-          dark sky (Sun below −12°)
-        </span>
-        <span>
-          <i style={{ background: "var(--aurora)", height: 8 }} />
-          Kp bin ≥ needed
-        </span>
-        <span>
-          <i style={{ background: "var(--warn)", height: 8 }} />
-          within 1 Kp (camera)
-        </span>
-        <span>
-          <i style={{ background: "var(--line-2)", height: 8 }} />
-          below
-        </span>
-        <span>
-          <i style={{ borderTop: "2px dashed var(--text)", height: 0 }} />
-          Kp needed here ≈ {outlook.reachable ? kpThirds(outlook.kpNeeded) : ">9"}
-        </span>
-        <span>
-          <i style={{ background: "var(--text-2)", opacity: 0.5, height: 8 }} />
-          cloud cover
-        </span>
-        <span>hollow bars = NOAA &quot;predicted&quot;, solid = &quot;estimated/observed&quot;</span>
-      </div>
+        <div className="legend-row" style={{ marginTop: 8 }}>
+          <span>
+            <i style={{ background: "var(--text-3)" }} />
+            dark sky (Sun below −12°)
+          </span>
+          <span>
+            <i style={{ background: "var(--aurora)", height: 8 }} />
+            Kp bin ≥ needed
+          </span>
+          <span>
+            <i style={{ background: "var(--warn)", height: 8 }} />
+            within 1 Kp (camera)
+          </span>
+          <span>
+            <i style={{ background: "var(--line-2)", height: 8 }} />
+            below
+          </span>
+          <span>
+            <i style={{ borderTop: "2px dashed var(--text)", height: 0 }} />
+            Kp needed here ≈ {outlook.reachable ? kpThirds(outlook.kpNeeded) : ">9"}
+          </span>
+          <span>
+            <i style={{ background: "var(--text-2)", opacity: 0.5, height: 8 }} />
+            cloud cover
+          </span>
+          <span>hollow bars = NOAA &quot;predicted&quot;, solid = &quot;estimated/observed&quot;</span>
+        </div>
       </details>
       <p className="provenance" style={{ marginTop: 8 }}>
-        Kp: NOAA SWPC 3-day forecast. Kp needed: rule of thumb from your magnetic latitude ({outlook.geomagneticLat.toFixed(1)}°),
-        oval edge ≈ 66.5° − 2°·Kp. Darkness and Moon: computed. Clouds:{" "}
-        {outlook.cloudsStatus === "ok" && outlook.clouds ? "Open-Meteo forecast" : "unavailable right now"}. Times in{" "}
+        Kp: NOAA SWPC 3-day forecast. Kp needed: rule of thumb from your magnetic latitude ({outlook.geomagneticLat.toFixed(1)}°), oval edge ≈ 66.5° − 2°·Kp.
+        Darkness and Moon: computed. Clouds: {outlook.cloudsStatus === "ok" && outlook.clouds ? "Open-Meteo forecast" : "unavailable right now"}. Times in{" "}
         {tz ? `${tz.replace("_", " ")} (${zoneName(tz, now ?? undefined)})` : "your time zone"}.
       </p>
     </>
@@ -157,7 +155,12 @@ function NightCard({
     if (n.noDarkness) return "The Sun never gets low enough for a dark sky.";
     if (!reachable) return "Even a Kp 9 storm is unlikely to reach this far from the pole.";
     if (n.level === "unlikely") return `NOAA's highest forecast (Kp ${kpThirds(n.maxKp)}) is well below the ≈ ${kpThirds(need)} this place needs.`;
-    const cloud = cloudMean != null && cloudMean >= 80 ? ` But ${cloudMean}% cloud is forecast — you may not see it.` : cloudMean != null && cloudMean <= 30 ? ` Mostly clear skies forecast (${cloudMean}%).` : "";
+    const cloud =
+      cloudMean != null && cloudMean >= 80
+        ? ` But ${cloudMean}% cloud is forecast — you may not see it.`
+        : cloudMean != null && cloudMean <= 30
+          ? ` Mostly clear skies forecast (${cloudMean}%).`
+          : "";
     const moon = n.moonIllumination > 0.7 && n.moonUpHours > n.darkHours / 2 ? " A bright Moon will wash out faint displays." : "";
     if (n.level === "camera") return `Close to the threshold: a phone camera on night mode may catch a glow low on the horizon.${cloud}${moon}`;
     return `Forecast activity reaches what this latitude needs.${cloud}${moon}`;
@@ -204,8 +207,7 @@ function NightCard({
         {n.bins.map((b) => {
           const bx = x(Date.parse(b.start)) + 1;
           const bw = Math.max(1, x(Date.parse(b.end)) - x(Date.parse(b.start)) - 2);
-          const color =
-            b.level === "good" || b.level === "possible" ? "var(--aurora)" : b.level === "camera" ? "var(--warn)" : "var(--line-2)";
+          const color = b.level === "good" || b.level === "possible" ? "var(--aurora)" : b.level === "camera" ? "var(--warn)" : "var(--line-2)";
           const hollow = b.kind === "predicted";
           return (
             <g key={b.start}>
@@ -227,9 +229,7 @@ function NightCard({
             </g>
           );
         })}
-        {reachable && (
-          <line x1={PAD.l} x2={W - PAD.r} y1={yKp(need)} y2={yKp(need)} stroke="var(--text)" strokeDasharray="4 3" strokeWidth="1" />
-        )}
+        {reachable && <line x1={PAD.l} x2={W - PAD.r} y1={yKp(need)} y2={yKp(need)} stroke="var(--text)" strokeDasharray="4 3" strokeWidth="1" />}
         {/* clouds row */}
         <rect x={PAD.l} y={ROW.cloud[0]} width={W - PAD.l - PAD.r} height={ROW.cloud[1] - ROW.cloud[0]} fill="var(--bg-raise)" />
         {cloudHours.map((h) => {
@@ -252,7 +252,14 @@ function NightCard({
         {/* coverage limit */}
         {n.darkEnd && Date.parse(n.kpCoveredUntil) < Date.parse(n.darkEnd) && (
           <g>
-            <line x1={x(Date.parse(n.kpCoveredUntil))} x2={x(Date.parse(n.kpCoveredUntil))} y1={ROW.kp[0]} y2={ROW.kp[1]} stroke="var(--text-3)" strokeDasharray="2 2" />
+            <line
+              x1={x(Date.parse(n.kpCoveredUntil))}
+              x2={x(Date.parse(n.kpCoveredUntil))}
+              y1={ROW.kp[0]}
+              y2={ROW.kp[1]}
+              stroke="var(--text-3)"
+              strokeDasharray="2 2"
+            />
             <text x={x(Date.parse(n.kpCoveredUntil)) + 3} y={ROW.kp[0] + 8}>
               forecast ends
             </text>
@@ -308,7 +315,13 @@ function NightCard({
               <strong>{cloudMean != null ? `${cloudMean}%` : "—"}</strong>
               {cloudMean != null ? (
                 <span className="ns-bar" aria-hidden="true">
-                  <i style={{ width: `${cloudMean}%`, background: cloudMean >= 85 ? "var(--text-2)" : cloudMean >= 50 ? "color-mix(in srgb, var(--text-2) 70%, var(--aurora))" : "var(--aurora)" }} />
+                  <i
+                    style={{
+                      width: `${cloudMean}%`,
+                      background:
+                        cloudMean >= 85 ? "var(--text-2)" : cloudMean >= 50 ? "color-mix(in srgb, var(--text-2) 70%, var(--aurora))" : "var(--aurora)",
+                    }}
+                  />
                 </span>
               ) : (
                 <span className="ns-s">no forecast</span>
@@ -369,13 +382,17 @@ function PlanPick({ outlook, bestIdx, tz, actions }: { outlook: OutlookResponse;
         : `the strongest forecast activity (Kp ${kpThirds(b.best!.kp)})`,
     );
     const cb = cl(b);
-    const others = nights.filter((n) => n !== b).map(cl).filter((x): x is number => x != null);
+    const others = nights
+      .filter((n) => n !== b)
+      .map(cl)
+      .filter((x): x is number => x != null);
     if (cb != null && others.length) {
       if (cb >= 85) reasons.push(`but ${cb}% cloud is forecast — heavy cloud every night`);
       else if (others.every((o) => o >= cb + 5)) reasons.push(`the clearest sky (${cb}% cloud vs ${others.map((o) => `${o}%`).join(" / ")})`);
       else reasons.push(`${cb}% cloud while dark`);
     }
-    if (nights.length > 1 && nights.every((n) => n === b || n.moonIllumination >= b.moonIllumination)) reasons.push(`the dimmest Moon (${Math.round(b.moonIllumination * 100)}%)`);
+    if (nights.length > 1 && nights.every((n) => n === b || n.moonIllumination >= b.moonIllumination))
+      reasons.push(`the dimmest Moon (${Math.round(b.moonIllumination * 100)}%)`);
   }
   return (
     <section className={`plan-pick ${usable ? "" : "none"}`} aria-labelledby="plan-pick-h">
@@ -384,9 +401,7 @@ function PlanPick({ outlook, bestIdx, tz, actions }: { outlook: OutlookResponse;
           <Icon name="star" size={12} /> Best bet, next 3 nights
         </span>
         <h3 id="plan-pick-h">
-          {b && usable && b.best
-            ? `${nightName(b.date, nights[0].date)} · ${fmtClock(b.best.start, tz)}–${fmtClock(b.best.end, tz)}`
-            : "No night stands out"}
+          {b && usable && b.best ? `${nightName(b.date, nights[0].date)} · ${fmtClock(b.best.start, tz)}–${fmtClock(b.best.end, tz)}` : "No night stands out"}
         </h3>
         <p className="small">
           {b && usable

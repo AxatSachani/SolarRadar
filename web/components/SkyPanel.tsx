@@ -117,7 +117,9 @@ export function SkyPanel({
   const bestHour = hours.find((h) => h.best) ?? null;
   const sightNear = sightings && now ? nearSummary(sightings, place.lat, place.lon, 300, 3600_000, now.getTime()) : null;
   const bestStr = bestHour ? `${fmtClock(bestHour.time, tz)} ${zn}` : null;
-  const call = outlook ? decide(v, outlook.nights[0] ?? null, cloudNow?.total ?? null, outlook.clouds?.hours ?? [], need, tz, hours.find((h) => h.best) ?? null) : null;
+  const call = outlook
+    ? decide(v, outlook.nights[0] ?? null, cloudNow?.total ?? null, outlook.clouds?.hours ?? [], need, tz, hours.find((h) => h.best) ?? null)
+    : null;
   const reachable = local?.reachable ?? outlook?.reachable ?? true;
   const maxTonight = tonight?.maxKp ?? null;
 
@@ -137,9 +139,21 @@ export function SkyPanel({
   if (local)
     glance.push(
       local.darkNow
-        ? { icon: "night", label: "Darkness", value: "Dark now", word: local.nextDarkEnd ? `until ${fmtClock(local.nextDarkEnd, tz)}` : "all night", tone: "good" }
+        ? {
+            icon: "night",
+            label: "Darkness",
+            value: "Dark now",
+            word: local.nextDarkEnd ? `until ${fmtClock(local.nextDarkEnd, tz)}` : "all night",
+            tone: "good",
+          }
         : local.nextDarkStart
-          ? { icon: "night", label: "Darkness", value: `From ${fmtClock(local.nextDarkStart, tz)}`, word: `Sun ${degNum(local.sunElevation)}° now`, tone: "mid" }
+          ? {
+              icon: "night",
+              label: "Darkness",
+              value: `From ${fmtClock(local.nextDarkStart, tz)}`,
+              word: `Sun ${degNum(local.sunElevation)}° now`,
+              tone: "mid",
+            }
           : { icon: "night", label: "Darkness", value: "No dark sky", word: "Sun stays above −12°", tone: "bad" },
     );
   if (local) {
@@ -169,48 +183,52 @@ export function SkyPanel({
         <section className="hud-mod mod-readout" aria-labelledby="verdict-heading" aria-live="polite">
           <div className="mod-head">
             <span>Primary readout</span>
-            <span className="mod-meta">{gridMeta?.forecastTime ? `NOAA OVATION · ${new Date(gridMeta.forecastTime).toISOString().slice(11, 16)} UTC` : "NOAA OVATION"}</span>
+            <span className="mod-meta">
+              {gridMeta?.forecastTime ? `NOAA OVATION · ${new Date(gridMeta.forecastTime).toISOString().slice(11, 16)} UTC` : "NOAA OVATION"}
+            </span>
           </div>
           <div className="readout-body">
             {v && <VerdictRadar overhead={v.overheadProbability} horizon={v.horizonProbability} level={v.level} time={gridMeta?.forecastTime ?? null} />}
             <div className="verdict-block">
-          {v ? (
-            <>
-              <span className={`verdict-level lvl-${v.level}`}>
-                <span className="dot" aria-hidden="true" />
-                {LEVEL_WORD[v.level] ?? v.level}
-              </span>
-              <h1 id="verdict-heading">{v.headline}</h1>
-            </>
-          ) : point?.status === "down" ? (
-            <h1 id="verdict-heading">The aurora model is unavailable</h1>
-          ) : (
-            <h1 id="verdict-heading">Reading the sky over {placeName(place)}…</h1>
-          )}
-          <p className="place-sub">
-            <Icon name="locate" size={13} /> {(place.via === "location" || samePlace(place, home)) && <span className="ps-tag">My location</span>}
-            {placeLine(place)}
-            {local && ` · magnetic ${local.geomagneticLat.toFixed(1)}°`}{" "}
-            {placeShare(place).path.startsWith("/aurora/") && (
-              <a href={placeShare(place).path} className="place-link">
-                city page →
-              </a>
-            )}
-            {place.via === "location" || samePlace(place, home) ? null : home ? (
-              <button className="linkish" type="button" onClick={onUseHome} title={`Switch to ${placeName(home)}`}>
-                show my location ({placeName(home)})
-              </button>
-            ) : (
-              <button className="linkish" type="button" onClick={onLocate}>
-                use my location
-              </button>
-            )}
-          </p>
-          {v ? (
-            <p className="reason">{v.reason}</p>
-          ) : (
-            point?.status === "down" && <p className="reason">No current OVATION run from NOAA. The verdict returns as soon as one arrives; the outlook below still works.</p>
-          )}
+              {v ? (
+                <>
+                  <span className={`verdict-level lvl-${v.level}`}>
+                    <span className="dot" aria-hidden="true" />
+                    {LEVEL_WORD[v.level] ?? v.level}
+                  </span>
+                  <h1 id="verdict-heading">{v.headline}</h1>
+                </>
+              ) : point?.status === "down" ? (
+                <h1 id="verdict-heading">The aurora model is unavailable</h1>
+              ) : (
+                <h1 id="verdict-heading">Reading the sky over {placeName(place)}…</h1>
+              )}
+              <p className="place-sub">
+                <Icon name="locate" size={13} /> {(place.via === "location" || samePlace(place, home)) && <span className="ps-tag">My location</span>}
+                {placeLine(place)}
+                {local && ` · magnetic ${local.geomagneticLat.toFixed(1)}°`}{" "}
+                {placeShare(place).path.startsWith("/aurora/") && (
+                  <a href={placeShare(place).path} className="place-link">
+                    city page →
+                  </a>
+                )}
+                {place.via === "location" || samePlace(place, home) ? null : home ? (
+                  <button className="linkish" type="button" onClick={onUseHome} title={`Switch to ${placeName(home)}`}>
+                    show my location ({placeName(home)})
+                  </button>
+                ) : (
+                  <button className="linkish" type="button" onClick={onLocate}>
+                    use my location
+                  </button>
+                )}
+              </p>
+              {v ? (
+                <p className="reason">{v.reason}</p>
+              ) : (
+                point?.status === "down" && (
+                  <p className="reason">No current OVATION run from NOAA. The verdict returns as soon as one arrives; the outlook below still works.</p>
+                )
+              )}
             </div>
           </div>
         </section>
@@ -247,87 +265,93 @@ export function SkyPanel({
       <div className="hud-col hud-side">
         {side}
         {(glance.length > 0 || (sightNear && sightNear.count > 0)) && (
-        <div className="hud-mod mod-status">
-          <div className="mod-head">
-            <span>Conditions</span>
-            <span className="mod-meta">{placeName(place)}</span>
-          </div>
-          {glance.length > 0 && (
-            <ul className="glance" aria-label="Conditions at a glance">
-              {glance.map((g) => (
-                <li key={g.label} className={`glance-item t-${g.tone}`}>
-                  <span className="glance-icon" aria-hidden="true">
-                    {g.icon === "moon" && local ? <MoonIcon illumination={local.moon.illumination} waxing={local.moon.waxing} size={18} /> : <Icon name={g.icon as IconName} size={18} />}
-                  </span>
-                  <span className="glance-text">
-                    <span className="glance-label">
-                      {g.label} · <b>{TONE_WORD[g.tone]}</b>
+          <div className="hud-mod mod-status">
+            <div className="mod-head">
+              <span>Conditions</span>
+              <span className="mod-meta">{placeName(place)}</span>
+            </div>
+            {glance.length > 0 && (
+              <ul className="glance" aria-label="Conditions at a glance">
+                {glance.map((g) => (
+                  <li key={g.label} className={`glance-item t-${g.tone}`}>
+                    <span className="glance-icon" aria-hidden="true">
+                      {g.icon === "moon" && local ? (
+                        <MoonIcon illumination={local.moon.illumination} waxing={local.moon.waxing} size={18} />
+                      ) : (
+                        <Icon name={g.icon as IconName} size={18} />
+                      )}
                     </span>
-                    <strong>{g.value}</strong>
-                    <span className="glance-word">{g.word}</span>
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
+                    <span className="glance-text">
+                      <span className="glance-label">
+                        {g.label} · <b>{TONE_WORD[g.tone]}</b>
+                      </span>
+                      <strong>{g.value}</strong>
+                      <span className="glance-word">{g.word}</span>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
 
-          {sightNear && sightNear.count > 0 && (
-            <p className="sighting-near" role="note">
-              <Icon name="sparkles" size={14} /> {sightNear.count} visitor report{sightNear.count === 1 ? "" : "s"} within 300 km in the last hour
-              {sightNear.strongest ? ` · strongest: ${INTENSITY[sightNear.strongest].label.toLowerCase()}` : ""}
-              {sightNear.latest && now ? ` · latest ${relativeTime(sightNear.latest, now)}` : ""} <span className="faint">(unverified)</span>
-            </p>
-          )}
-        </div>
+            {sightNear && sightNear.count > 0 && (
+              <p className="sighting-near" role="note">
+                <Icon name="sparkles" size={14} /> {sightNear.count} visitor report{sightNear.count === 1 ? "" : "s"} within 300 km in the last hour
+                {sightNear.strongest ? ` · strongest: ${INTENSITY[sightNear.strongest].label.toLowerCase()}` : ""}
+                {sightNear.latest && now ? ` · latest ${relativeTime(sightNear.latest, now)}` : ""} <span className="faint">(unverified)</span>
+              </p>
+            )}
+          </div>
         )}
 
-        {v && local && (() => {
-          const c = cameraAdvice(Math.max(v.overheadProbability, v.horizonProbability), local.moon.illumination, local.moon.altitude > 0, local.darkNow);
-          const sp = shotPlan(c, lookTarget(near10, place.lat, place.lon), local.moon, kpNow);
-          return (
-            <section className="hud-mod mod-camera" aria-labelledby="camera-h">
-              <div className="mod-head">
-                <span id="camera-h">Photograph it</span>
-                <span className="mod-meta">starting points · from tonight&apos;s model</span>
-              </div>
-              <dl className="cam-list">
-                <div>
-                  <dt>Camera</dt>
-                  <dd>
-                    <strong>
-                      ISO {c.iso} · {sp.seconds} s · f/2.8
-                    </strong>
-                    <span>widest lens, manual focus on a bright star, white balance {sp.whiteBalance}</span>
-                  </dd>
+        {v &&
+          local &&
+          (() => {
+            const c = cameraAdvice(Math.max(v.overheadProbability, v.horizonProbability), local.moon.illumination, local.moon.altitude > 0, local.darkNow);
+            const sp = shotPlan(c, lookTarget(near10, place.lat, place.lon), local.moon, kpNow);
+            return (
+              <section className="hud-mod mod-camera" aria-labelledby="camera-h">
+                <div className="mod-head">
+                  <span id="camera-h">Photograph it</span>
+                  <span className="mod-meta">starting points · from tonight&apos;s model</span>
                 </div>
-                <div>
-                  <dt>Phone</dt>
-                  <dd>{c.phone}</dd>
-                </div>
-                <div>
-                  <dt>Point</dt>
-                  <dd>{sp.point}</dd>
-                </div>
-                <div className={sp.moonInFrame ? "warn" : undefined}>
-                  <dt>Moon</dt>
-                  <dd>
-                    {sp.moonInFrame && <Icon name="warn" size={12} />} {sp.moonText}
-                  </dd>
-                </div>
-                {bestStr && (
+                <dl className="cam-list">
                   <div>
-                    <dt>When</dt>
-                    <dd>Best hour tonight: {bestStr}</dd>
+                    <dt>Camera</dt>
+                    <dd>
+                      <strong>
+                        ISO {c.iso} · {sp.seconds} s · f/2.8
+                      </strong>
+                      <span>widest lens, manual focus on a bright star, white balance {sp.whiteBalance}</span>
+                    </dd>
                   </div>
-                )}
-              </dl>
-              <p className="small muted" style={{ margin: "8px 0 0" }}>
-                {sp.fast ? "Fast-moving aurora: keep exposures to about 3 s so the rays stay sharp. " : ""}
-                {c.note}
-              </p>
-            </section>
-          );
-        })()}
+                  <div>
+                    <dt>Phone</dt>
+                    <dd>{c.phone}</dd>
+                  </div>
+                  <div>
+                    <dt>Point</dt>
+                    <dd>{sp.point}</dd>
+                  </div>
+                  <div className={sp.moonInFrame ? "warn" : undefined}>
+                    <dt>Moon</dt>
+                    <dd>
+                      {sp.moonInFrame && <Icon name="warn" size={12} />} {sp.moonText}
+                    </dd>
+                  </div>
+                  {bestStr && (
+                    <div>
+                      <dt>When</dt>
+                      <dd>Best hour tonight: {bestStr}</dd>
+                    </div>
+                  )}
+                </dl>
+                <p className="small muted" style={{ margin: "8px 0 0" }}>
+                  {sp.fast ? "Fast-moving aurora: keep exposures to about 3 s so the rays stay sharp. " : ""}
+                  {c.note}
+                </p>
+              </section>
+            );
+          })()}
       </div>
 
       <div className="facts">
@@ -429,7 +453,6 @@ export function SkyPanel({
           )}
         </div>
 
-
         <a className="fact fact-wide fact-link" href="#plan">
           <span className="label">
             <Icon name="calendar" size={13} /> Best of the next 3 nights
@@ -463,17 +486,7 @@ export function SkyPanel({
   );
 }
 
-function Welcome({
-  onLocate,
-  onPlace,
-  geoMsg,
-  data,
-}: {
-  onLocate: () => void;
-  onPlace: (p: SelectedPlace) => void;
-  geoMsg: string | null;
-  data: Now;
-}) {
+function Welcome({ onLocate, onPlace, geoMsg, data }: { onLocate: () => void; onPlace: (p: SelectedPlace) => void; geoMsg: string | null; data: Now }) {
   const kp = data.kpEstimate.latest?.kp;
   return (
     <div className="sky-card" aria-labelledby="verdict-heading">
@@ -483,9 +496,8 @@ function Welcome({
           Will you see the aurora tonight?
         </h1>
         <p className="reason" style={{ fontSize: "var(--step-1)" }}>
-          SolarRadar reads the Sun, the solar wind and Earth&apos;s magnetic field in real time, then answers for your exact
-          sky: whether aurora is likely, where to look, and the best hours in the next three nights — with darkness, moonlight
-          and clouds taken into account.
+          SolarRadar reads the Sun, the solar wind and Earth&apos;s magnetic field in real time, then answers for your exact sky: whether aurora is likely,
+          where to look, and the best hours in the next three nights — with darkness, moonlight and clouds taken into account.
         </p>
         <div className="place-line" style={{ marginTop: 20 }}>
           <button className="button primary" type="button" onClick={onLocate}>
@@ -507,7 +519,9 @@ function Welcome({
         )}
         <div className="brief" style={{ marginTop: 18 }}>
           <span className="label">Today in space weather</span>
-          <p className="small" style={{ marginTop: 6 }}>{briefing(data, Date.now()).join(" ")}</p>
+          <p className="small" style={{ marginTop: 6 }}>
+            {briefing(data, Date.now()).join(" ")}
+          </p>
         </div>
         <p className="provenance" style={{ marginTop: 16 }}>
           Your location is rounded to ~100 km on your device before it is sent. No account, no tracking.
@@ -517,4 +531,3 @@ function Welcome({
     </div>
   );
 }
-

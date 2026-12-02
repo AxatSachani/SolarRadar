@@ -30,7 +30,13 @@ test("paths are compact and well formed", () => {
   const d = edgesPath(100, [{ lon: 0, lo: 60, hi: 70 }]);
   assert.match(d, /^M[\d.]+ [\d.]+L[\d.]+ [\d.]+$/);
   // A northern ring (lat > 30°) is kept, a southern one dropped.
-  const land = landPathFromRings([[0, 600, 100, 600, 100, 650], [0, -600, 10, -610]], 100);
+  const land = landPathFromRings(
+    [
+      [0, 600, 100, 600, 100, 650],
+      [0, -600, 10, -610],
+    ],
+    100,
+  );
   assert.match(land, /^M.*Z$/);
   assert.equal(land.split("M").length - 1, 1);
 });

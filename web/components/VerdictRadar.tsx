@@ -23,7 +23,11 @@ export function VerdictRadar({ overhead, horizon, level, time }: { overhead: num
   const ticks = Array.from({ length: 40 }, (_, i) => i);
   return (
     <figure className={`radar lvl-${level}`}>
-      <svg viewBox="0 0 200 200" role="img" aria-label={`NOAA OVATION model: ${o}% chance overhead, up to ${h}% toward the horizon${hm ? `, model time ${hm}` : ""}.`}>
+      <svg
+        viewBox="0 0 200 200"
+        role="img"
+        aria-label={`NOAA OVATION model: ${o}% chance overhead, up to ${h}% toward the horizon${hm ? `, model time ${hm}` : ""}.`}
+      >
         <defs>
           <linearGradient id="radar-sweep" x1="0" y1="0" x2="1" y2="0">
             <stop offset="0" stopColor="currentColor" stopOpacity="0" />

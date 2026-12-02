@@ -3,9 +3,34 @@ import assert from "node:assert/strict";
 import { decide } from "./decision.ts";
 
 const night = (level: string, kp: number, extra = {}) =>
-  ({ date: "2026-11-26", darkStart: "2026-11-26T17:00:00Z", darkEnd: "2026-11-27T06:00:00Z", darkHours: 13, noDarkness: false, maxKp: kp, level, moonIllumination: 0.2, moonUpHours: 2, best: { start: "2026-11-26T21:00:00Z", end: "2026-11-27T00:00:00Z", kp, kind: "predicted", level }, bins: [], ...extra }) as never;
+  ({
+    date: "2026-11-26",
+    darkStart: "2026-11-26T17:00:00Z",
+    darkEnd: "2026-11-27T06:00:00Z",
+    darkHours: 13,
+    noDarkness: false,
+    maxKp: kp,
+    level,
+    moonIllumination: 0.2,
+    moonUpHours: 2,
+    best: { start: "2026-11-26T21:00:00Z", end: "2026-11-27T00:00:00Z", kp, kind: "predicted", level },
+    bins: [],
+    ...extra,
+  }) as never;
 const hours = (cloud: number, feels = -10) =>
-  Array.from({ length: 14 }, (_, i) => ({ time: new Date(Date.parse("2026-11-26T17:00:00Z") + i * 3600_000).toISOString(), total: cloud, low: 0, mid: 0, high: 0, tempC: -5, feelsC: feels, windKmh: 10, gustKmh: 20, precipProb: 0, visKm: 30 })) as never;
+  Array.from({ length: 14 }, (_, i) => ({
+    time: new Date(Date.parse("2026-11-26T17:00:00Z") + i * 3600_000).toISOString(),
+    total: cloud,
+    low: 0,
+    mid: 0,
+    high: 0,
+    tempC: -5,
+    feelsC: feels,
+    windKmh: 10,
+    gustKmh: 20,
+    precipProb: 0,
+    visKm: 30,
+  })) as never;
 
 test("tonight's call", () => {
   assert.equal(decide(null, night("possible", 5), 30, hours(30), 4.3)!.call, "go");
@@ -22,5 +47,8 @@ test("tonight's call", () => {
   assert.match(decide(quiet, night("possible", 5), 30, hours(30), 4.3)!.title, /later tonight/);
   // Names the hour strip's best hour when given, so the two never disagree.
   const withBest = decide(null, night("possible", 5), 30, hours(30), 4.3, "UTC", { time: "2026-11-27T01:00:00Z", cloud: 12 })!;
-  assert.ok(withBest.reasons.some((r) => r.includes("best hour 01:00") && r.includes("12% cloud")), withBest.reasons.join(" | "));
+  assert.ok(
+    withBest.reasons.some((r) => r.includes("best hour 01:00") && r.includes("12% cloud")),
+    withBest.reasons.join(" | "),
+  );
 });

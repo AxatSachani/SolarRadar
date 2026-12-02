@@ -53,7 +53,14 @@ for (const line of readFileSync(citiesPath, "utf8").split("\n")) {
     continue;
   }
   const a = admin1.get(`${cc}.${f[10]}`);
-  p.push(name, Math.round(lat * 100), Math.round(lon * 100), a ? idx(aIdx, a) : -1, idx(cIdx, country.get(cc)), pop > 0 ? Math.min(9, Math.floor(Math.log10(pop))) : 0);
+  p.push(
+    name,
+    Math.round(lat * 100),
+    Math.round(lon * 100),
+    a ? idx(aIdx, a) : -1,
+    idx(cIdx, country.get(cc)),
+    pop > 0 ? Math.min(9, Math.floor(Math.log10(pop))) : 0,
+  );
   kept++;
 }
 

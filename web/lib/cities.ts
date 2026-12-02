@@ -169,9 +169,7 @@ export const citiesBySlug = new Map(CITIES.map((c) => [c.slug, c]));
 export function nearby(c: City, n = 6): City[] {
   const r = (d: number) => (d * Math.PI) / 180;
   const dist = (a: City) =>
-    Math.acos(
-      Math.min(1, Math.sin(r(c.lat)) * Math.sin(r(a.lat)) + Math.cos(r(c.lat)) * Math.cos(r(a.lat)) * Math.cos(r(a.lon - c.lon))),
-    );
+    Math.acos(Math.min(1, Math.sin(r(c.lat)) * Math.sin(r(a.lat)) + Math.cos(r(c.lat)) * Math.cos(r(a.lat)) * Math.cos(r(a.lon - c.lon))));
   return CITIES.filter((a) => a.slug !== c.slug)
     .sort((a, b) => dist(a) - dist(b))
     .slice(0, n);

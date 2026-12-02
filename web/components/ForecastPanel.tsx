@@ -19,9 +19,24 @@ export function ForecastPanel({ data, now }: { data: Now; now: Date | null }) {
 
   // Current levels from live measurements (NOAA thresholds).
   const now3 = [
-    { k: "R" as const, lvl: data.xray.flux != null ? rScale(data.xray.flux) : null, src: data.xray.class ? `X-ray ${data.xray.class}` : "X-ray unavailable", status: data.xray.status },
-    { k: "S" as const, lvl: data.protons.sScale, src: data.protons.p10 != null ? `≥10 MeV protons ${data.protons.p10.toPrecision(2)} pfu` : "protons unavailable", status: data.protons.status },
-    { k: "G" as const, lvl: data.kpEstimate.latest ? gScale(data.kpEstimate.latest.kp) : null, src: data.kpEstimate.latest ? `Kp ≈ ${data.kpEstimate.latest.kp.toFixed(1)}` : "Kp unavailable", status: data.kpEstimate.status },
+    {
+      k: "R" as const,
+      lvl: data.xray.flux != null ? rScale(data.xray.flux) : null,
+      src: data.xray.class ? `X-ray ${data.xray.class}` : "X-ray unavailable",
+      status: data.xray.status,
+    },
+    {
+      k: "S" as const,
+      lvl: data.protons.sScale,
+      src: data.protons.p10 != null ? `≥10 MeV protons ${data.protons.p10.toPrecision(2)} pfu` : "protons unavailable",
+      status: data.protons.status,
+    },
+    {
+      k: "G" as const,
+      lvl: data.kpEstimate.latest ? gScale(data.kpEstimate.latest.kp) : null,
+      src: data.kpEstimate.latest ? `Kp ≈ ${data.kpEstimate.latest.kp.toFixed(1)}` : "Kp unavailable",
+      status: data.kpEstimate.status,
+    },
   ];
 
   // 3-day probability matrix: NOAA's storm odds + R/S odds in one grid.
@@ -38,7 +53,7 @@ export function ForecastPanel({ data, now }: { data: Now; now: Date | null }) {
     { label: "S1+", sub: "radiation storm", tone: "var(--accent)", get: (dt) => sFor(dt)?.sProb ?? null },
   ];
   const ORDER = ["Geospace", "Solar Wind", "Solar Activity", "Energetic Particle"];
-  const sections = [...(disc.data?.sections ?? [])].sort((a, b) => (ORDER.indexOf(a.title) + 99) % 99 - (ORDER.indexOf(b.title) + 99) % 99);
+  const sections = [...(disc.data?.sections ?? [])].sort((a, b) => ((ORDER.indexOf(a.title) + 99) % 99) - ((ORDER.indexOf(b.title) + 99) % 99));
 
   return (
     <div className="grid" ref={lazy}>
@@ -69,8 +84,8 @@ export function ForecastPanel({ data, now }: { data: Now; now: Date | null }) {
           ))}
         </div>
         <p className="provenance" style={{ marginTop: 10 }}>
-          Tap a tile for who is affected. Aurora latitudes follow NOAA&apos;s scale table; SolarRadar&apos;s &quot;Kp needed&quot; uses a
-          horizon-view rule of thumb, about 3° farther from the pole.
+          Tap a tile for who is affected. Aurora latitudes follow NOAA&apos;s scale table; SolarRadar&apos;s &quot;Kp needed&quot; uses a horizon-view rule of
+          thumb, about 3° farther from the pole.
         </p>
       </div>
 
@@ -168,9 +183,7 @@ export function ForecastPanel({ data, now }: { data: Now; now: Date | null }) {
           <div className="disc-grid">
             {sections.map((sct) => (
               <article key={sct.title} className={`disc-card ${sct.title === "Geospace" ? "lead" : ""}`}>
-                <h4>
-                  {sct.title === "Geospace" ? "Geospace · what matters for aurora" : sct.title}
-                </h4>
+                <h4>{sct.title === "Geospace" ? "Geospace · what matters for aurora" : sct.title}</h4>
                 {sct.forecast && <p>{sct.forecast}</p>}
                 {sct.summary && (
                   <details>
@@ -196,8 +209,8 @@ export function ForecastPanel({ data, now }: { data: Now; now: Date | null }) {
         </div>
         {o27.data && o27.data.days.length > 0 ? <Calendar days={o27.data.days} now={now} /> : <p className="small muted">Loading…</p>}
         <p className="provenance" style={{ marginTop: 8 }}>
-          Largest Kp NOAA expects each day, based largely on the Sun&apos;s 27-day rotation (recurring coronal holes). Useful for
-          spotting likely-active periods weeks ahead; far less reliable than the 3-day forecast. Highlighted: Kp ≥ 5 (G1+).
+          Largest Kp NOAA expects each day, based largely on the Sun&apos;s 27-day rotation (recurring coronal holes). Useful for spotting likely-active periods
+          weeks ahead; far less reliable than the 3-day forecast. Highlighted: Kp ≥ 5 (G1+).
         </p>
       </div>
     </div>

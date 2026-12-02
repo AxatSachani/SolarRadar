@@ -167,7 +167,7 @@ export function SkyView({
         ctx.ellipse(mx, my, r, r, 0, -Math.PI / 2, Math.PI / 2, lit < 0);
         // Canvas angles grow clockwise: a gibbous terminator bulges away
         // from the lit limb, a crescent's toward it.
-        ctx.ellipse(mx, my, Math.abs(kx) * r, r, 0, Math.PI / 2, -Math.PI / 2, (kx > 0) !== (lit > 0));
+        ctx.ellipse(mx, my, Math.abs(kx) * r, r, 0, Math.PI / 2, -Math.PI / 2, kx > 0 !== lit > 0);
         ctx.fill();
         ctx.fillStyle = red ? "rgba(255,85,85,0.85)" : "rgba(225,231,240,0.8)";
         ctx.font = "11px ui-monospace, Menlo, monospace";
@@ -216,7 +216,9 @@ export function SkyView({
     <div className="skyview" ref={boxRef}>
       <canvas ref={ref} role="img" aria-label={label} />
       <div className="overlay" aria-hidden="true">
-        <span>Looking {facing === 0 ? "north" : "south"} · {FOV}° wide</span>
+        <span>
+          Looking {facing === 0 ? "north" : "south"} · {FOV}° wide
+        </span>
         <span>{cells ? "OVATION model · aurora 100–250 km up" : "model loading…"}</span>
       </div>
     </div>

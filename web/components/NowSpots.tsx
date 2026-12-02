@@ -28,10 +28,7 @@ export function NowSpots({
   variant?: "chips" | "list";
 }) {
   const [all, setAll] = useState(false);
-  const v = useMemo(
-    () => (cells && forecastTime ? verdictsFor<City>(cells, CITIES, new Date(forecastTime)) : null),
-    [cells, forecastTime],
-  );
+  const v = useMemo(() => (cells && forecastTime ? verdictsFor<City>(cells, CITIES, new Date(forecastTime)) : null), [cells, forecastTime]);
   if (!v) return null;
   // Sort by the number we display (the better of overhead and horizon), so
   // the ranking never contradicts the percentages shown.
@@ -59,7 +56,10 @@ export function NowSpots({
             name="aurora-now"
             text={
               strong.length
-                ? `Aurora possible right now in ${strong.slice(0, 3).map((x) => x.place.name).join(", ")}${strong.length > 3 ? ` and ${strong.length - 3} more` : ""} (NOAA model). Live map:`
+                ? `Aurora possible right now in ${strong
+                    .slice(0, 3)
+                    .map((x) => x.place.name)
+                    .join(", ")}${strong.length > 3 ? ` and ${strong.length - 3} more` : ""} (NOAA model). Live map:`
                 : "Where the aurora is right now, from NOAA's live model:"
             }
             defaultFormat="square"
@@ -120,7 +120,11 @@ export function NowSpots({
       )}
       {daylight.length > 0 && (
         <p className="small faint" style={{ marginTop: 10 }}>
-          Active but in daylight or twilight (not visible now): {daylight.slice(0, 8).map((x) => x.place.name).join(", ")}
+          Active but in daylight or twilight (not visible now):{" "}
+          {daylight
+            .slice(0, 8)
+            .map((x) => x.place.name)
+            .join(", ")}
           {daylight.length > 8 ? ` +${daylight.length - 8}` : ""}.
         </p>
       )}

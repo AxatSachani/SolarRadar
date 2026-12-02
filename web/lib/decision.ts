@@ -27,10 +27,22 @@ export function darkWeather(hours: CloudHour[], night: Night | null) {
       return v == null ? m : m == null || cmp(v, m) ? v : m;
     }, null);
   return {
-    minTemp: pick((h) => h.tempC, (a, b) => a < b),
-    minFeels: pick((h) => h.feelsC, (a, b) => a < b),
-    maxWind: pick((h) => h.windKmh, (a, b) => a > b),
-    maxPrecip: pick((h) => h.precipProb, (a, b) => a > b),
+    minTemp: pick(
+      (h) => h.tempC,
+      (a, b) => a < b,
+    ),
+    minFeels: pick(
+      (h) => h.feelsC,
+      (a, b) => a < b,
+    ),
+    maxWind: pick(
+      (h) => h.windKmh,
+      (a, b) => a > b,
+    ),
+    maxPrecip: pick(
+      (h) => h.precipProb,
+      (a, b) => a > b,
+    ),
     meanCloud: Math.round(hs.reduce((a, h) => a + h.total, 0) / hs.length),
   };
 }
@@ -49,7 +61,7 @@ export function decide(
   const w = darkWeather(hours, night);
   const cloud = w?.meanCloud ?? null;
   const best = night.best;
-  const lvl = best ? R[best.level] ?? 0 : -1;
+  const lvl = best ? (R[best.level] ?? 0) : -1;
   const reasons: string[] = [];
   const dress =
     w?.minFeels != null
@@ -62,7 +74,10 @@ export function decide(
     return {
       call: "go",
       title: "Aurora is possible overhead or on your horizon right now",
-      reasons: [`NOAA's model: ${v!.overheadProbability}% overhead, ${v!.horizonProbability}% on the horizon`, cloudNow != null ? `${cloudNow}% cloud right now` : "dark sky"],
+      reasons: [
+        `NOAA's model: ${v!.overheadProbability}% overhead, ${v!.horizonProbability}% on the horizon`,
+        cloudNow != null ? `${cloudNow}% cloud right now` : "dark sky",
+      ],
       dress,
     };
   }
@@ -73,14 +88,24 @@ export function decide(
     return { call: "stay", title: "Not enough activity this far from the pole", reasons, dress };
   }
   if (cloud != null && cloud >= 85) {
-    return { call: "stay", title: "Clouds will likely hide it", reasons: [`${cloud}% cloud forecast while dark`, `Activity would be enough (Kp ${best!.kp.toFixed(1)}; this place needs ${needText(needKp)})`, "A clearer spot may be within a drive — see Plan › Clearer skies in the live view"], dress };
+    return {
+      call: "stay",
+      title: "Clouds will likely hide it",
+      reasons: [
+        `${cloud}% cloud forecast while dark`,
+        `Activity would be enough (Kp ${best!.kp.toFixed(1)}; this place needs ${needText(needKp)})`,
+        "A clearer spot may be within a drive — see Plan › Clearer skies in the live view",
+      ],
+      dress,
+    };
   }
   const window = bestHour
     ? `best hour ${fmtClock(bestHour.time, tz)} ${zoneName(tz)}${bestHour.cloud != null ? ` (${bestHour.cloud}% cloud)` : ""}`
     : `best ${fmtClock(best!.start, tz)}–${fmtClock(best!.end, tz)} ${zoneName(tz)}`;
   reasons.push(`NOAA forecasts Kp ${best!.kp.toFixed(1)} (${best!.kind}); this place needs ${needText(needKp)}; ${window}`);
   if (cloud != null) reasons.push(`${cloud}% cloud while dark`);
-  if (night.moonIllumination > 0.7 && night.moonUpHours > night.darkHours / 2) reasons.push(`bright Moon (${Math.round(night.moonIllumination * 100)}%) washes out faint displays`);
+  if (night.moonIllumination > 0.7 && night.moonUpHours > night.darkHours / 2)
+    reasons.push(`bright Moon (${Math.round(night.moonIllumination * 100)}%) washes out faint displays`);
   if (lvl >= 2 && (cloud == null || cloud <= 60)) {
     // The live verdict can be low now while the night as a whole looks good:
     // say "later" so the headline and the call don't seem to contradict.

@@ -128,7 +128,8 @@ export function TimeSeries({
     let last: number | null = null;
     let prevT: number | null = null;
     const close = () => {
-      if (seg.length > 1 && first != null && last != null) d += `M${x(first).toFixed(1)} ${base.toFixed(1)}${seg.join("")}L${x(last).toFixed(1)} ${base.toFixed(1)}Z`;
+      if (seg.length > 1 && first != null && last != null)
+        d += `M${x(first).toFixed(1)} ${base.toFixed(1)}${seg.join("")}L${x(last).toFixed(1)} ${base.toFixed(1)}Z`;
       seg = [];
       first = null;
     };
@@ -225,24 +226,18 @@ export function TimeSeries({
           </text>
         ))}
         {/* A threshold outside the axis range is omitted, never pinned to an edge. */}
-        {thresholds.filter((th) => th.v >= lo && th.v <= hi).map((th) => (
-          <g key={th.label}>
-            <line x1={PAD.l} x2={W - PAD.r} y1={y(th.v)} y2={y(th.v)} stroke={th.color ?? "var(--text-3)"} strokeDasharray="4 4" />
-            <text x={PAD.l + 4} y={y(th.v) - 4} style={{ fill: th.color ?? "var(--text-3)" }}>
-              {th.label}
-            </text>
-          </g>
-        ))}
+        {thresholds
+          .filter((th) => th.v >= lo && th.v <= hi)
+          .map((th) => (
+            <g key={th.label}>
+              <line x1={PAD.l} x2={W - PAD.r} y1={y(th.v)} y2={y(th.v)} stroke={th.color ?? "var(--text-3)"} strokeDasharray="4 4" />
+              <text x={PAD.l + 4} y={y(th.v) - 4} style={{ fill: th.color ?? "var(--text-3)" }}>
+                {th.label}
+              </text>
+            </g>
+          ))}
         {series.map((s, i) => (
-          <path
-            key={s.key}
-            d={paths[i]}
-            fill="none"
-            stroke={s.color}
-            strokeWidth={s.width ?? 2}
-            strokeDasharray={s.dash}
-            strokeLinejoin="round"
-          />
+          <path key={s.key} d={paths[i]} fill="none" stroke={s.color} strokeWidth={s.width ?? 2} strokeDasharray={s.dash} strokeLinejoin="round" />
         ))}
         {nowT && nowT > t0 && nowT < t1 && <line x1={x(nowT)} x2={x(nowT)} y1={PAD.t} y2={H - PAD.b} stroke="var(--accent)" strokeOpacity="0.6" />}
         {hoverT && (

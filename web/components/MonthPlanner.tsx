@@ -22,7 +22,10 @@ export function MonthPlanner({ lat, lon, label }: { lat: number; lon: number; la
   const d = r.data;
   const nights = d?.nights ?? [];
   const maxScore = nights.reduce((m, n) => Math.max(m, n.score), 0);
-  const top = [...nights].filter((n) => n.score > 0.15).sort((a, b) => b.score - a.score).slice(0, 3);
+  const top = [...nights]
+    .filter((n) => n.score > 0.15)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 3);
   const rank = new Map(top.map((n, i) => [n.date, i + 1]));
   const lead = nights.length ? (new Date(nights[0].date + "T00:00:00Z").getUTCDay() + 6) % 7 : 0;
 
@@ -62,16 +65,15 @@ export function MonthPlanner({ lat, lon, label }: { lat: number; lon: number; la
               {top.map((n, i) => (
                 <span key={n.date}>
                   {i > 0 && " · "}
-                  <strong>{new Date(n.date + "T12:00:00Z").toUTCString().slice(0, 11)}</strong> (Kp {n.maxKp}, Moon{" "}
-                  {Math.round(n.moonIllumination * 100)}%)
+                  <strong>{new Date(n.date + "T12:00:00Z").toUTCString().slice(0, 11)}</strong> (Kp {n.maxKp}, Moon {Math.round(n.moonIllumination * 100)}%)
                 </span>
               ))}
               . This place needs ≈ Kp {d.reachable ? kpThirds(d.kpNeeded) : ">9"}.
             </p>
           ) : (
             <p className="small muted" style={{ marginBottom: 10 }}>
-              No night in NOAA&apos;s outlook reaches the ≈ Kp {d.reachable ? kpThirds(d.kpNeeded) : ">9"} this place needs. Storms
-              from CMEs can still arrive with 1–3 days&apos; notice — turn on alerts.
+              No night in NOAA&apos;s outlook reaches the ≈ Kp {d.reachable ? kpThirds(d.kpNeeded) : ">9"} this place needs. Storms from CMEs can still arrive
+              with 1–3 days&apos; notice — turn on alerts.
             </p>
           )}
           <div className="cal" role="table" aria-label="Aurora outlook calendar for the next 4 weeks">
@@ -97,8 +99,7 @@ export function MonthPlanner({ lat, lon, label }: { lat: number; lon: number; la
                 </span>
                 <span className="k">Kp {n.maxKp}</span>
                 <span className="m">
-                  <MoonIcon illumination={n.moonIllumination} waxing={false} size={11} /> {Math.round(n.moonIllumination * 100)}% ·{" "}
-                  {WORD[n.level]}
+                  <MoonIcon illumination={n.moonIllumination} waxing={false} size={11} /> {Math.round(n.moonIllumination * 100)}% · {WORD[n.level]}
                 </span>
                 <span className="mscore" aria-hidden="true">
                   <i />
@@ -107,9 +108,9 @@ export function MonthPlanner({ lat, lon, label }: { lat: number; lon: number; la
             ))}
           </div>
           <p className="provenance" style={{ marginTop: 8 }}>
-            Shading and the bar under each day = its ranking score (Kp level vs this place × hours of darkness × how much moonlight falls
-            in them), relative to the best day here. NOAA&apos;s 27-day outlook
-            repeats the Sun&apos;s last rotation; treat it as a hint for planning, then use the 3-night view as the date nears.
+            Shading and the bar under each day = its ranking score (Kp level vs this place × hours of darkness × how much moonlight falls in them), relative to
+            the best day here. NOAA&apos;s 27-day outlook repeats the Sun&apos;s last rotation; treat it as a hint for planning, then use the 3-night view as
+            the date nears.
           </p>
         </>
       )}

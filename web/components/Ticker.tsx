@@ -98,7 +98,15 @@ export function Ticker({ data, now, stale = false }: { data: Now; now: Date | nu
       label: "Dst",
       value: data.dst.latest ? String(Math.round(data.dst.latest.dst)) : null,
       unit: "nT",
-      state: !data.dst.latest ? "unavailable" : data.dst.latest.dst <= -100 ? "intense storm" : data.dst.latest.dst <= -50 ? "storm" : data.dst.latest.dst <= -30 ? "weak storm" : "quiet",
+      state: !data.dst.latest
+        ? "unavailable"
+        : data.dst.latest.dst <= -100
+          ? "intense storm"
+          : data.dst.latest.dst <= -50
+            ? "storm"
+            : data.dst.latest.dst <= -30
+              ? "weak storm"
+              : "quiet",
       tone: data.dst.latest && data.dst.latest.dst <= -50 ? "alert" : undefined,
       status: data.dst.status,
       title: `Kyoto quick-look Dst index (ring current), ${age(data.dst.latest?.time)}`,
@@ -136,18 +144,23 @@ export function Ticker({ data, now, stale = false }: { data: Now; now: Date | nu
   return (
     <div className="ticker" role="list" aria-label="Live space weather readings">
       {cells.map((c) => (
-        <div
-          key={c.key}
-          role="listitem"
-          className={`tick ${c.tone ?? ""} ${c.status !== "fresh" || stale ? "stale" : ""}`}
-          title={c.title}
-        >
+        <div key={c.key} role="listitem" className={`tick ${c.tone ?? ""} ${c.status !== "fresh" || stale ? "stale" : ""}`} title={c.title}>
           <span className="label">{c.label}</span>
           <span className="v">
             <LiveValue value={c.value} />
             {c.value && c.unit && <small>{c.unit}</small>}
           </span>
-          <span className="s">{c.status === "down" ? "unavailable" : c.status === "stale" || stale ? (<><Icon name="warn" size={11} /> out of date</>) : c.state}</span>
+          <span className="s">
+            {c.status === "down" ? (
+              "unavailable"
+            ) : c.status === "stale" || stale ? (
+              <>
+                <Icon name="warn" size={11} /> out of date
+              </>
+            ) : (
+              c.state
+            )}
+          </span>
         </div>
       ))}
     </div>

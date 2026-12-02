@@ -80,18 +80,18 @@ async function Disk({ r, grid, marker }: { r: number; grid: PlaceCardData["grid"
   const at = marker && marker.lat >= 40 ? polar(r)(marker.lon, marker.lat).split(" ").map(Number) : null;
   return (
     <div style={{ display: "flex", width: r * 2, height: r * 2, borderRadius: r, overflow: "hidden", flexShrink: 0 }}>
-    <svg width={r * 2} height={r * 2} viewBox={`0 0 ${r * 2} ${r * 2}`}>
-      <circle cx={r} cy={r} r={r} fill="#04121a" stroke={C.line} strokeWidth="2" />
-      {land ? <path d={land} fill="#0d2f3a" stroke="#2f7d91" strokeWidth="1" /> : null}
-      {[50, 60, 70, 80].map((a) => (
-        <circle key={a} cx={r} cy={r} r={((90 - a) / 50) * r} fill="none" stroke={C.line} strokeWidth="1.2" />
-      ))}
-      {oval ? <path d={oval.faint} fill={C.go} fillOpacity="0.32" /> : null}
-      {oval ? <path d={oval.main} fill={C.go} fillOpacity="0.9" /> : null}
-      <circle cx={r} cy={r} r={r - 1} fill="none" stroke={C.line} strokeWidth="2" />
-      {at ? <circle cx={at[0]} cy={at[1]} r={Math.max(7, r / 26)} fill="none" stroke="#ffffff" strokeWidth={Math.max(3, r / 80)} /> : null}
-      {at ? <circle cx={at[0]} cy={at[1]} r={Math.max(3, r / 70)} fill="#ffffff" /> : null}
-    </svg>
+      <svg width={r * 2} height={r * 2} viewBox={`0 0 ${r * 2} ${r * 2}`}>
+        <circle cx={r} cy={r} r={r} fill="#04121a" stroke={C.line} strokeWidth="2" />
+        {land ? <path d={land} fill="#0d2f3a" stroke="#2f7d91" strokeWidth="1" /> : null}
+        {[50, 60, 70, 80].map((a) => (
+          <circle key={a} cx={r} cy={r} r={((90 - a) / 50) * r} fill="none" stroke={C.line} strokeWidth="1.2" />
+        ))}
+        {oval ? <path d={oval.faint} fill={C.go} fillOpacity="0.32" /> : null}
+        {oval ? <path d={oval.main} fill={C.go} fillOpacity="0.9" /> : null}
+        <circle cx={r} cy={r} r={r - 1} fill="none" stroke={C.line} strokeWidth="2" />
+        {at ? <circle cx={at[0]} cy={at[1]} r={Math.max(7, r / 26)} fill="none" stroke="#ffffff" strokeWidth={Math.max(3, r / 80)} /> : null}
+        {at ? <circle cx={at[0]} cy={at[1]} r={Math.max(3, r / 70)} fill="#ffffff" /> : null}
+      </svg>
     </div>
   );
 }
@@ -193,7 +193,9 @@ function Nights({ nights, size, width }: { nights: PlaceCardData["nights"]; size
           }}
         >
           <div style={{ display: "flex", fontSize: size * 0.75, color: C.dim }}>{n.name}</div>
-          <div style={{ display: "flex", fontSize: size, fontWeight: 700, color: LEVEL_COLOR[n.level] === "#3d4759" ? C.text : LEVEL_COLOR[n.level] }}>{n.word}</div>
+          <div style={{ display: "flex", fontSize: size, fontWeight: 700, color: LEVEL_COLOR[n.level] === "#3d4759" ? C.text : LEVEL_COLOR[n.level] }}>
+            {n.word}
+          </div>
           <div style={{ display: "flex", fontSize: size * 0.7, color: C.dim }}>
             {n.window ?? "no window"}
             {n.cloud != null ? ` · ${n.cloud}% cloud` : ""}
@@ -229,11 +231,26 @@ export async function placeImage(d: PlaceCardData, f: Format, host: string) {
 
   if (f === "og") {
     return respond(
-      <div style={{ width: "100%", height: "100%", display: "flex", background: C.bg, backgroundImage: glow(color, "20% 0%"), color: C.text, fontFamily: "Atkinson", padding: 52 }}>
+      <div
+        style={{
+          width: "100%",
+          height: "100%",
+          display: "flex",
+          background: C.bg,
+          backgroundImage: glow(color, "20% 0%"),
+          color: C.text,
+          fontFamily: "Atkinson",
+          padding: 52,
+        }}
+      >
         <div style={{ display: "flex", flexDirection: "column", flex: 1, paddingRight: 32 }}>
           <Brand size={26} />
-          <div style={{ display: "flex", flexShrink: 0, marginTop: 30, fontSize: 22, color: C.dim, letterSpacing: 2, textTransform: "uppercase" }}>{kicker}</div>
-          <div style={{ display: "flex", flexShrink: 0, marginTop: 8, fontSize: d.name.length > 16 ? 46 : 54, fontWeight: 700, lineHeight: 1.05 }}>Aurora tonight in {d.name}</div>
+          <div style={{ display: "flex", flexShrink: 0, marginTop: 30, fontSize: 22, color: C.dim, letterSpacing: 2, textTransform: "uppercase" }}>
+            {kicker}
+          </div>
+          <div style={{ display: "flex", flexShrink: 0, marginTop: 8, fontSize: d.name.length > 16 ? 46 : 54, fontWeight: 700, lineHeight: 1.05 }}>
+            Aurora tonight in {d.name}
+          </div>
           <div style={{ display: "flex", gap: 12, marginTop: 18, flexWrap: "wrap" }}>
             <Pill text={callText} color={color} filled size={28} />
             {d.verdict ? <Pill text={d.verdict.word} color={LEVEL_COLOR[d.verdict.level] ?? C.stay} size={28} /> : null}
@@ -253,7 +270,19 @@ export async function placeImage(d: PlaceCardData, f: Format, host: string) {
 
   if (f === "square") {
     return respond(
-      <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", background: C.bg, backgroundImage: glow(color), color: C.text, fontFamily: "Atkinson", padding: 64 }}>
+      <div
+        style={{
+          width: "100%",
+          height: "100%",
+          display: "flex",
+          flexDirection: "column",
+          background: C.bg,
+          backgroundImage: glow(color),
+          color: C.text,
+          fontFamily: "Atkinson",
+          padding: 64,
+        }}
+      >
         <Brand size={30} host={host} />
         <div style={{ display: "flex", justifyContent: "space-between", marginTop: 36, flexShrink: 0 }}>
           <div style={{ display: "flex", flexDirection: "column", width: 640 }}>
@@ -264,7 +293,20 @@ export async function placeImage(d: PlaceCardData, f: Format, host: string) {
           {await Disk({ r: 130, grid: d.grid, marker })}
         </div>
         <div style={{ display: "flex", alignItems: "center", gap: 24, marginTop: 30, flexShrink: 0 }}>
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "center", width: 150, height: 150, borderRadius: 999, background: color, color: C.bg, fontSize: call?.call === "stay" ? 32 : 46, fontWeight: 700 }}>
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              width: 150,
+              height: 150,
+              borderRadius: 999,
+              background: color,
+              color: C.bg,
+              fontSize: call?.call === "stay" ? 32 : 46,
+              fontWeight: 700,
+            }}
+          >
             {call ? CALL_WORD[call.call] : "—"}
           </div>
           <div style={{ display: "flex", flexDirection: "column", flex: 1 }}>
@@ -290,21 +332,52 @@ export async function placeImage(d: PlaceCardData, f: Format, host: string) {
 
   // story
   return respond(
-    <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", background: C.bg, backgroundImage: glow(color, "50% 0%"), color: C.text, fontFamily: "Atkinson", padding: 80 }}>
+    <div
+      style={{
+        width: "100%",
+        height: "100%",
+        display: "flex",
+        flexDirection: "column",
+        background: C.bg,
+        backgroundImage: glow(color, "50% 0%"),
+        color: C.text,
+        fontFamily: "Atkinson",
+        padding: 80,
+      }}
+    >
       <Brand size={38} />
       <div style={{ display: "flex", flexShrink: 0, marginTop: 56, fontSize: 32, color: C.dim, letterSpacing: 3, textTransform: "uppercase" }}>{kicker}</div>
       <div style={{ display: "flex", fontSize: d.name.length > 12 ? 92 : 116, fontWeight: 700, lineHeight: 1, marginTop: 12 }}>{d.name}</div>
       <div style={{ display: "flex", fontSize: 44, color: C.dim, marginTop: 10 }}>aurora tonight</div>
       <div style={{ display: "flex", alignItems: "center", gap: 30, marginTop: 40, flexShrink: 0 }}>
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "center", width: 210, height: 210, borderRadius: 999, background: color, color: C.bg, fontSize: call?.call === "stay" ? 44 : 64, fontWeight: 700 }}>
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            width: 210,
+            height: 210,
+            borderRadius: 999,
+            background: color,
+            color: C.bg,
+            fontSize: call?.call === "stay" ? 44 : 64,
+            fontWeight: 700,
+          }}
+        >
           {call ? CALL_WORD[call.call] : "—"}
         </div>
         <div style={{ display: "flex", flexDirection: "column", flex: 1 }}>
           <div style={{ display: "flex", fontSize: 48, fontWeight: 700, lineHeight: 1.12 }}>{call?.title ?? "Forecast unavailable right now"}</div>
-          {call?.best ? <div style={{ display: "flex", fontSize: 34, color: C.go, marginTop: 10 }}>Best hour {call.best} {d.zone}</div> : null}
+          {call?.best ? (
+            <div style={{ display: "flex", fontSize: 34, color: C.go, marginTop: 10 }}>
+              Best hour {call.best} {d.zone}
+            </div>
+          ) : null}
         </div>
       </div>
-      <div style={{ display: "flex", justifyContent: "center", marginTop: 44, flexShrink: 0 }}>{await Disk({ r: chartable(d) ? 230 : 280, grid: d.grid, marker })}</div>
+      <div style={{ display: "flex", justifyContent: "center", marginTop: 44, flexShrink: 0 }}>
+        {await Disk({ r: chartable(d) ? 230 : 280, grid: d.grid, marker })}
+      </div>
       {chartable(d) ? (
         <div style={{ display: "flex", flexShrink: 0, marginTop: 40 }}>
           <HourChart hours={d.hours} width={920} height={210} label={24} />
@@ -375,7 +448,18 @@ export async function spaceImage(d: SpaceCardData, f: Format, host: string) {
   );
   if (f === "og") {
     return respond(
-      <div style={{ width: "100%", height: "100%", display: "flex", background: C.bg, backgroundImage: glow(color, "20% 0%"), color: C.text, fontFamily: "Atkinson", padding: 52 }}>
+      <div
+        style={{
+          width: "100%",
+          height: "100%",
+          display: "flex",
+          background: C.bg,
+          backgroundImage: glow(color, "20% 0%"),
+          color: C.text,
+          fontFamily: "Atkinson",
+          padding: 52,
+        }}
+      >
         <div style={{ display: "flex", flexDirection: "column", flex: 1, paddingRight: 30 }}>
           <Brand size={26} />
           <div style={{ display: "flex", flexShrink: 0, marginTop: 28, fontSize: 52, fontWeight: 700, lineHeight: 1.05 }}>{d.headline}</div>
@@ -392,9 +476,33 @@ export async function spaceImage(d: SpaceCardData, f: Format, host: string) {
   }
   const story = f === "story";
   return respond(
-    <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", background: C.bg, backgroundImage: glow(color, "50% 0%"), color: C.text, fontFamily: "Atkinson", padding: story ? 80 : 64 }}>
+    <div
+      style={{
+        width: "100%",
+        height: "100%",
+        display: "flex",
+        flexDirection: "column",
+        background: C.bg,
+        backgroundImage: glow(color, "50% 0%"),
+        color: C.text,
+        fontFamily: "Atkinson",
+        padding: story ? 80 : 64,
+      }}
+    >
       <Brand size={story ? 38 : 30} host={story ? undefined : host} />
-      <div style={{ display: "flex", flexShrink: 0, marginTop: story ? 80 : 40, fontSize: story ? 32 : 24, color: C.dim, letterSpacing: 3, textTransform: "uppercase" }}>Space weather now</div>
+      <div
+        style={{
+          display: "flex",
+          flexShrink: 0,
+          marginTop: story ? 80 : 40,
+          fontSize: story ? 32 : 24,
+          color: C.dim,
+          letterSpacing: 3,
+          textTransform: "uppercase",
+        }}
+      >
+        Space weather now
+      </div>
       <div style={{ display: "flex", fontSize: story ? 96 : 66, fontWeight: 700, lineHeight: 1.02, marginTop: 10 }}>{d.headline}</div>
       <div style={{ display: "flex", flexShrink: 0, marginTop: story ? 60 : 34 }}>{kpBlock(story ? 80 : 58)}</div>
       <div style={{ display: "flex", justifyContent: "center", marginTop: story ? 60 : 24 }}>{await Disk({ r: story ? 300 : 150, grid: d.grid })}</div>
@@ -423,7 +531,13 @@ function Transit({ d, width, height }: { d: NonNullable<CmeCardData["cme"]>; wid
     <svg width={width} height={h} viewBox={`0 0 ${width} ${h}`}>
       <line x1={sx} y1={h / 2} x2={ex} y2={h / 2} stroke="#3a4660" strokeWidth="3" strokeDasharray="10 10" />
       <circle cx={sunR + 2} cy={h / 2} r={sunR} fill="#f5c76b" />
-      <path d={`M${x - h * 0.1} ${h * 0.14} A ${h * 0.46} ${h * 0.46} 0 0 1 ${x - h * 0.1} ${h * 0.86}`} fill="none" stroke={C.storm} strokeWidth={h * 0.07} strokeLinecap="round" />
+      <path
+        d={`M${x - h * 0.1} ${h * 0.14} A ${h * 0.46} ${h * 0.46} 0 0 1 ${x - h * 0.1} ${h * 0.86}`}
+        fill="none"
+        stroke={C.storm}
+        strokeWidth={h * 0.07}
+        strokeLinecap="round"
+      />
       <circle cx={ex} cy={h / 2} r={h * 0.13} fill="#5d8cc7" />
     </svg>
   );
@@ -448,7 +562,9 @@ export async function cmeImage(d: CmeCardData, f: Format, host: string) {
   const countdown = (size: number, stack: boolean) => (
     <div style={S({ flexDirection: stack ? "column" : "row", alignItems: stack ? "flex-start" : "flex-end", gap: stack ? 0 : 18 })}>
       <div style={S({ fontSize: size, fontWeight: 700, color: c ? C.storm : C.dim, lineHeight: 1.15 })}>{big}</div>
-      {c && c.hoursAway > 0 ? <div style={S({ fontSize: size * 0.26, color: C.dim, paddingBottom: stack ? 0 : size * 0.16 })}>until modeled arrival</div> : null}
+      {c && c.hoursAway > 0 ? (
+        <div style={S({ fontSize: size * 0.26, color: C.dim, paddingBottom: stack ? 0 : size * 0.16 })}>until modeled arrival</div>
+      ) : null}
     </div>
   );
 
@@ -536,7 +652,9 @@ export async function nowImage(d: NowCardData, f: Format, host: string) {
             <div style={{ display: "flex", flexShrink: 0, width: 16 * s, height: 16 * s, borderRadius: 99, background: LEVEL_COLOR[r.level] }} />
             <div style={{ display: "flex", flex: 1, minWidth: 0, overflow: "hidden", whiteSpace: "nowrap", fontSize: 30 * s, fontWeight: 700 }}>{r.name}</div>
             <div style={{ display: "flex", flexShrink: 0, fontSize: 24 * s, color: LEVEL_COLOR[r.level], width: 120 * s }}>{WORD[r.level]}</div>
-            <div style={{ display: "flex", flexShrink: 0, width: 190 * s, justifyContent: "flex-end", fontSize: 24 * s, color: C.dim }}>{r.overhead}% overhead</div>
+            <div style={{ display: "flex", flexShrink: 0, width: 190 * s, justifyContent: "flex-end", fontSize: 24 * s, color: C.dim }}>
+              {r.overhead}% overhead
+            </div>
           </div>
         ))
       ) : (
@@ -547,7 +665,18 @@ export async function nowImage(d: NowCardData, f: Format, host: string) {
   const foot = [`NOAA OVATION model for ${utc(d.asOf)} · ${d.total} of our places have a chance and a dark sky`];
   if (f === "og") {
     return respond(
-      <div style={{ width: "100%", height: "100%", display: "flex", background: C.bg, backgroundImage: glow(C.go, "20% 0%"), color: C.text, fontFamily: "Atkinson", padding: 52 }}>
+      <div
+        style={{
+          width: "100%",
+          height: "100%",
+          display: "flex",
+          background: C.bg,
+          backgroundImage: glow(C.go, "20% 0%"),
+          color: C.text,
+          fontFamily: "Atkinson",
+          padding: 52,
+        }}
+      >
         <div style={{ display: "flex", flexDirection: "column", flex: 1, paddingRight: 28 }}>
           <Brand size={26} />
           <div style={{ display: "flex", flexShrink: 0, marginTop: 26, fontSize: 48, fontWeight: 700, lineHeight: 1.05 }}>Where the aurora is right now</div>
@@ -562,9 +691,23 @@ export async function nowImage(d: NowCardData, f: Format, host: string) {
     );
   }
   return respond(
-    <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", background: C.bg, backgroundImage: glow(C.go, "50% 0%"), color: C.text, fontFamily: "Atkinson", padding: story ? 80 : 64 }}>
+    <div
+      style={{
+        width: "100%",
+        height: "100%",
+        display: "flex",
+        flexDirection: "column",
+        background: C.bg,
+        backgroundImage: glow(C.go, "50% 0%"),
+        color: C.text,
+        fontFamily: "Atkinson",
+        padding: story ? 80 : 64,
+      }}
+    >
       <Brand size={story ? 38 : 30} host={story ? undefined : host} />
-      <div style={{ display: "flex", fontSize: story ? 96 : 64, fontWeight: 700, lineHeight: 1.02, marginTop: story ? 80 : 40 }}>Where the aurora is right now</div>
+      <div style={{ display: "flex", fontSize: story ? 96 : 64, fontWeight: 700, lineHeight: 1.02, marginTop: story ? 80 : 40 }}>
+        Where the aurora is right now
+      </div>
       <div style={{ display: "flex", justifyContent: "center", marginTop: story ? 60 : 28 }}>{await Disk({ r: story ? 300 : 150, grid: d.grid })}</div>
       <div style={{ display: "flex", flexShrink: 0, width: "100%", marginTop: story ? 60 : 28 }}>{list}</div>
       <div style={{ display: "flex", flexDirection: "column", marginTop: "auto" }}>
@@ -619,7 +762,21 @@ export async function monthImage(d: MonthCardData, f: Format, host: string) {
       {d.top.length ? (
         d.top.slice(0, f === "og" ? 3 : 5).map((n, i) => (
           <div key={n.label} style={S({ alignItems: "center", gap: 16 * k })}>
-            <div style={S({ width: 44 * k, height: 44 * k, borderRadius: 99, background: C.go, color: C.bg, fontSize: 24 * k, fontWeight: 700, alignItems: "center", justifyContent: "center" })}>{i + 1}</div>
+            <div
+              style={S({
+                width: 44 * k,
+                height: 44 * k,
+                borderRadius: 99,
+                background: C.go,
+                color: C.bg,
+                fontSize: 24 * k,
+                fontWeight: 700,
+                alignItems: "center",
+                justifyContent: "center",
+              })}
+            >
+              {i + 1}
+            </div>
             <div style={S({ fontSize: 32 * k, fontWeight: 700, width: 230 * k })}>{n.label}</div>
             <div style={S({ fontSize: 24 * k, color: C.dim })}>
               Kp {n.maxKp} · Moon {Math.round(n.moon * 100)}% · {n.darkHours} h dark
@@ -632,13 +789,27 @@ export async function monthImage(d: MonthCardData, f: Format, host: string) {
     </div>
   );
   return respond(
-    <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", background: C.bg, backgroundImage: glow(C.go, "85% 0%"), color: C.text, fontFamily: "Atkinson", padding: pad }}>
+    <div
+      style={{
+        width: "100%",
+        height: "100%",
+        display: "flex",
+        flexDirection: "column",
+        background: C.bg,
+        backgroundImage: glow(C.go, "85% 0%"),
+        color: C.text,
+        fontFamily: "Atkinson",
+        padding: pad,
+      }}
+    >
       <Brand size={f === "story" ? 38 : f === "square" ? 30 : 26} host={f === "story" ? undefined : host} />
-      <div style={S({ marginTop: 34 * k, fontSize: 24 * k, color: C.dim, letterSpacing: 2, textTransform: "uppercase" })}>Next 4 weeks{d.region ? ` · ${d.region}` : ""}</div>
+      <div style={S({ marginTop: 34 * k, fontSize: 24 * k, color: C.dim, letterSpacing: 2, textTransform: "uppercase" })}>
+        Next 4 weeks{d.region ? ` · ${d.region}` : ""}
+      </div>
       <div style={S({ marginTop: 6, fontSize: (d.name.length > 14 ? 54 : 64) * k, fontWeight: 700, lineHeight: 1.05 })}>Best aurora nights in {d.name}</div>
       <div style={S({ marginTop: 28 * k })}>{list}</div>
       <div style={S({ marginTop: f === "og" ? "auto" : 40 * k })}>
-        <MonthStrip days={d.days} width={W - pad * 2} height={(f === "og" ? 120 : f === "square" ? 230 : 330)} label={22 * k} />
+        <MonthStrip days={d.days} width={W - pad * 2} height={f === "og" ? 120 : f === "square" ? 230 : 330} label={22 * k} />
       </div>
       <div style={S({ flexDirection: "column", marginTop: f === "og" ? 10 : "auto" })}>
         {f === "story" ? <div style={S({ fontSize: 36, fontWeight: 700, marginBottom: 12 })}>Plan your trip → {host}</div> : null}

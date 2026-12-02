@@ -17,7 +17,11 @@ export function ArrivalWindow({ c, now }: { c: CME; now: Date | null }) {
   const n = now?.getTime() ?? null;
   const inWindow = n != null && n >= A - 10 * 3600_000 && n <= A + 10 * 3600_000;
   return (
-    <div className="arrwin" role="img" aria-label={`Timeline: launched ${formatUTC(c.start)}, modeled arrival ${formatUTC(c.earthArrival!)} plus or minus 10 hours${inWindow ? "; now inside the arrival window" : ""}.`}>
+    <div
+      className="arrwin"
+      role="img"
+      aria-label={`Timeline: launched ${formatUTC(c.start)}, modeled arrival ${formatUTC(c.earthArrival!)} plus or minus 10 hours${inWindow ? "; now inside the arrival window" : ""}.`}
+    >
       <div className="arrwin-track">
         <span className="arrwin-band" style={{ left: `${pct(A - 10 * 3600_000)}%`, width: `${pct(A + 10 * 3600_000) - pct(A - 10 * 3600_000)}%` }} />
         {n != null && <span className="arrwin-done" style={{ width: `${pct(n)}%` }} />}
@@ -120,7 +124,8 @@ export function CmeChart({ items, now }: { items: CME[]; now: Date | null }) {
         {s ? (
           <>
             Launched {formatUTC(s.start, now ?? undefined)}
-            {s.source ? ` from ${s.source}` : ""} · {Math.round(s.speed ?? 0)} km/s · {s.halfAngle != null ? `${Math.round(s.halfAngle * 2)}° wide` : "width —"} ·{" "}
+            {s.source ? ` from ${s.source}` : ""} · {Math.round(s.speed ?? 0)} km/s · {s.halfAngle != null ? `${Math.round(s.halfAngle * 2)}° wide` : "width —"}{" "}
+            ·{" "}
             {s.earthArrival
               ? `Earth ${formatUTC(s.earthArrival, now ?? undefined)}${s.earthGlancing ? " (glancing)" : ""}`
               : s.impacts.length
@@ -143,7 +148,8 @@ export function CmeChart({ items, now }: { items: CME[]; now: Date | null }) {
               <a href={c.link} target="_blank" rel="noreferrer">
                 {formatUTC(c.start, now ?? undefined)}
               </a>{" "}
-              · {c.speed != null ? `${Math.round(c.speed)} km/s` : "—"} · {c.earthArrival ? `Earth ${formatUTC(c.earthArrival, now ?? undefined)}` : "no Earth arrival"}
+              · {c.speed != null ? `${Math.round(c.speed)} km/s` : "—"} ·{" "}
+              {c.earthArrival ? `Earth ${formatUTC(c.earthArrival, now ?? undefined)}` : "no Earth arrival"}
             </li>
           ))}
         </ul>

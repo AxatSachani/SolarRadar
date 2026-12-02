@@ -43,7 +43,8 @@ async function getHealth(): Promise<Health | null> {
   }
 }
 
-const dur = (s: number) => (s >= 86400 ? `${Math.round(s / 86400)} d` : s >= 3600 ? `${Math.round(s / 3600)} h` : s >= 60 ? `${Math.round(s / 60)} min` : `${s} s`);
+const dur = (s: number) =>
+  s >= 86400 ? `${Math.round(s / 86400)} d` : s >= 3600 ? `${Math.round(s / 3600)} h` : s >= 60 ? `${Math.round(s / 60)} min` : `${s} s`;
 const WORD: Record<FeedStatus, string> = { fresh: "live", stale: "out of date", down: "unavailable" };
 
 export default async function Status() {
@@ -52,12 +53,51 @@ export default async function Status() {
   const fresh = h?.feeds.filter((f) => f.status === "fresh").length ?? 0;
   const checks: { what: string; ours: string; when?: string | null; noaa: string; url: string }[] = n
     ? [
-        { what: "Planetary Kp (last 3-hour value)", ours: n.kp.latest ? kpThirds(n.kp.latest.kp) : "—", when: n.kp.latest?.time, noaa: "SWPC Planetary K-index", url: "https://www.swpc.noaa.gov/products/planetary-k-index" },
-        { what: "Solar wind speed / Bz", ours: `${n.solarWind.speed != null ? Math.round(n.solarWind.speed) + " km/s" : "—"} / ${n.solarWind.bzGsm != null ? n.solarWind.bzGsm.toFixed(1) + " nT" : "—"}`, when: n.solarWind.magTime, noaa: "SWPC Real Time Solar Wind", url: "https://www.swpc.noaa.gov/products/real-time-solar-wind" },
-        { what: "X-ray class", ours: n.xray.class ?? "—", when: n.xray.time, noaa: "SWPC GOES X-ray Flux", url: "https://www.swpc.noaa.gov/products/goes-x-ray-flux" },
-        { what: "Hemispheric power (north)", ours: n.hemiPower.north != null ? `${Math.round(n.hemiPower.north)} GW` : "—", when: n.hemiPower.dataTime, noaa: "SWPC Aurora 30-minute forecast", url: "https://www.swpc.noaa.gov/products/aurora-30-minute-forecast" },
-        { what: "Protons ≥10 MeV", ours: n.protons.p10 != null ? `${n.protons.p10.toPrecision(2)} pfu` : "—", when: n.protons.time, noaa: "SWPC GOES Proton Flux", url: "https://www.swpc.noaa.gov/products/goes-proton-flux" },
-        { what: "NOAA scales today", ours: (() => { const d = n.scales.days?.find((x) => x.offset === 0); return d ? `R${d.r ?? 0} S${d.s ?? 0} G${d.g ?? 0}` : "—"; })(), when: n.scales.dataTime, noaa: "SWPC NOAA Scales", url: "https://www.swpc.noaa.gov/noaa-scales-explanation" },
+        {
+          what: "Planetary Kp (last 3-hour value)",
+          ours: n.kp.latest ? kpThirds(n.kp.latest.kp) : "—",
+          when: n.kp.latest?.time,
+          noaa: "SWPC Planetary K-index",
+          url: "https://www.swpc.noaa.gov/products/planetary-k-index",
+        },
+        {
+          what: "Solar wind speed / Bz",
+          ours: `${n.solarWind.speed != null ? Math.round(n.solarWind.speed) + " km/s" : "—"} / ${n.solarWind.bzGsm != null ? n.solarWind.bzGsm.toFixed(1) + " nT" : "—"}`,
+          when: n.solarWind.magTime,
+          noaa: "SWPC Real Time Solar Wind",
+          url: "https://www.swpc.noaa.gov/products/real-time-solar-wind",
+        },
+        {
+          what: "X-ray class",
+          ours: n.xray.class ?? "—",
+          when: n.xray.time,
+          noaa: "SWPC GOES X-ray Flux",
+          url: "https://www.swpc.noaa.gov/products/goes-x-ray-flux",
+        },
+        {
+          what: "Hemispheric power (north)",
+          ours: n.hemiPower.north != null ? `${Math.round(n.hemiPower.north)} GW` : "—",
+          when: n.hemiPower.dataTime,
+          noaa: "SWPC Aurora 30-minute forecast",
+          url: "https://www.swpc.noaa.gov/products/aurora-30-minute-forecast",
+        },
+        {
+          what: "Protons ≥10 MeV",
+          ours: n.protons.p10 != null ? `${n.protons.p10.toPrecision(2)} pfu` : "—",
+          when: n.protons.time,
+          noaa: "SWPC GOES Proton Flux",
+          url: "https://www.swpc.noaa.gov/products/goes-proton-flux",
+        },
+        {
+          what: "NOAA scales today",
+          ours: (() => {
+            const d = n.scales.days?.find((x) => x.offset === 0);
+            return d ? `R${d.r ?? 0} S${d.s ?? 0} G${d.g ?? 0}` : "—";
+          })(),
+          when: n.scales.dataTime,
+          noaa: "SWPC NOAA Scales",
+          url: "https://www.swpc.noaa.gov/noaa-scales-explanation",
+        },
       ]
     : [];
   return (
@@ -68,8 +108,8 @@ export default async function Status() {
           <div className="label">Transparency</div>
           <h1 style={{ fontSize: "var(--step-3)", margin: "8px 0 10px" }}>Data status &amp; verification</h1>
           <p className="lede">
-            {h ? `${fresh} of ${h.feeds.length} feeds are live right now.` : "The data service is not responding."} SolarRadar never fills a
-            gap with a guess: if a feed is late the site says so, with the reading&apos;s age. Check any number below against the source.
+            {h ? `${fresh} of ${h.feeds.length} feeds are live right now.` : "The data service is not responding."} SolarRadar never fills a gap with a guess:
+            if a feed is late the site says so, with the reading&apos;s age. Check any number below against the source.
           </p>
         </section>
 
@@ -109,7 +149,11 @@ export default async function Status() {
         <div className="panel">
           <div className="panel-head">
             <h3>Every feed</h3>
-            {h && <span className="chip">API {h.version} · checked {formatUTC(h.generatedAt)}</span>}
+            {h && (
+              <span className="chip">
+                API {h.version} · checked {formatUTC(h.generatedAt)}
+              </span>
+            )}
           </div>
           {h ? (
             <div className="table-scroll">
@@ -130,7 +174,11 @@ export default async function Status() {
                       <td className="mono">{f.id}</td>
                       <td>
                         <span className={`chip ${f.status === "fresh" ? "ok" : f.status === "stale" ? "warn" : "danger"}`}>{WORD[f.status]}</span>
-                        {f.consecutiveFailures > 0 && <div className="small faint">{f.consecutiveFailures} failed polls{f.lastError ? `: ${f.lastError}` : ""}</div>}
+                        {f.consecutiveFailures > 0 && (
+                          <div className="small faint">
+                            {f.consecutiveFailures} failed polls{f.lastError ? `: ${f.lastError}` : ""}
+                          </div>
+                        )}
                         {f.rejectedRows > 0 && <div className="small faint">{f.rejectedRows} rows rejected by validation</div>}
                       </td>
                       <td className="num mono">{f.dataAgeSeconds != null ? dur(f.dataAgeSeconds) : "—"}</td>

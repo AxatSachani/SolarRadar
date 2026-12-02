@@ -152,8 +152,16 @@ export async function spaceCard(): Promise<SpaceCardData | null> {
     kp: k ? { value: k.kp, kind: k.kind, time: k.time } : null,
     gScale: kpv != null ? gWord(kpv) : null,
     stats: [
-      { label: "Bz", value: `${fmt(sw.bzGsm, 1)} nT`, note: sw.bzGsm == null ? "unavailable" : sw.bzGsm < -5 ? "strongly south" : sw.bzGsm < 0 ? "south" : "north" },
-      { label: "Solar wind", value: `${fmt(sw.speed)} km/s`, note: sw.speed == null ? "unavailable" : sw.speed > 600 ? "fast" : sw.speed > 450 ? "elevated" : "slow" },
+      {
+        label: "Bz",
+        value: `${fmt(sw.bzGsm, 1)} nT`,
+        note: sw.bzGsm == null ? "unavailable" : sw.bzGsm < -5 ? "strongly south" : sw.bzGsm < 0 ? "south" : "north",
+      },
+      {
+        label: "Solar wind",
+        value: `${fmt(sw.speed)} km/s`,
+        note: sw.speed == null ? "unavailable" : sw.speed > 600 ? "fast" : sw.speed > 450 ? "elevated" : "slow",
+      },
       { label: "Density", value: `${fmt(sw.density, 1)} p/cm³`, note: "at L1" },
       { label: "Aurora power", value: `${fmt(n.hemiPower?.north ?? null)} GW`, note: "north" },
     ],
@@ -232,7 +240,15 @@ export async function nowCard(limit = 8): Promise<NowCardData | null> {
   return {
     kind: "now",
     asOf: grid.data.forecastTime,
-    spots: v.slice(0, limit).map((x) => ({ name: x.place.name, region: x.place.region, level: x.level, overhead: x.overhead, lat: x.place.lat, lon: x.place.lon, slug: x.place.slug })),
+    spots: v.slice(0, limit).map((x) => ({
+      name: x.place.name,
+      region: x.place.region,
+      level: x.level,
+      overhead: x.overhead,
+      lat: x.place.lat,
+      lon: x.place.lon,
+      slug: x.place.slug,
+    })),
     total: v.length,
     grid: grid.data,
   };
@@ -258,7 +274,10 @@ export async function monthCard(q: { city?: string | null; lat?: number; lon?: n
   if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) return null;
   const m = await getMonth(lat, lon);
   if (!m.ok || !m.data.nights.length) return null;
-  const top = [...m.data.nights].filter((n) => n.score > 0.15).sort((a, b) => b.score - a.score).slice(0, 5);
+  const top = [...m.data.nights]
+    .filter((n) => n.score > 0.15)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 5);
   const rank = new Map(top.map((n, i) => [n.date, i + 1]));
   const day = (d: string) => new Date(`${d}T12:00:00Z`).toUTCString().slice(0, 11).replace(",", "");
   return {
@@ -267,7 +286,14 @@ export async function monthCard(q: { city?: string | null; lat?: number; lon?: n
     region: c?.region ?? "",
     issued: m.data.issued,
     stale: m.data.status !== "fresh",
-    days: m.data.nights.map((n) => ({ date: n.date, label: n.date.slice(8), maxKp: n.maxKp, level: n.level, moon: n.moonIllumination, top: rank.get(n.date) ?? null })),
+    days: m.data.nights.map((n) => ({
+      date: n.date,
+      label: n.date.slice(8),
+      maxKp: n.maxKp,
+      level: n.level,
+      moon: n.moonIllumination,
+      top: rank.get(n.date) ?? null,
+    })),
     top: top.map((n) => ({ label: day(n.date), maxKp: n.maxKp, level: n.level, moon: n.moonIllumination, darkHours: n.darkHours })),
   };
 }

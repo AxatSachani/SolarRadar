@@ -107,8 +107,8 @@ export function FieldPanel({ kp, now }: { kp: KpResponse | null; now: Date | nul
           <AsOf time={null} status={wind.error ? "down" : "fresh"} now={now} />
         )}
         <p className="provenance" style={{ marginTop: 6 }}>
-          NOAA real-time solar wind, 1-minute data from the spacecraft NOAA marks active. Coupling: Newell et al. (2007), computed
-          by SolarRadar from each minute&apos;s measured speed, By and Bz.
+          NOAA real-time solar wind, 1-minute data from the spacecraft NOAA marks active. Coupling: Newell et al. (2007), computed by SolarRadar from each
+          minute&apos;s measured speed, By and Bz.
         </p>
       </div>
 
@@ -117,7 +117,11 @@ export function FieldPanel({ kp, now }: { kp: KpResponse | null; now: Date | nul
           <div className="panel-head">
             <h3>Kp index: past 3 days and NOAA forecast</h3>
           </div>
-          {kp && kp.forecast.points.length > 0 && now ? <KpChart points={kp.forecast.points} now={now} /> : <AsOf time={null} status={kp?.forecast.status ?? "down"} now={now} />}
+          {kp && kp.forecast.points.length > 0 && now ? (
+            <KpChart points={kp.forecast.points} now={now} />
+          ) : (
+            <AsOf time={null} status={kp?.forecast.status ?? "down"} now={now} />
+          )}
         </div>
         <div className="panel">
           <div className="panel-head">
@@ -133,7 +137,9 @@ export function FieldPanel({ kp, now }: { kp: KpResponse | null; now: Date | nul
                 { v: -50, label: "moderate storm", color: "var(--warn)" },
                 { v: -100, label: "intense storm", color: "var(--aurora-high)" },
               ]}
-              series={[{ key: "dst", label: "Dst", unit: "nT", color: "var(--series-1)", points: dst.data.points.map((p) => ({ t: Date.parse(p.time), v: p.dst })) }]}
+              series={[
+                { key: "dst", label: "Dst", unit: "nT", color: "var(--series-1)", points: dst.data.points.map((p) => ({ t: Date.parse(p.time), v: p.dst })) },
+              ]}
               format={(v) => v.toFixed(0)}
               tLabel={dl}
             />
@@ -152,8 +158,21 @@ export function FieldPanel({ kp, now }: { kp: KpResponse | null; now: Date | nul
               ariaLabel="Hemispheric auroral power today"
               zero
               series={[
-                { key: "n", label: "North", unit: "GW", color: "var(--aurora)", points: hpi.data.points.map((p) => ({ t: Date.parse(p.observation), v: p.north })) },
-                { key: "s", label: "South", unit: "GW", color: "var(--series-3)", dash: "4 3", points: hpi.data.points.map((p) => ({ t: Date.parse(p.observation), v: p.south })) },
+                {
+                  key: "n",
+                  label: "North",
+                  unit: "GW",
+                  color: "var(--aurora)",
+                  points: hpi.data.points.map((p) => ({ t: Date.parse(p.observation), v: p.north })),
+                },
+                {
+                  key: "s",
+                  label: "South",
+                  unit: "GW",
+                  color: "var(--series-3)",
+                  dash: "4 3",
+                  points: hpi.data.points.map((p) => ({ t: Date.parse(p.observation), v: p.south })),
+                },
               ]}
               format={(v) => v.toFixed(0)}
               tLabel={tl}
@@ -175,8 +194,20 @@ export function FieldPanel({ kp, now }: { kp: KpResponse | null; now: Date | nul
               ariaLabel="GOES proton flux over 24 hours"
               thresholds={[{ v: 10, label: "S1 radiation storm (≥10 MeV)", color: "var(--warn)" }]}
               series={[
-                { key: "p10", label: "≥10 MeV", unit: "pfu", color: "var(--series-2)", points: pro.data.points.map((p) => ({ t: Date.parse(p.time), v: p.p10 })) },
-                { key: "p100", label: "≥100 MeV", unit: "pfu", color: "var(--series-3)", points: pro.data.points.map((p) => ({ t: Date.parse(p.time), v: p.p100 })) },
+                {
+                  key: "p10",
+                  label: "≥10 MeV",
+                  unit: "pfu",
+                  color: "var(--series-2)",
+                  points: pro.data.points.map((p) => ({ t: Date.parse(p.time), v: p.p10 })),
+                },
+                {
+                  key: "p100",
+                  label: "≥100 MeV",
+                  unit: "pfu",
+                  color: "var(--series-3)",
+                  points: pro.data.points.map((p) => ({ t: Date.parse(p.time), v: p.p100 })),
+                },
               ]}
               tLabel={tl}
             />

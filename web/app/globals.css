@@ -39,8 +39,7 @@
   --sky-bg:
     radial-gradient(1200px 600px at 50% -10%, rgba(0, 229, 255, 0.07), transparent 65%),
     linear-gradient(rgba(0, 229, 255, 0.035) 1px, transparent 1px) 0 0 / 48px 48px,
-    linear-gradient(90deg, rgba(0, 229, 255, 0.035) 1px, transparent 1px) 0 0 / 48px 48px,
-    #010306;
+    linear-gradient(90deg, rgba(0, 229, 255, 0.035) 1px, transparent 1px) 0 0 / 48px 48px, #010306;
 
   /* one accent per category (wayfinding) */
   --cat-tonight: var(--aurora);
@@ -2109,7 +2108,8 @@ a.cme-alert:hover {
   padding: 1px 4px;
   border-radius: 6px;
   /* fill width = cloud cover */
-  background: linear-gradient(color-mix(in srgb, #8a97ad 45%, transparent), color-mix(in srgb, #8a97ad 45%, transparent)) left / var(--c) 100% no-repeat,
+  background:
+    linear-gradient(color-mix(in srgb, #8a97ad 45%, transparent), color-mix(in srgb, #8a97ad 45%, transparent)) left / var(--c) 100% no-repeat,
     color-mix(in srgb, var(--text) 5%, transparent);
   min-width: 36px;
   text-align: center;
@@ -2710,7 +2710,10 @@ a.cme-alert:hover {
   font-size: var(--step-0);
   font-weight: 600;
   border-bottom-width: 2px;
-  transition: color 0.15s, border-color 0.15s, background 0.15s;
+  transition:
+    color 0.15s,
+    border-color 0.15s,
+    background 0.15s;
 }
 
 .catnav a svg {
@@ -2760,7 +2763,10 @@ a.cme-alert:hover {
   text-decoration: none;
   font-size: var(--step--1);
   font-weight: 600;
-  transition: color 0.15s, border-color 0.15s, background 0.15s;
+  transition:
+    color 0.15s,
+    border-color 0.15s,
+    background 0.15s;
 }
 .subnav a:hover {
   color: var(--text);
@@ -2790,7 +2796,10 @@ a.cme-alert:hover {
   background: var(--panel);
   color: var(--text);
   text-decoration: none;
-  transition: border-color 0.15s, transform 0.15s, background 0.15s;
+  transition:
+    border-color 0.15s,
+    transform 0.15s,
+    background 0.15s;
 }
 .explore-card:hover,
 .explore-card:focus-visible {
@@ -3147,7 +3156,9 @@ a.cme-alert:hover {
   bottom: 2px;
   border-radius: 999px;
   background: var(--text-2);
-  transition: left 0.6s cubic-bezier(0.2, 0.8, 0.2, 1), width 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+  transition:
+    left 0.6s cubic-bezier(0.2, 0.8, 0.2, 1),
+    width 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 .bullet-fill.good {
   background: var(--aurora);
@@ -3274,7 +3285,9 @@ a.cme-alert:hover {
   color: var(--text);
   font: inherit;
   cursor: pointer;
-  transition: border-color 0.15s, background 0.15s;
+  transition:
+    border-color 0.15s,
+    background 0.15s;
 }
 .region-card:hover,
 .region-card:focus-visible,
@@ -3821,7 +3834,9 @@ a.cme-alert:hover {
   font: inherit;
   text-align: left;
   cursor: pointer;
-  transition: border-color 0.15s, background 0.15s;
+  transition:
+    border-color 0.15s,
+    background 0.15s;
 }
 .spot-row:hover,
 .spot-row:focus-visible {
@@ -4086,7 +4101,13 @@ a.cme-alert:hover {
   right: 0;
   bottom: -1px;
   height: 1px;
-  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--aurora) 55%, transparent) 25%, color-mix(in srgb, var(--violet) 55%, transparent) 75%, transparent);
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in srgb, var(--aurora) 55%, transparent) 25%,
+    color-mix(in srgb, var(--violet) 55%, transparent) 75%,
+    transparent
+  );
 }
 :root[data-theme="red"] .topbar {
   background: #000;
@@ -4108,7 +4129,10 @@ a.cme-alert:hover {
 .button {
   background: color-mix(in srgb, var(--panel-2) 85%, transparent);
   border-color: var(--line-2);
-  transition: border-color 0.15s, background 0.15s, transform 0.15s;
+  transition:
+    border-color 0.15s,
+    background 0.15s,
+    transform 0.15s;
 }
 .button:hover {
   border-color: color-mix(in srgb, var(--accent) 45%, var(--line-2));
@@ -4219,7 +4243,9 @@ main[data-view] .panel,
 main[data-view] .night,
 main[data-view] .sky-card,
 main[data-view] .chain {
-  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--cat) 28%, transparent), var(--shadow);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--cat) 28%, transparent),
+    var(--shadow);
 }
 :root[data-theme="red"] main[data-view] .panel,
 :root[data-theme="red"] main[data-view] .night,
@@ -4947,9 +4973,7 @@ main[data-view] {
 .cme-alert {
   border: 1px solid color-mix(in srgb, var(--aurora-high) 55%, transparent);
   border-left: 4px solid var(--aurora-high);
-  background:
-    repeating-linear-gradient(-45deg, rgba(255, 61, 110, 0.07) 0 10px, transparent 10px 20px),
-    rgba(18, 3, 8, 0.94);
+  background: repeating-linear-gradient(-45deg, rgba(255, 61, 110, 0.07) 0 10px, transparent 10px 20px), rgba(18, 3, 8, 0.94);
   border-radius: 2px;
   box-shadow: 0 0 30px -14px rgba(255, 61, 110, 0.7);
 }
@@ -4989,7 +5013,9 @@ main[data-view] {
   font: 10.5px var(--mono);
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  transition: opacity 0.25s ease, transform 0.25s ease;
+  transition:
+    opacity 0.25s ease,
+    transform 0.25s ease;
 }
 /* Out of the way while scrolling; keyboard focus keeps it visible. */
 .backdrop-ctl.is-scrolling:not(:focus-within) {
@@ -5227,7 +5253,6 @@ main[data-view] {
   color: var(--text-3);
   font-size: var(--step--2);
 }
-
 
 /* ---------- /now: live list + map ---------- */
 .now-page {

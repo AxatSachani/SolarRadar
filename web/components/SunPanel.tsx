@@ -37,7 +37,7 @@ export function SunPanel({ data, regions, now }: { data: Now; regions: RegionsRe
   // NOAA updates region positions through the day (checked 2026-11-26: the
   // JSON matched sunspots in the live HMI image to ~2° without rotation,
   // while rotating from 00 UTC overshot by ~12°), so positions are used as-is.
-  const imgTime = sun?.time ? new Date(sun.time) : now ?? new Date();
+  const imgTime = sun?.time ? new Date(sun.time) : (now ?? new Date());
   const b0 = b0Angle(imgTime);
   const marks =
     regions?.items
@@ -75,16 +75,7 @@ export function SunPanel({ data, regions, now }: { data: Now; regions: RegionsRe
         <div className="sundisk" ref={lazy}>
           {sun?.url ? (
             movie && sun.movieUrl ? (
-              <video
-                key={sun.movieUrl}
-                src={`/api${sun.movieUrl}`}
-                autoPlay
-                loop
-                muted
-                playsInline
-                controls
-                aria-label={`SDO ${sun.label}, last 48 hours`}
-              />
+              <video key={sun.movieUrl} src={`/api${sun.movieUrl}`} autoPlay loop muted playsInline controls aria-label={`SDO ${sun.label}, last 48 hours`} />
             ) : (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={`/api${sun.url}`} alt={`The Sun in ${sun.label}: ${sun.description}`} decoding="async" />
@@ -140,8 +131,7 @@ export function SunPanel({ data, regions, now }: { data: Now; regions: RegionsRe
                 <div className="region-pop" role="status">
                   <strong>AR {r.number}</strong> · {r.location} · {r.area} MH · {r.spotClass} · magnetic {r.magClass}
                   <br />
-                  Flare odds (24 h): C {r.cFlareProbability}% · M {r.mFlareProbability}% · X {r.xFlareProbability}% · NOAA report{" "}
-                  {regions?.observed}
+                  Flare odds (24 h): C {r.cFlareProbability}% · M {r.mFlareProbability}% · X {r.xFlareProbability}% · NOAA report {regions?.observed}
                   {r.cFlares + r.mFlares + r.xFlares > 0 && ` · flares today: ${r.cFlares} C, ${r.mFlares} M, ${r.xFlares} X`}
                   <button type="button" className="chip-x" aria-label="Close" onClick={() => setPicked(null)}>
                     ×
@@ -157,19 +147,10 @@ export function SunPanel({ data, regions, now }: { data: Now; regions: RegionsRe
         <p className="small muted" style={{ marginTop: 10 }}>
           {sun?.description}.
         </p>
-        {sun && (
-          <AsOf
-            time={movie ? sun.movieTime : sun.time}
-            status={sun.status}
-            now={now}
-            prefix={movie ? "movie through" : "image"}
-            source="NASA SDO"
-          />
-        )}
+        {sun && <AsOf time={movie ? sun.movieTime : sun.time} status={sun.status} now={now} prefix={movie ? "movie through" : "image"} source="NASA SDO" />}
         {showRegions && regions && (
           <p className="provenance">
-            Region positions: NOAA region list for {regions.observed}, projected onto the disk with B0 = {b0.toFixed(1)}°.
-            Markers are approximate (±2–3°).
+            Region positions: NOAA region list for {regions.observed}, projected onto the disk with B0 = {b0.toFixed(1)}°. Markers are approximate (±2–3°).
           </p>
         )}
       </div>
@@ -178,7 +159,9 @@ export function SunPanel({ data, regions, now }: { data: Now; regions: RegionsRe
         <div className="panel">
           <div className="panel-head">
             <h3>X-ray flux, 24 h</h3>
-            <span className="chip">GOES-{xray.data?.satellite ?? data.xray.satellite ?? "–"} · now {data.xray.class ?? "—"}</span>
+            <span className="chip">
+              GOES-{xray.data?.satellite ?? data.xray.satellite ?? "–"} · now {data.xray.class ?? "—"}
+            </span>
           </div>
           {xs.length > 1 ? (
             <TimeSeries
@@ -194,7 +177,9 @@ export function SunPanel({ data, regions, now }: { data: Now; regions: RegionsRe
                 { v: 1e-5, label: "M · R1 radio blackout", color: "var(--warn)" },
                 { v: 1e-4, label: "X · R3", color: "var(--aurora-high)" },
               ]}
-              series={[{ key: "x", label: "0.1–0.8 nm", color: "var(--series-2)", unit: "W/m²", points: xs.map((p) => ({ t: Date.parse(p.time), v: p.flux })) }]}
+              series={[
+                { key: "x", label: "0.1–0.8 nm", color: "var(--series-2)", unit: "W/m²", points: xs.map((p) => ({ t: Date.parse(p.time), v: p.flux })) },
+              ]}
               ariaLabel={`GOES X-ray flux over 24 hours, now class ${data.xray.class ?? "unknown"}`}
             />
           ) : (
@@ -218,7 +203,11 @@ export function SunPanel({ data, regions, now }: { data: Now; regions: RegionsRe
       <div className="panel span-2" style={{ gridColumn: "1 / -1" }}>
         <div className="panel-head">
           <h3>Active regions</h3>
-          {regions && <span className="chip">NOAA report {regions.observed} · {regions.items.length} numbered regions</span>}
+          {regions && (
+            <span className="chip">
+              NOAA report {regions.observed} · {regions.items.length} numbered regions
+            </span>
+          )}
         </div>
         {regions && regions.items.length > 0 ? (
           <div className="region-grid">
@@ -275,8 +264,8 @@ export function SunPanel({ data, regions, now }: { data: Now; regions: RegionsRe
           <p className="small muted">{regions ? "No numbered sunspot regions on the visible disk." : "Loading the region report…"}</p>
         )}
         <p className="provenance" style={{ marginTop: 8 }}>
-          Area in millionths of a hemisphere. Magnetic class (Mount Wilson): α simple · β bipolar · γ mixed · δ opposite polarities
-          squeezed together — δ regions produce most big flares. Probabilities: NOAA SWPC, next 24 h.
+          Area in millionths of a hemisphere. Magnetic class (Mount Wilson): α simple · β bipolar · γ mixed · δ opposite polarities squeezed together — δ
+          regions produce most big flares. Probabilities: NOAA SWPC, next 24 h.
           {regions && now && ` Report ${relativeTime(regions.observed + "T00:00:00Z", now)}.`}
         </p>
       </div>

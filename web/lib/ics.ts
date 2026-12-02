@@ -10,8 +10,16 @@ export type IcsEvent = {
   url?: string;
 };
 
-const esc = (s: string) => s.replace(/\\/g, "\\\\").replace(/\n/g, "\\n").replace(/([,;])/g, "\\$1");
-const utc = (d: Date) => d.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
+const esc = (s: string) =>
+  s
+    .replace(/\\/g, "\\\\")
+    .replace(/\n/g, "\\n")
+    .replace(/([,;])/g, "\\$1");
+const utc = (d: Date) =>
+  d
+    .toISOString()
+    .replace(/[-:]/g, "")
+    .replace(/\.\d{3}/, "");
 const day = (d: Date) => d.toISOString().slice(0, 10).replace(/-/g, "");
 
 /** Fold lines to 75 octets (continuation lines start with a space). */

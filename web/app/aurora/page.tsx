@@ -52,8 +52,8 @@ export default async function CitiesIndex() {
             {max24 != null ? (
               <>
                 NOAA&apos;s highest Kp forecast for the next 24 hours is <strong>{kpThirds(max24)}</strong>
-                {kpNow != null && <> (now {kpThirds(kpNow)})</>}. That reaches <strong>{inRange}</strong> of the {CITIES.length} places
-                below, if skies are dark and clear.
+                {kpNow != null && <> (now {kpThirds(kpNow)})</>}. That reaches <strong>{inRange}</strong> of the {CITIES.length} places below, if skies are dark
+                and clear.
                 {happening != null && (
                   <>
                     {" "}
@@ -118,11 +118,17 @@ export default async function CitiesIndex() {
                     {margin == null ? (
                       <span className="faint">{need.reachable ? "—" : "out of range"}</span>
                     ) : margin >= 1 ? (
-                      <span className="chip aurora"><Icon name="live" size={10} /> in range</span>
+                      <span className="chip aurora">
+                        <Icon name="live" size={10} /> in range
+                      </span>
                     ) : margin >= 0 ? (
-                      <span className="chip aurora"><Icon name="live" size={10} /> just in range</span>
+                      <span className="chip aurora">
+                        <Icon name="live" size={10} /> just in range
+                      </span>
                     ) : margin >= -1 ? (
-                      <span className="chip warn"><Icon name="halfmoon" size={11} /> camera only</span>
+                      <span className="chip warn">
+                        <Icon name="halfmoon" size={11} /> camera only
+                      </span>
                     ) : (
                       <span className="faint">needs {kpThirds(need.kp - (max24 ?? 0))} more</span>
                     )}

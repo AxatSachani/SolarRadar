@@ -90,7 +90,9 @@ export function StormLive({
       <div className="storm-grid">
         <div className="storm-cell cell-arrival">
           <span className="label">{state.cme ? "CME arrival · NASA WSA-Enlil" : "NOAA forecast"}</span>
-          {state.cme ? <Arrival cme={state.cme} t={t} now={now} /> : state.watch ? (
+          {state.cme ? (
+            <Arrival cme={state.cme} t={t} now={now} />
+          ) : state.watch ? (
             <>
               <strong className="big">G{state.watch.g}</strong>
               <span className="m">
@@ -153,7 +155,11 @@ export function StormLive({
                 const at = Date.parse(b.time);
                 const cur = at <= t && t < at + b.binMinutes * 60_000;
                 return (
-                  <li key={b.time} className={`k-${b.kind} ${b.kp >= 5 ? "storm" : b.kp >= 4 ? "active" : ""} ${cur ? "cur" : ""}`} title={`${formatUTC(b.time, now)}: Kp ${kpThirds(b.kp)} (${KIND[b.kind] ?? b.kind})`}>
+                  <li
+                    key={b.time}
+                    className={`k-${b.kind} ${b.kp >= 5 ? "storm" : b.kp >= 4 ? "active" : ""} ${cur ? "cur" : ""}`}
+                    title={`${formatUTC(b.time, now)}: Kp ${kpThirds(b.kp)} (${KIND[b.kind] ?? b.kind})`}
+                  >
                     <span style={{ height: `${Math.max(4, (b.kp / 9) * 100)}%` }} />
                     <span className="visually-hidden">{`${formatUTC(b.time, now)}: Kp ${kpThirds(b.kp)}, ${KIND[b.kind] ?? b.kind}`}</span>
                   </li>
@@ -161,7 +167,9 @@ export function StormLive({
               })}
             </ol>
           ) : null}
-          <span className="m">{state.kpTime ? `NOAA 1-min estimate · ${formatUTC(state.kpTime, now)} · hollow bars = forecast` : "Kp estimate unavailable"}</span>
+          <span className="m">
+            {state.kpTime ? `NOAA 1-min estimate · ${formatUTC(state.kpTime, now)} · hollow bars = forecast` : "Kp estimate unavailable"}
+          </span>
         </div>
 
         <div className="storm-cell cell-reach">

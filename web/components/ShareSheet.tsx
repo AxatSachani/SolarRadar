@@ -71,10 +71,7 @@ export function ShareSheet({
     t: String(stamp),
   }).toString();
   const src = `/card/${kind}?${qs}`;
-  const url =
-    typeof window !== "undefined"
-      ? new URL(path, window.location.origin).toString()
-      : path;
+  const url = typeof window !== "undefined" ? new URL(path, window.location.origin).toString() : path;
   const caption = `${text} ${url}`;
   const file = `solarradar-${name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${format}.png`;
 
@@ -83,10 +80,7 @@ export function ShareSheet({
       const probe = new File([new Uint8Array(1)], "x.png", {
         type: "image/png",
       });
-      setCanFiles(
-        typeof navigator.canShare === "function" &&
-          navigator.canShare({ files: [probe] }),
-      );
+      setCanFiles(typeof navigator.canShare === "function" && navigator.canShare({ files: [probe] }));
     } catch {
       setCanFiles(false);
     }
@@ -123,8 +117,7 @@ export function ShareSheet({
       const f = await getFile();
       await navigator.share({ files: [f], text: caption, title: "SolarRadar" });
     } catch (e) {
-      if ((e as Error)?.name !== "AbortError")
-        flash("Couldn't share the image — try Download");
+      if ((e as Error)?.name !== "AbortError") flash("Couldn't share the image — try Download");
     }
   };
   // Desktop: put the picture itself on the clipboard, to paste into WhatsApp
@@ -185,12 +178,7 @@ export function ShareSheet({
 
   return (
     <>
-      <button
-        className={className}
-        type="button"
-        onClick={show}
-        aria-haspopup="dialog"
-      >
+      <button className={className} type="button" onClick={show} aria-haspopup="dialog">
         <svg
           width="14"
           height="14"
@@ -219,12 +207,7 @@ export function ShareSheet({
               <div className="share-body">
                 <div className="share-head">
                   <h2 id={titleId}>Share</h2>
-                  <button
-                    className="button ghost"
-                    type="button"
-                    onClick={close}
-                    aria-label="Close"
-                  >
+                  <button className="button ghost" type="button" onClick={close} aria-label="Close">
                     ✕
                   </button>
                 </div>
@@ -246,18 +229,12 @@ export function ShareSheet({
                   ))}
                 </div>
                 <p className="small faint" style={{ margin: "6px 0 10px" }}>
-                  {fmt.hint} · drawn live from NOAA, NASA and Open-Meteo data
-                  right now
+                  {fmt.hint} · drawn live from NOAA, NASA and Open-Meteo data right now
                 </p>
-                <div
-                  className="share-preview"
-                  style={{ aspectRatio: fmt.ratio }}
-                >
+                <div className="share-preview" style={{ aspectRatio: fmt.ratio }}>
                   {img !== "ok" && (
                     <span className="small faint" role="status">
-                      {img === "error"
-                        ? "The card couldn't be drawn right now (a data feed may be down)."
-                        : "Drawing the card…"}
+                      {img === "error" ? "The card couldn't be drawn right now (a data feed may be down)." : "Drawing the card…"}
                     </span>
                   )}
                   <img
@@ -271,17 +248,12 @@ export function ShareSheet({
                 </div>
                 {canFiles && (
                   <div className="share-native">
-                    <button
-                      className="button primary"
-                      type="button"
-                      onClick={shareImage}
-                      disabled={img !== "ok"}
-                    >
+                    <button className="button primary" type="button" onClick={shareImage} disabled={img !== "ok"}>
                       Share image to apps
                     </button>
                     <span className="small muted">
-                      Opens your device&apos;s share menu: WhatsApp, Telegram, Instagram and every other app you have, with this picture and the
-                      caption attached.
+                      Opens your device&apos;s share menu: WhatsApp, Telegram, Instagram and every other app you have, with this picture and the caption
+                      attached.
                     </span>
                   </div>
                 )}
@@ -291,42 +263,27 @@ export function ShareSheet({
                       Copy image
                     </button>
                   )}
-                  <button
-                    className={`button ${canFiles ? "" : "primary"}`}
-                    type="button"
-                    onClick={download}
-                    disabled={img !== "ok"}
-                  >
+                  <button className={`button ${canFiles ? "" : "primary"}`} type="button" onClick={download} disabled={img !== "ok"}>
                     Download
                   </button>
-                  <button
-                    className="button"
-                    type="button"
-                    onClick={() => copy(url, "Link")}
-                  >
+                  <button className="button" type="button" onClick={() => copy(url, "Link")}>
                     Copy link
                   </button>
-                  <button
-                    className="button"
-                    type="button"
-                    onClick={() => copy(caption, "Caption")}
-                  >
+                  <button className="button" type="button" onClick={() => copy(caption, "Caption")}>
                     Copy caption
                   </button>
                 </div>
                 <p className="small faint share-links-note">
-                  Link + preview: these send the link and caption; WhatsApp, Telegram, X and Facebook then show the wide card as the link
-                  preview.{canFiles ? " To attach the picture itself, use “Share image to apps”." : canCopyImg ? " To attach the picture itself, use “Copy image” and paste it." : ""}
+                  Link + preview: these send the link and caption; WhatsApp, Telegram, X and Facebook then show the wide card as the link preview.
+                  {canFiles
+                    ? " To attach the picture itself, use “Share image to apps”."
+                    : canCopyImg
+                      ? " To attach the picture itself, use “Copy image” and paste it."
+                      : ""}
                 </p>
                 <div className="share-links" aria-label="Post the link">
                   {links.map((l) => (
-                    <a
-                      key={l.name}
-                      className="chip"
-                      href={l.href}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
+                    <a key={l.name} className="chip" href={l.href} target="_blank" rel="noopener noreferrer">
                       {l.name}
                     </a>
                   ))}

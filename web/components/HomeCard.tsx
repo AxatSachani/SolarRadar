@@ -17,9 +17,7 @@ export function HomeCard() {
       /* storage blocked: show the "use my location" button */
     }
   }, []);
-  const href = home
-    ? `/?lat=${home.lat}&lon=${home.lon}&label=${encodeURIComponent(home.label.slice(0, 60))}#tonight`
-    : "/?locate=1#tonight";
+  const href = home ? `/?lat=${home.lat}&lon=${home.lon}&label=${encodeURIComponent(home.label.slice(0, 60))}#tonight` : "/?locate=1#tonight";
   return (
     <div className="place-card home">
       <span className="label">

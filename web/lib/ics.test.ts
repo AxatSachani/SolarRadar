@@ -6,7 +6,14 @@ test("iCalendar output is RFC 5545 shaped", () => {
   const out = ics(
     "Aurora · Tromsø",
     [
-      { uid: "a@x", start: new Date("2026-11-26T21:00:00Z"), end: new Date("2026-11-27T00:00:00Z"), summary: "Aurora possible, Kp 5; NOAA", description: "Line one\nline two, with comma", url: "https://x/aurora/tromso" },
+      {
+        uid: "a@x",
+        start: new Date("2026-11-26T21:00:00Z"),
+        end: new Date("2026-11-27T00:00:00Z"),
+        summary: "Aurora possible, Kp 5; NOAA",
+        description: "Line one\nline two, with comma",
+        url: "https://x/aurora/tromso",
+      },
       { uid: "b@x", start: new Date("2026-12-04T00:00:00Z"), end: new Date("2026-12-05T00:00:00Z"), allDay: true, summary: "Long range", description: "d" },
     ],
     new Date("2026-11-25T22:00:00Z"),

@@ -75,11 +75,7 @@ export function LookCompass({ target, moon }: { target: LookTarget; moon: Moon |
   const h = live === "on" && heading != null ? heading : 0;
   const t = target.compass === "overhead" ? null : turn(h, target.bearing);
   const instruction =
-    live !== "on" || t == null
-      ? null
-      : Math.abs(t) <= WEDGE
-        ? "You're facing it"
-        : `Turn ${Math.round(Math.abs(t) / 5) * 5}° ${t < 0 ? "left" : "right"}`;
+    live !== "on" || t == null ? null : Math.abs(t) <= WEDGE ? "You're facing it" : `Turn ${Math.round(Math.abs(t) / 5) * 5}° ${t < 0 ? "left" : "right"}`;
   const moonUp = moon && moon.altitude > 0;
 
   const say =
@@ -93,12 +89,7 @@ export function LookCompass({ target, moon }: { target: LookTarget; moon: Moon |
 
   return (
     <div className="look">
-      <svg
-        viewBox="0 0 200 200"
-        className="look-dial"
-        role="img"
-        aria-label={`Compass. ${say}${moonUp ? ` Moon ${compass16(moon!.azimuth)}.` : ""}`}
-      >
+      <svg viewBox="0 0 200 200" className="look-dial" role="img" aria-label={`Compass. ${say}${moonUp ? ` Moon ${compass16(moon!.azimuth)}.` : ""}`}>
         <circle cx="100" cy="100" r="94" className="look-ring" />
         <g style={{ transform: `rotate(${-h}deg)`, transformOrigin: "100px 100px", transition: live === "on" ? "transform 120ms linear" : undefined }}>
           {Array.from({ length: 16 }, (_, i) => {
@@ -178,8 +169,8 @@ export function LookCompass({ target, moon }: { target: LookTarget; moon: Moon |
           {live === "denied" && <span className="small faint">Motion access was declined; the dial shows north up.</span>}
         </div>
         <span className="provenance">
-          Direction from NOAA&apos;s OVATION model. Phone compasses use magnetic north and are often 15° or more off — use it to face
-          the right way, then scan the horizon.
+          Direction from NOAA&apos;s OVATION model. Phone compasses use magnetic north and are often 15° or more off — use it to face the right way, then scan
+          the horizon.
         </span>
       </div>
     </div>

@@ -3,16 +3,50 @@ import assert from "node:assert/strict";
 import { tonightHours } from "./hourly.ts";
 
 // Tromsø, a real winter night: dark ~15:00–07:00 UTC.
-const bin = (s: string, level: string, kp: number) => ({ start: s, end: new Date(Date.parse(s) + 3 * 3600_000).toISOString(), kp, kind: "predicted", darkMinutes: 180, level });
+const bin = (s: string, level: string, kp: number) => ({
+  start: s,
+  end: new Date(Date.parse(s) + 3 * 3600_000).toISOString(),
+  kp,
+  kind: "predicted",
+  darkMinutes: 180,
+  level,
+});
 const night = {
-  date: "2026-11-26", darkStart: "2026-11-26T15:00:00Z", darkEnd: "2026-11-27T07:00:00Z", darkHours: 16, noDarkness: false, maxKp: 4, level: "possible",
-  best: null, moonIllumination: 0.5, moonPhase: "", moonUpHours: 0, kpCoveredUntil: "",
-  bins: [bin("2026-11-26T18:00:00Z", "camera", 3), bin("2026-11-26T21:00:00Z", "possible", 4), bin("2026-11-27T00:00:00Z", "possible", 4), bin("2026-11-27T03:00:00Z", "camera", 3)],
+  date: "2026-11-26",
+  darkStart: "2026-11-26T15:00:00Z",
+  darkEnd: "2026-11-27T07:00:00Z",
+  darkHours: 16,
+  noDarkness: false,
+  maxKp: 4,
+  level: "possible",
+  best: null,
+  moonIllumination: 0.5,
+  moonPhase: "",
+  moonUpHours: 0,
+  kpCoveredUntil: "",
+  bins: [
+    bin("2026-11-26T18:00:00Z", "camera", 3),
+    bin("2026-11-26T21:00:00Z", "possible", 4),
+    bin("2026-11-27T00:00:00Z", "possible", 4),
+    bin("2026-11-27T03:00:00Z", "camera", 3),
+  ],
 } as never;
 const clouds = Array.from({ length: 30 }, (_, i) => {
   const t = Date.parse("2026-11-26T12:00:00Z") + i * 3600_000;
   const hr = new Date(t).getUTCHours();
-  return { time: new Date(t).toISOString(), total: hr === 1 ? 10 : 60, low: 0, mid: 0, high: 0, tempC: -4, feelsC: -9, windKmh: 5, gustKmh: 9, precipProb: 0, visKm: 30 };
+  return {
+    time: new Date(t).toISOString(),
+    total: hr === 1 ? 10 : 60,
+    low: 0,
+    mid: 0,
+    high: 0,
+    tempC: -4,
+    feelsC: -9,
+    windKmh: 5,
+    gustKmh: 9,
+    precipProb: 0,
+    visKm: 30,
+  };
 }) as never;
 
 test("tonight hour by hour", () => {

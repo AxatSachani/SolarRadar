@@ -80,14 +80,13 @@ function IncomingCard({ c, now }: { c: CME; now: Date | null }) {
       </div>
       <p>
         Modeled shock arrival <strong>{formatUTC(c.earthArrival!, now ?? undefined)}</strong> (typical error ±10 h)
-        {c.earthGlancing ? ", as a glancing blow" : ""}.{kpr && ` The model run estimates ${kpr} at impact.`} Launched{" "}
-        {formatUTC(c.start, now ?? undefined)}
+        {c.earthGlancing ? ", as a glancing blow" : ""}.{kpr && ` The model run estimates ${kpr} at impact.`} Launched {formatUTC(c.start, now ?? undefined)}
         {c.speed != null ? ` at ${Math.round(c.speed)} km/s` : ""}.
       </p>
       <ArrivalWindow c={c} now={now} />
       <p className="provenance">
-        A modeled CME arrival is not a storm guarantee: what matters is whether its magnetic field points south when it arrives.
-        Watch Bz in the solar wind panel once it reaches L1.{" "}
+        A modeled CME arrival is not a storm guarantee: what matters is whether its magnetic field points south when it arrives. Watch Bz in the solar wind
+        panel once it reaches L1.{" "}
         <a href={c.link} target="_blank" rel="noreferrer">
           DONKI record
         </a>
@@ -138,7 +137,11 @@ function EnlilPlayer() {
     <div className="panel" ref={lazy}>
       <div className="panel-head">
         <h3>WSA-Enlil solar wind model</h3>
-        {f && <span className={`chip ${isFuture ? "warn" : ""}`}>{isFuture ? "forecast" : "past"} · {formatUTC(f.time)}</span>}
+        {f && (
+          <span className={`chip ${isFuture ? "warn" : ""}`}>
+            {isFuture ? "forecast" : "past"} · {formatUTC(f.time)}
+          </span>
+        )}
       </div>
       {f ? (
         <>
@@ -166,10 +169,9 @@ function EnlilPlayer() {
             </span>
           </div>
           <p className="provenance" style={{ marginTop: 8 }}>
-            NOAA SWPC run of the WSA-Enlil model. Top row: solar wind density; bottom row: speed. Left: the ecliptic seen from
-            above (Sun at the centre, Earth on the right); middle: edge-on; right: the model&apos;s values at Earth and STEREO-A,
-            with the frame time marked. A CME shows as a bright arc moving outward. Frames after now are a forecast; every 3rd hourly
-            frame shown.
+            NOAA SWPC run of the WSA-Enlil model. Top row: solar wind density; bottom row: speed. Left: the ecliptic seen from above (Sun at the centre, Earth
+            on the right); middle: edge-on; right: the model&apos;s values at Earth and STEREO-A, with the frame time marked. A CME shows as a bright arc moving
+            outward. Frames after now are a forecast; every 3rd hourly frame shown.
           </p>
         </>
       ) : (

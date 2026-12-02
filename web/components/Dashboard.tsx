@@ -2,16 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
-import type {
-  AuroraGridResponse,
-  AuroraPointResponse,
-  KpResponse,
-  Now,
-  OutlookResponse,
-  RegionsResponse,
-  SightingCell,
-  SightingsResponse,
-} from "@/lib/types";
+import type { AuroraGridResponse, AuroraPointResponse, KpResponse, Now, OutlookResponse, RegionsResponse, SightingCell, SightingsResponse } from "@/lib/types";
 import { formatLat, formatLon, formatUTC, roundCoord } from "@/lib/format";
 import { decodeGrid } from "@/lib/auroraMap";
 import { useResource } from "@/lib/useResource";
@@ -64,15 +55,7 @@ function save(key: string, value: unknown) {
   }
 }
 
-export function Dashboard({
-  initialNow,
-  initialKp,
-  loadError,
-}: {
-  initialNow: Now | null;
-  initialKp: KpResponse | null;
-  loadError: string | null;
-}) {
+export function Dashboard({ initialNow, initialKp, loadError }: { initialNow: Now | null; initialKp: KpResponse | null; loadError: string | null }) {
   const [theme, setTheme] = useState<"night" | "red">("night");
   const [place, setPlace] = useState<SelectedPlace | null>(null);
   // The device's own location (whole degrees, this browser only), kept apart
@@ -98,14 +81,16 @@ export function Dashboard({
             lon: qLon,
             // A shared or alert link may carry its place name (sanitized, capped).
             label:
-              (qs.get("label") ?? "").replace(/[^\p{L}\p{N} ,.'()°-]/gu, "").slice(0, 60).trim() ||
-              `Place near ${formatLat(qLat)} ${formatLon(qLon)}`,
+              (qs.get("label") ?? "")
+                .replace(/[^\p{L}\p{N} ,.'()°-]/gu, "")
+                .slice(0, 60)
+                .trim() || `Place near ${formatLat(qLat)} ${formatLon(qLon)}`,
             via: "link" as const,
           }
         : null;
     const p = c
       ? { lat: Math.round(c.lat), lon: Math.round(c.lon), label: `${c.name}, ${c.region}`, tz: c.tz, region: c.region, via: "city" as const }
-      : fromLink ?? load<SelectedPlace>("sr.place");
+      : (fromLink ?? load<SelectedPlace>("sr.place"));
     if (p && Number.isInteger(p.lat) && Number.isInteger(p.lon) && typeof p.label === "string") setPlace(p);
     if (load<string>("sr.theme") === "red") setTheme("red");
     const h = load<SelectedPlace>("sr.home");
@@ -323,14 +308,12 @@ export function Dashboard({
           <div className="unavailable" role="alert">
             <h1 style={{ fontSize: "var(--step-2)", marginBottom: 8 }}>Live data is unavailable right now</h1>
             <p>
-              {loadError ?? "The data service didn't respond."} SolarRadar never shows estimated or placeholder values in place
-              of real measurements, so there is nothing to display until the connection recovers. This page retries every
-              minute.
+              {loadError ?? "The data service didn't respond."} SolarRadar never shows estimated or placeholder values in place of real measurements, so there
+              is nothing to display until the connection recovers. This page retries every minute.
             </p>
             {process.env.NODE_ENV === "development" && (
               <p className="notice">
-                Developer note: the Go data service isn&apos;t answering on port 8080. Start it with <code>make ingest</code> (or{" "}
-                <code>make dev</code>).
+                Developer note: the Go data service isn&apos;t answering on port 8080. Start it with <code>make ingest</code> (or <code>make dev</code>).
               </p>
             )}
           </div>
@@ -377,8 +360,8 @@ export function Dashboard({
         {(!online || oldSnapshot) && (
           <div className="offline" role="status">
             {!online ? "You're offline. " : "Couldn't refresh. "}
-            Showing the last data received, from {formatUTC(data.generatedAt, now ?? undefined)} ({Math.round(snapshotAgeMin)} min ago);
-            every value shows its own time. It refreshes automatically when the connection is back.
+            Showing the last data received, from {formatUTC(data.generatedAt, now ?? undefined)} ({Math.round(snapshotAgeMin)} min ago); every value shows its
+            own time. It refreshes automatically when the connection is back.
           </div>
         )}
         {banner && (
@@ -390,7 +373,6 @@ export function Dashboard({
             <span className="small muted cme-alert-body">{banner.body}</span>
           </a>
         )}
-
 
         {route.view === "tonight" && (
           <>
@@ -443,7 +425,15 @@ export function Dashboard({
                 />
               </div>
             </section>
-            <ExploreCards data={data} outlook={place ? outlookData : null} cells={cells} forecastTime={grid.data?.forecastTime ?? null} tz={place?.tz} now={now} onRoute={go} />
+            <ExploreCards
+              data={data}
+              outlook={place ? outlookData : null}
+              cells={cells}
+              forecastTime={grid.data?.forecastTime ?? null}
+              tz={place?.tz}
+              now={now}
+              onRoute={go}
+            />
           </>
         )}
 
@@ -455,9 +445,8 @@ export function Dashboard({
               title="Where is the aurora right now?"
               lede={
                 <>
-                  NOAA&apos;s live aurora model on a polar map or a 3-D globe, with the places where it&apos;s possible right now. Replay the
-                  last 6 hours, try “what if Kp were…”, or tap anywhere to check that spot.{" "}
-                  <a href="/learn/aurora-forecast">How the forecast works</a>
+                  NOAA&apos;s live aurora model on a polar map or a 3-D globe, with the places where it&apos;s possible right now. Replay the last 6 hours, try
+                  “what if Kp were…”, or tap anywhere to check that spot. <a href="/learn/aurora-forecast">How the forecast works</a>
                 </>
               }
             />
@@ -527,7 +516,14 @@ export function Dashboard({
                 route.sub === "cme" ? (
                   <ShareSheet kind="cme" path="/#space/cme" name="cme" text={cmeCaption(data)} label="Share CME countdown" />
                 ) : (
-                  <ShareSheet kind="space" path={`/#space/${route.sub ?? "chain"}`} name="space-weather" text={spaceCaption(data)} defaultFormat="square" label="Share" />
+                  <ShareSheet
+                    kind="space"
+                    path={`/#space/${route.sub ?? "chain"}`}
+                    name="space-weather"
+                    text={spaceCaption(data)}
+                    defaultFormat="square"
+                    label="Share"
+                  />
                 )
               }
             />
@@ -612,12 +608,18 @@ function stormBanner(data: Now, now: Date | null) {
 function spaceCaption(d: Now) {
   const k = d.kpEstimate.latest ?? d.kp.latest;
   const sw = d.solarWind;
-  const parts = [k ? `Kp ${k.kp.toFixed(1)} now` : null, sw.bzGsm != null ? `Bz ${sw.bzGsm.toFixed(1)} nT` : null, sw.speed != null ? `solar wind ${Math.round(sw.speed)} km/s` : null].filter(Boolean);
+  const parts = [
+    k ? `Kp ${k.kp.toFixed(1)} now` : null,
+    sw.bzGsm != null ? `Bz ${sw.bzGsm.toFixed(1)} nT` : null,
+    sw.speed != null ? `solar wind ${Math.round(sw.speed)} km/s` : null,
+  ].filter(Boolean);
   return `Space weather right now: ${parts.join(", ") || "live NOAA data"}.`;
 }
 
 function cmeCaption(d: Now) {
-  const c = (d.cmes?.earthDirected ?? []).filter((x) => x.earthArrival && Date.parse(x.earthArrival) > Date.now()).sort((a, b) => Date.parse(a.earthArrival!) - Date.parse(b.earthArrival!))[0];
+  const c = (d.cmes?.earthDirected ?? [])
+    .filter((x) => x.earthArrival && Date.parse(x.earthArrival) > Date.now())
+    .sort((a, b) => Date.parse(a.earthArrival!) - Date.parse(b.earthArrival!))[0];
   return c
     ? `A CME is modeled to reach Earth ${new Date(c.earthArrival!).toUTCString().slice(0, 22)} UTC (±10 h, NASA WSA-Enlil). Countdown:`
     : "No Earth-directed CME is modeled right now. Live CME tracker:";
@@ -628,7 +630,16 @@ const SPACE_TITLES: Record<SpaceSub, { title: string; lede: string }> = {
     title: "From the Sun to your sky",
     lede: "Aurora is the end of a chain: the Sun releases plasma, the solar wind carries it past a monitor 1.5 million km away, and if its magnetic field points south it couples into Earth's. Every link, measured now.",
   },
-  sun: { title: "The Sun right now", lede: "NASA's Solar Dynamics Observatory every 15 minutes, NOAA's numbered sunspot regions, flare odds and the last week of flares." },
-  cme: { title: "Coronal mass ejections", lede: "Billion-ton clouds of plasma behind the biggest storms. NASA tracks each one; the WSA-Enlil model forecasts if and when it reaches Earth." },
-  field: { title: "Instruments", lede: "The raw measurements behind every forecast: Kp, solar wind, magnetic field, auroral power, Dst and protons. Hover or touch a chart for exact values." },
+  sun: {
+    title: "The Sun right now",
+    lede: "NASA's Solar Dynamics Observatory every 15 minutes, NOAA's numbered sunspot regions, flare odds and the last week of flares.",
+  },
+  cme: {
+    title: "Coronal mass ejections",
+    lede: "Billion-ton clouds of plasma behind the biggest storms. NASA tracks each one; the WSA-Enlil model forecasts if and when it reaches Earth.",
+  },
+  field: {
+    title: "Instruments",
+    lede: "The raw measurements behind every forecast: Kp, solar wind, magnetic field, auroral power, Dst and protons. Hover or touch a chart for exact values.",
+  },
 };

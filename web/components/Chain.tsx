@@ -114,7 +114,9 @@ export function Chain({ data, regions, now }: { data: Now; regions: RegionsRespo
             <dt>CMEs, last 7 days</dt>
             <dd>{data.cmes.status !== "down" ? data.cmes.count7d : "—"}</dd>
           </dl>
-          <span className="asof">GOES-{data.xray.satellite} · {data.xray.time ? formatUTC(data.xray.time, now ?? undefined) : ""}</span>
+          <span className="asof">
+            GOES-{data.xray.satellite} · {data.xray.time ? formatUTC(data.xray.time, now ?? undefined) : ""}
+          </span>
         </section>
 
         <section className="stage" aria-labelledby="st-2">
@@ -129,10 +131,10 @@ export function Chain({ data, regions, now }: { data: Now; regions: RegionsRespo
           <p className="say">{windSay}</p>
           {d.shock && (
             <p className="small" style={{ color: "var(--aurora-high)" }} role="note">
-              <Icon name="zap" size={14} /> Possible shock at L1 {formatUTC(d.shock.time, now ?? undefined)}: speed {d.shock.speedBefore}→{d.shock.speedAfter} km/s, density
-              ×{d.shock.densityRatio}, field ×{d.shock.btRatio}
-              {now && Date.parse(d.shock.arrivesAt) > now.getTime() ? ` — reaches Earth ≈ ${formatUTC(d.shock.arrivesAt, now)}` : ""}. Automatic
-              detection: often a CME arriving; watch Bz.
+              <Icon name="zap" size={14} /> Possible shock at L1 {formatUTC(d.shock.time, now ?? undefined)}: speed {d.shock.speedBefore}→{d.shock.speedAfter}{" "}
+              km/s, density ×{d.shock.densityRatio}, field ×{d.shock.btRatio}
+              {now && Date.parse(d.shock.arrivesAt) > now.getTime() ? ` — reaches Earth ≈ ${formatUTC(d.shock.arrivesAt, now)}` : ""}. Automatic detection:
+              often a CME arriving; watch Bz.
             </p>
           )}
           <div style={{ display: "flex", gap: 14, alignItems: "center" }}>
@@ -155,7 +157,9 @@ export function Chain({ data, regions, now }: { data: Now; regions: RegionsRespo
                 : `This parcel reached Earth ≈ ${relativeTime(d.arrivesAt, now!)}.`
               : ""}
           </p>
-          <span className="asof">{sw.spacecraft} · measured {sw.plasmaTime ? formatUTC(sw.plasmaTime, now ?? undefined) : "—"} · ETA ≈ 1.5 million km ÷ speed</span>
+          <span className="asof">
+            {sw.spacecraft} · measured {sw.plasmaTime ? formatUTC(sw.plasmaTime, now ?? undefined) : "—"} · ETA ≈ 1.5 million km ÷ speed
+          </span>
         </section>
 
         <section className="stage" aria-labelledby="st-3">
@@ -206,7 +210,9 @@ export function Chain({ data, regions, now }: { data: Now; regions: RegionsRespo
             <dt>NOAA G-scale today</dt>
             <dd>{data.scales.days?.find((x) => x.offset === 0)?.g != null ? `G${data.scales.days.find((x) => x.offset === 0)!.g}` : "—"}</dd>
           </dl>
-          <span className="asof">OVATION Prime power, valid {data.hemiPower.forecastTime ? formatUTC(data.hemiPower.forecastTime, now ?? undefined) : "—"}</span>
+          <span className="asof">
+            OVATION Prime power, valid {data.hemiPower.forecastTime ? formatUTC(data.hemiPower.forecastTime, now ?? undefined) : "—"}
+          </span>
         </section>
       </div>
     </>
@@ -234,8 +240,12 @@ function ClockDial({ by, bz }: { by: number | null; bz: number | null }) {
       <path d={`M${c - r} ${c} A${r} ${r} 0 0 0 ${c + r} ${c} Z`} fill={south ? "color-mix(in srgb, var(--aurora) 14%, transparent)" : "transparent"} />
       <circle cx={c} cy={c} r={r} fill="none" stroke="var(--line-2)" />
       <line x1={c - r} x2={c + r} y1={c} y2={c} stroke="var(--line)" />
-      <text x={c} y={9} textAnchor="middle" style={{ fontSize: 9, fill: "var(--text-3)", fontFamily: "var(--mono)" }}>N</text>
-      <text x={c} y={size - 1} textAnchor="middle" style={{ fontSize: 9, fill: "var(--text-3)", fontFamily: "var(--mono)" }}>S</text>
+      <text x={c} y={9} textAnchor="middle" style={{ fontSize: 9, fill: "var(--text-3)", fontFamily: "var(--mono)" }}>
+        N
+      </text>
+      <text x={c} y={size - 1} textAnchor="middle" style={{ fontSize: 9, fill: "var(--text-3)", fontFamily: "var(--mono)" }}>
+        S
+      </text>
       <line x1={c} y1={c} x2={x} y2={y} stroke={south ? "var(--aurora)" : "var(--text-2)"} strokeWidth="2.5" strokeLinecap="round" />
       <circle cx={x} cy={y} r="3" fill={south ? "var(--aurora)" : "var(--text-2)"} />
     </svg>

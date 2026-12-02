@@ -274,16 +274,25 @@ export function SolarWindStream(props: Props) {
       <canvas ref={ref} role="img" aria-label={label} />
       <figcaption className="windstream-key">
         <span>
-          <i className="k-dot" /> particles: speed ∝ {p.speed != null ? `${Math.round(p.speed)} km/s` : "—"}, number ∝ {p.density != null ? `${p.density.toFixed(1)} p/cm³` : "—"}
+          <i className="k-dot" /> particles: speed ∝ {p.speed != null ? `${Math.round(p.speed)} km/s` : "—"}, number ∝{" "}
+          {p.density != null ? `${p.density.toFixed(1)} p/cm³` : "—"}
         </span>
         <span>
-          <i className={`k-arrow${p.bz != null && p.bz < 0 ? " south" : ""}`} /> field direction (By, Bz){p.bz != null ? `: Bz ${p.bz.toFixed(1)} nT ${p.bz < 0 ? "south" : "north"}` : ""}
+          <i className={`k-arrow${p.bz != null && p.bz < 0 ? " south" : ""}`} /> field direction (By, Bz)
+          {p.bz != null ? `: Bz ${p.bz.toFixed(1)} nT ${p.bz < 0 ? "south" : "north"}` : ""}
         </span>
         <span>
-          <i className="k-ring" /> glow at Earth: coupling {p.coupling != null ? p.coupling.toFixed(1) : "—"} · aurora power {p.power != null ? `${Math.round(p.power)} GW` : "—"}
+          <i className="k-ring" /> glow at Earth: coupling {p.coupling != null ? p.coupling.toFixed(1) : "—"} · aurora power{" "}
+          {p.power != null ? `${Math.round(p.power)} GW` : "—"}
         </span>
         <span className="faint">
-          Motion is scaled to fit; distances not to scale.{p.stale && (<> <Icon name="warn" size={12} /> Some measurements are out of date.</>)}
+          Motion is scaled to fit; distances not to scale.
+          {p.stale && (
+            <>
+              {" "}
+              <Icon name="warn" size={12} /> Some measurements are out of date.
+            </>
+          )}
         </span>
       </figcaption>
     </figure>

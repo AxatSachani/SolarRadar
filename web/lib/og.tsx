@@ -14,8 +14,18 @@ const FONT_DIR = join(process.cwd(), "node_modules/@fontsource/atkinson-hyperleg
 let fonts: Promise<{ name: string; data: Buffer; weight: 400 | 700; style: "normal" }[]> | null = null;
 export function loadFonts() {
   fonts ??= Promise.all([
-    readFile(join(FONT_DIR, "atkinson-hyperlegible-latin-400-normal.woff")).then((data) => ({ name: "Atkinson", data, weight: 400 as const, style: "normal" as const })),
-    readFile(join(FONT_DIR, "atkinson-hyperlegible-latin-700-normal.woff")).then((data) => ({ name: "Atkinson", data, weight: 700 as const, style: "normal" as const })),
+    readFile(join(FONT_DIR, "atkinson-hyperlegible-latin-400-normal.woff")).then((data) => ({
+      name: "Atkinson",
+      data,
+      weight: 400 as const,
+      style: "normal" as const,
+    })),
+    readFile(join(FONT_DIR, "atkinson-hyperlegible-latin-700-normal.woff")).then((data) => ({
+      name: "Atkinson",
+      data,
+      weight: 700 as const,
+      style: "normal" as const,
+    })),
   ]);
   return fonts;
 }
@@ -110,68 +120,66 @@ export async function renderCard({
   const color = LEVEL_COLOR[level];
   const R = 230;
   return new ImageResponse(
-    (
-      <div style={{ width: "100%", height: "100%", display: "flex", background: "#010306", color: "#d6f7ff", fontFamily: "Atkinson", padding: 56 }}>
-        <div style={{ display: "flex", flexDirection: "column", flex: 1, paddingRight: 40 }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 14, fontSize: 26, fontWeight: 700 }}>
-            <svg width="34" height="34" viewBox="0 0 24 24">
-              <circle cx="12" cy="12" r="10.5" fill="none" stroke="#e1e7f0" strokeOpacity="0.35" />
-              <path d="M12 12 L12 1.5 A10.5 10.5 0 0 1 21.6 7.7 Z" fill="#39ff88" />
-              <circle cx="12" cy="12" r="1.6" fill="#e1e7f0" />
-            </svg>
-            SolarRadar
-          </div>
-          <div style={{ display: "flex", marginTop: 44, fontSize: 24, color: "#7ba6b3", letterSpacing: 2, textTransform: "uppercase" }}>{kicker}</div>
-          <div style={{ display: "flex", marginTop: 12, fontSize: call ? 54 : 60, fontWeight: 700, lineHeight: 1.05 }}>{title}</div>
-          <div style={{ display: "flex", marginTop: call ? 20 : 26, gap: 12, flexWrap: "wrap" }}>
-            <div style={{ display: "flex", border: `3px solid ${color}`, color, borderRadius: 999, padding: "8px 24px", fontSize: 34, fontWeight: 700 }}>
-              {levelText}
-            </div>
-            {call ? (
-              <div
-                style={{
-                  display: "flex",
-                  background: LEVEL_COLOR[call.level],
-                  color: "#05070c",
-                  borderRadius: 999,
-                  padding: "6px 22px",
-                  fontSize: 30,
-                  fontWeight: 700,
-                }}
-              >
-                {call.text}
-              </div>
-            ) : null}
-          </div>
-          <div style={{ display: "flex", gap: 36, marginTop: "auto", paddingTop: 20 }}>
-            {stats.map((s) => (
-              <div key={s.label} style={{ display: "flex", flexDirection: "column" }}>
-                <div style={{ fontSize: 20, color: "#7ba6b3" }}>{s.label}</div>
-                <div style={{ fontSize: 36, fontWeight: 700 }}>{s.value}</div>
-              </div>
-            ))}
-          </div>
-          <div style={{ display: "flex", marginTop: 22, fontSize: 19, color: "#7ba6b3" }}>{footer}</div>
-        </div>
-        <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center" }}>
-          <svg width={R * 2} height={R * 2} viewBox={`0 0 ${R * 2} ${R * 2}`}>
-            <circle cx={R} cy={R} r={R} fill="#04121a" stroke="#1b4855" strokeWidth="2" />
-            {land ? <path d={land} fill="#0d2f3a" stroke="#2f7d91" strokeWidth="1" /> : null}
-            {[50, 60, 70, 80].map((a) => (
-              <circle key={a} cx={R} cy={R} r={((90 - a) / 50) * R} fill="none" stroke="#1b4855" strokeWidth="1.2" />
-            ))}
-            {oval ? <path d={oval.faint} fill="#39ff88" fillOpacity="0.32" /> : null}
-            {oval ? <path d={oval.main} fill="#39ff88" fillOpacity="0.9" /> : null}
-            {/* Mask everything outside the disc (satori has no clip paths). */}
-            <circle cx={R} cy={R} r={R * 1.5} fill="none" stroke="#010306" strokeWidth={R} />
-            <circle cx={R} cy={R} r={R - 1} fill="none" stroke="#1b4855" strokeWidth="2" />
+    <div style={{ width: "100%", height: "100%", display: "flex", background: "#010306", color: "#d6f7ff", fontFamily: "Atkinson", padding: 56 }}>
+      <div style={{ display: "flex", flexDirection: "column", flex: 1, paddingRight: 40 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 14, fontSize: 26, fontWeight: 700 }}>
+          <svg width="34" height="34" viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="10.5" fill="none" stroke="#e1e7f0" strokeOpacity="0.35" />
+            <path d="M12 12 L12 1.5 A10.5 10.5 0 0 1 21.6 7.7 Z" fill="#39ff88" />
+            <circle cx="12" cy="12" r="1.6" fill="#e1e7f0" />
           </svg>
-          <div style={{ display: "flex", marginTop: 12, fontSize: 18, color: "#7ba6b3" }}>
-            {oval == null ? "aurora model unavailable" : "NOAA OVATION · northern oval now · faint 5–9%, bright 10%+"}
+          SolarRadar
+        </div>
+        <div style={{ display: "flex", marginTop: 44, fontSize: 24, color: "#7ba6b3", letterSpacing: 2, textTransform: "uppercase" }}>{kicker}</div>
+        <div style={{ display: "flex", marginTop: 12, fontSize: call ? 54 : 60, fontWeight: 700, lineHeight: 1.05 }}>{title}</div>
+        <div style={{ display: "flex", marginTop: call ? 20 : 26, gap: 12, flexWrap: "wrap" }}>
+          <div style={{ display: "flex", border: `3px solid ${color}`, color, borderRadius: 999, padding: "8px 24px", fontSize: 34, fontWeight: 700 }}>
+            {levelText}
           </div>
+          {call ? (
+            <div
+              style={{
+                display: "flex",
+                background: LEVEL_COLOR[call.level],
+                color: "#05070c",
+                borderRadius: 999,
+                padding: "6px 22px",
+                fontSize: 30,
+                fontWeight: 700,
+              }}
+            >
+              {call.text}
+            </div>
+          ) : null}
+        </div>
+        <div style={{ display: "flex", gap: 36, marginTop: "auto", paddingTop: 20 }}>
+          {stats.map((s) => (
+            <div key={s.label} style={{ display: "flex", flexDirection: "column" }}>
+              <div style={{ fontSize: 20, color: "#7ba6b3" }}>{s.label}</div>
+              <div style={{ fontSize: 36, fontWeight: 700 }}>{s.value}</div>
+            </div>
+          ))}
+        </div>
+        <div style={{ display: "flex", marginTop: 22, fontSize: 19, color: "#7ba6b3" }}>{footer}</div>
+      </div>
+      <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center" }}>
+        <svg width={R * 2} height={R * 2} viewBox={`0 0 ${R * 2} ${R * 2}`}>
+          <circle cx={R} cy={R} r={R} fill="#04121a" stroke="#1b4855" strokeWidth="2" />
+          {land ? <path d={land} fill="#0d2f3a" stroke="#2f7d91" strokeWidth="1" /> : null}
+          {[50, 60, 70, 80].map((a) => (
+            <circle key={a} cx={R} cy={R} r={((90 - a) / 50) * R} fill="none" stroke="#1b4855" strokeWidth="1.2" />
+          ))}
+          {oval ? <path d={oval.faint} fill="#39ff88" fillOpacity="0.32" /> : null}
+          {oval ? <path d={oval.main} fill="#39ff88" fillOpacity="0.9" /> : null}
+          {/* Mask everything outside the disc (satori has no clip paths). */}
+          <circle cx={R} cy={R} r={R * 1.5} fill="none" stroke="#010306" strokeWidth={R} />
+          <circle cx={R} cy={R} r={R - 1} fill="none" stroke="#1b4855" strokeWidth="2" />
+        </svg>
+        <div style={{ display: "flex", marginTop: 12, fontSize: 18, color: "#7ba6b3" }}>
+          {oval == null ? "aurora model unavailable" : "NOAA OVATION · northern oval now · faint 5–9%, bright 10%+"}
         </div>
       </div>
-    ),
+    </div>,
     { ...OG_SIZE, fonts: await loadFonts() },
   );
 }

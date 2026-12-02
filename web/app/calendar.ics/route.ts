@@ -24,7 +24,11 @@ export async function GET(req: Request) {
   }
   const la = Math.round(lat);
   const lo = Math.round(lon);
-  const label = (q.get("label") ?? "").replace(/[^\p{L}\p{N} ,.'()-]/gu, "").slice(0, 60).trim() || `${la}°, ${lo}°`;
+  const label =
+    (q.get("label") ?? "")
+      .replace(/[^\p{L}\p{N} ,.'()-]/gu, "")
+      .slice(0, 60)
+      .trim() || `${la}°, ${lo}°`;
   const min = RANK[q.get("min") ?? "possible"] ?? 2;
 
   const [out, month] = await Promise.all([
@@ -45,7 +49,7 @@ export async function GET(req: Request) {
       const s = Math.max(cur.start, n.darkStart ? Date.parse(n.darkStart) : cur.start);
       const e = Math.min(cur.end, n.darkEnd ? Date.parse(n.darkEnd) : cur.end);
       if (e > s) {
-        const level = cur.kp >= (o!.kpNeeded + 1) ? "good chance" : cur.kp >= o!.kpNeeded ? "possible" : "camera only";
+        const level = cur.kp >= o!.kpNeeded + 1 ? "good chance" : cur.kp >= o!.kpNeeded ? "possible" : "camera only";
         const cloud = o!.clouds?.nights[n.date];
         events.push({
           uid: `night-${n.date}-${new Date(s).toISOString().slice(11, 13)}-${la}-${lo}@allinoneradar.com`,

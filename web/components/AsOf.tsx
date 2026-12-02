@@ -18,7 +18,11 @@ export function AsOf({
   source?: string;
 }) {
   if (status === "down" || !time) {
-    return <span className="asof down"><Icon name="warn" size={12} /> Unavailable: no recent data from the source</span>;
+    return (
+      <span className="asof down">
+        <Icon name="warn" size={12} /> Unavailable: no recent data from the source
+      </span>
+    );
   }
   const rel = now ? ` (${relativeTime(time, now)})` : "";
   if (status === "stale") {

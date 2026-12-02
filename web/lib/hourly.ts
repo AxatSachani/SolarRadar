@@ -48,12 +48,7 @@ export function tonightHours(nowMs: number, night: Night | null, clouds: CloudHo
   let best: Hour | null = null;
   for (const h of out) {
     if (h.sky !== "dark" || !h.bin || (RANK[h.bin.level] ?? 0) < 1) continue;
-    if (
-      !best ||
-      RANK[h.bin.level] > RANK[best.bin!.level] ||
-      (RANK[h.bin.level] === RANK[best.bin!.level] && (h.cloud ?? 101) < (best.cloud ?? 101))
-    )
-      best = h;
+    if (!best || RANK[h.bin.level] > RANK[best.bin!.level] || (RANK[h.bin.level] === RANK[best.bin!.level] && (h.cloud ?? 101) < (best.cloud ?? 101))) best = h;
   }
   if (best) best.best = true;
   return out;

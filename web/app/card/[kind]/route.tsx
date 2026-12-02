@@ -15,7 +15,11 @@ export async function GET(req: Request, { params }: { params: Promise<{ kind: st
   try {
     const lat = q.has("lat") ? Number(q.get("lat")) : undefined;
     const lon = q.has("lon") ? Number(q.get("lon")) : undefined;
-    const label = q.get("label")?.replace(/[^\p{L}\p{N} ,.'()-]/gu, "").slice(0, 40) ?? null;
+    const label =
+      q
+        .get("label")
+        ?.replace(/[^\p{L}\p{N} ,.'()-]/gu, "")
+        .slice(0, 40) ?? null;
     if (kind === "place") {
       const d = await placeCard({ city: q.get("city"), lat, lon, label });
       if (d) res = await placeImage(d, f, host);

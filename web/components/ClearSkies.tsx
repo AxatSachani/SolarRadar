@@ -69,21 +69,36 @@ export function ClearSkies({ place, onPick }: { place: SelectedPlace; onPick: (p
             <circle cx={S / 2} cy={S / 2} r={S / 2 - 6} fill="none" stroke="var(--line-2)" />
             <circle cx={S / 2} cy={S / 2} r={(S / 2 - 26) / 2} fill="none" stroke="var(--line)" strokeDasharray="2 3" />
             {["N", "E", "S", "W"].map((c, i) => (
-              <text key={c} x={S / 2 + Math.sin((i * Math.PI) / 2) * (S / 2 - 14)} y={S / 2 - Math.cos((i * Math.PI) / 2) * (S / 2 - 14) + 4} textAnchor="middle" style={{ fontSize: 10, fill: "var(--text-3)", fontFamily: "var(--mono)" }}>
+              <text
+                key={c}
+                x={S / 2 + Math.sin((i * Math.PI) / 2) * (S / 2 - 14)}
+                y={S / 2 - Math.cos((i * Math.PI) / 2) * (S / 2 - 14) + 4}
+                textAnchor="middle"
+                style={{ fontSize: 10, fill: "var(--text-3)", fontFamily: "var(--mono)" }}
+              >
                 {c}
               </text>
             ))}
-            {best && (
-              <line x1={S / 2} y1={S / 2} x2={pos(best).x} y2={pos(best).y} stroke="var(--aurora)" strokeWidth="1.5" strokeDasharray="4 3" />
-            )}
+            {best && <line x1={S / 2} y1={S / 2} x2={pos(best).x} y2={pos(best).y} stroke="var(--aurora)" strokeWidth="1.5" strokeDasharray="4 3" />}
             {d.points.map((p) => {
               const { x, y } = pos(p);
               const c = p.cloudDark;
               const isBest = best === p;
               return (
-                <g key={`${p.lat},${p.lon}`} style={{ cursor: "pointer" }} onClick={() => onPick({ lat: p.lat, lon: p.lon, label: `near ${formatLat(p.lat)} ${formatLon(p.lon)}` })}>
+                <g
+                  key={`${p.lat},${p.lon}`}
+                  style={{ cursor: "pointer" }}
+                  onClick={() => onPick({ lat: p.lat, lon: p.lon, label: `near ${formatLat(p.lat)} ${formatLon(p.lon)}` })}
+                >
                   <title>{`${p.isCenter ? "Here" : `${dist(p.km)} ${p.compass}`}: ${c != null ? `${c}% cloud` : "no forecast"} · needs Kp ${p.reachable ? kpThirds(p.kpNeeded) : ">9"}`}</title>
-                  <circle cx={x} cy={y} r={p.isCenter ? 15 : 13} fill={c == null ? "transparent" : `rgba(160,175,200,${0.12 + (c / 100) * 0.6})`} stroke={isBest ? "var(--aurora)" : p.isCenter ? "var(--accent)" : "var(--line-2)"} strokeWidth={isBest || p.isCenter ? 2 : 1} />
+                  <circle
+                    cx={x}
+                    cy={y}
+                    r={p.isCenter ? 15 : 13}
+                    fill={c == null ? "transparent" : `rgba(160,175,200,${0.12 + (c / 100) * 0.6})`}
+                    stroke={isBest ? "var(--aurora)" : p.isCenter ? "var(--accent)" : "var(--line-2)"}
+                    strokeWidth={isBest || p.isCenter ? 2 : 1}
+                  />
                   <text x={x} y={y + 3.5} textAnchor="middle" style={{ fontSize: 9.5, fill: "var(--text)", fontFamily: "var(--mono)" }}>
                     {c != null ? `${c}` : "–"}
                   </text>
@@ -98,8 +113,7 @@ export function ClearSkies({ place, onPick }: { place: SelectedPlace; onPick: (p
                   <strong>
                     Head ~{dist(best.km)} {best.compass}
                   </strong>{" "}
-                  (around {formatLat(best.lat)} {formatLon(best.lon)}): <strong>{best.cloudDark}% cloud</strong> forecast vs{" "}
-                  {center.cloudDark}% here
+                  (around {formatLat(best.lat)} {formatLon(best.lon)}): <strong>{best.cloudDark}% cloud</strong> forecast vs {center.cloudDark}% here
                   {best.kpNeeded < center.kpNeeded - 0.2 && best.reachable
                     ? `, and it needs only Kp ${kpThirds(best.kpNeeded)} instead of ${kpThirds(center.kpNeeded)}`
                     : ""}
@@ -109,7 +123,13 @@ export function ClearSkies({ place, onPick }: { place: SelectedPlace; onPick: (p
                   Aurora model there now: {LEVEL_WORD[best.level ?? ""] ?? "—"} ({Math.max(best.overhead, best.horizon)}%).
                 </p>
                 <p style={{ marginTop: 10 }}>
-                  <button className="button" type="button" onClick={() => onPick({ lat: best.lat, lon: best.lon, label: `${dist(best.km)} ${best.compass} (near ${formatLat(best.lat)} ${formatLon(best.lon)})` })}>
+                  <button
+                    className="button"
+                    type="button"
+                    onClick={() =>
+                      onPick({ lat: best.lat, lon: best.lon, label: `${dist(best.km)} ${best.compass} (near ${formatLat(best.lat)} ${formatLon(best.lon)})` })
+                    }
+                  >
                     Check that spot →
                   </button>
                 </p>
@@ -122,8 +142,8 @@ export function ClearSkies({ place, onPick }: { place: SelectedPlace; onPick: (p
               </p>
             )}
             <p className="provenance" style={{ marginTop: 10 }}>
-              Numbers are % cloud cover averaged over {d.window}. Tap a circle to check that spot. Drive only where it&apos;s safe;
-              forecasts can be wrong by a few hours.
+              Numbers are % cloud cover averaged over {d.window}. Tap a circle to check that spot. Drive only where it&apos;s safe; forecasts can be wrong by a
+              few hours.
             </p>
           </div>
         </div>
