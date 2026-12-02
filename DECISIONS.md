@@ -714,3 +714,30 @@ Phones (≤ 600 px) keep 15 px body text for outdoor night reading (§1). Chart 
 (body 13 px, small 11.5 px, smallest stays 11 px; headline ≈ 22–30 px). Phones keep
 15 px body. The readings strip's cells now align with the 1440 px page container
 (band background still spans the screen).
+
+## D-042 · Storm Live on Tonight, with a storm-size panel (2026-12-02)
+
+**What.** CLAUDE.md §7 "storm mode" as a panel at the top of Tonight (replacing the
+storm banner there). It turns on when (a) the NOAA 1-min Kp estimate is fresh and ≥ 5,
+(b) a NASA WSA-Enlil Earth arrival is due within 72 h (or its ±10 h window is open)
+*and* Enlil's own Kp estimate reaches 5 (a glancing Kp 2–4 hit doesn't count), or
+(c) NOAA's 3-day forecast has G ≥ 1. Cells: arrival countdown with the ±10 h window,
+Bz with a south/north bar, wind speed/density with L1→Earth delay, Kp 3-hour bins for
+±24 h (observed / estimate / hollow = forecast), the furthest dark latitude with at
+least a low OVATION chance, and visitor reports. Every cell carries its time and says
+"unavailable" rather than guessing.
+
+**Storm size (step one).** Kyoto quick-look Dst now and its 24 h low, classed
+(−50 moderate, −100 intense, −250 severe), on bars beside four historic Dst minima
+(lib/greatStorms.ts, shared with /learn/great-storms), plus the highest observed Kp in
+SolarRadar's own record (Kp verification store, since tracking began). A "strongest
+since <year>" ranking needs a historical archive (GFZ Kp or Kyoto Dst): a new source,
+pending approval and a SOURCES.md entry.
+
+**Preview.** `?storm=preview` shows the panel on a quiet day with the heading
+"Preview · no storm right now (all values are live)", so it can be checked without
+fabricating a storm.
+
+**Revisit when.** A storm actually happens: check load (it adds one lazy
+/v1/kp/verification call per visitor, cached slow) and whether the trigger fires too
+eagerly on G1 watches.

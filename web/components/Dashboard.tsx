@@ -33,6 +33,8 @@ import { SPACE_SUBS, hashFor, parseHash, type Route, type SpaceSub } from "@/lib
 import { freshNights } from "@/lib/nights";
 import { placeShare } from "./ShareButton";
 import { Backdrop, type BackdropLive } from "./Backdrop";
+import { StormLive } from "./StormLive";
+import { stormState } from "@/lib/storm";
 
 // Below-the-fold sections are code-split and mounted near the viewport.
 const ClearSkies = dynamic(() => import("./ClearSkies").then((m) => m.ClearSkies), { loading: () => <Loading minHeight={300} /> });
@@ -296,7 +298,11 @@ export function Dashboard({
   const windAge = data.solarWind.plasmaTime && now ? Math.max(0, (serverNow - Date.parse(data.solarWind.plasmaTime)) / 1000) : null;
   const snapshotAgeMin = now ? (serverNow - Date.parse(data.generatedAt)) / 60_000 : 0;
   const oldSnapshot = snapshotAgeMin > 10;
-  const banner = stormBanner(data, now);
+  // ?storm=preview shows the panel on a quiet day, labelled as a preview.
+  const stormPreview = typeof window !== "undefined" && new URLSearchParams(window.location.search).get("storm") === "preview";
+  const stormLive = stormState(data, now?.getTime() ?? serverNow, stormPreview);
+  const showStormLive = route.view === "tonight" && stormLive != null && now != null;
+  const banner = showStormLive ? null : stormBanner(data, now);
 
   return (
     <div className="app has-backdrop">
@@ -327,6 +333,18 @@ export function Dashboard({
 
         {route.view === "tonight" && (
           <>
+            {showStormLive && (
+              <StormLive
+                state={stormLive!}
+                data={data}
+                now={now!}
+                kpPoints={kp.data?.forecast.points ?? null}
+                cells={cells}
+                gridTime={grid.data?.forecastTime ?? null}
+                south={(place?.lat ?? 1) < 0}
+                sightings={sightingCells}
+              />
+            )}
             <section className="section" id="s-sky" aria-label="Your sky" style={{ paddingTop: 20 }}>
               <div className="grid hero">
                 <SkyPanel
