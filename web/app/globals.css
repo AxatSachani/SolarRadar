@@ -62,12 +62,12 @@
   --measure: 68ch;
 
   --step--2: 0.6875rem;
-  --step--1: 0.75rem;
-  --step-0: 0.875rem;
-  --step-1: 1rem;
-  --step-2: 1.3125rem;
-  --step-3: clamp(1.5rem, 3.6vw, 2.125rem);
-  --step-4: clamp(2.125rem, 6vw, 3.25rem);
+  --step--1: 0.71875rem;
+  --step-0: 0.8125rem;
+  --step-1: 0.9375rem;
+  --step-2: 1.1875rem;
+  --step-3: clamp(1.375rem, 3.2vw, 1.875rem);
+  --step-4: clamp(1.875rem, 5.4vw, 2.875rem);
 
   color-scheme: dark;
 }
@@ -4557,10 +4557,16 @@ main[data-view] {
 }
 
 /* ---------- telemetry strip ---------- */
+/* The band spans the screen; its cells line up with the page container
+   (.wrap: max 1440 px incl. gutters) like everything below it. */
 .ticker,
 .has-backdrop .ticker {
   background: rgba(1, 4, 8, 0.95);
   border-bottom: 1px solid var(--hud-faint);
+  padding-inline: calc(max(0px, (100% - 1440px) / 2) + var(--gutter));
+}
+.tick:first-child {
+  border-left: 1px solid var(--hud-faint);
 }
 .tick {
   position: relative;
@@ -4763,7 +4769,7 @@ main[data-view] {
   padding: 0;
 }
 .mod-readout .verdict-block h1 {
-  font-size: clamp(1.45rem, 2.8vw, 1.9rem);
+  font-size: clamp(1.3rem, 2.5vw, 1.7rem);
   margin: 10px 0 8px;
   line-height: 1.1;
 }

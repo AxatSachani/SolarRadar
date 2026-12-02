@@ -709,3 +709,8 @@ step-up above is reverted and the scale goes one step below the D-040 sizes (des
 body 14 px, small 12 px, smallest 11 px; headline ≈ 24–34 px; tabs/buttons 12 px).
 Phones (≤ 600 px) keep 15 px body text for outdoor night reading (§1). Chart text is
 11 px at true size. The layout and real-pixel chart changes stand.
+
+**Amendment 2 (same day).** Desktop type one more step down at the maintainer's request
+(body 13 px, small 11.5 px, smallest stays 11 px; headline ≈ 22–30 px). Phones keep
+15 px body. The readings strip's cells now align with the 1440 px page container
+(band background still spans the screen).
