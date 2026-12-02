@@ -7,7 +7,9 @@
     "build": "next build",
     "start": "next start -p ${PORT:-3003}",
     "typecheck": "tsc --noEmit",
-    "test": "node --test --experimental-strip-types lib/*.test.ts"
+    "test": "node --test --experimental-strip-types lib/*.test.ts",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
   },
   "engines": {
     "node": ">=22.6"
@@ -24,6 +26,7 @@
     "@types/node": "22.20.7",
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
+    "prettier": "3.10.1",
     "typescript": "5.9.3"
   }
 }
