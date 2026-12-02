@@ -21,7 +21,8 @@ export default function Privacy() {
             server, to look up the forecast for that area. We do not store it or log it.
           </p>
           <p>
-            Your browser remembers the last place you picked, night-vision mode, and whether alerts are on, in its own local
+            Your browser remembers the last place you picked, night-vision mode, whether alerts are on and, if you used &quot;Use my
+            location&quot;, that location rounded to whole degrees (named from our own place list, never looked up elsewhere), in its own local
             storage. You can clear this at any time in your browser settings.
           </p>
 

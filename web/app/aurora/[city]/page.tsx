@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { Icon } from "@/components/Icon";
+import { HomeCard } from "@/components/HomeCard";
 import { notFound } from "next/navigation";
 import { NightPlanner } from "@/components/NightPlanner";
 import { SiteHeader } from "@/components/SiteHeader";
@@ -88,6 +90,21 @@ export default async function CityPage({ params }: Props) {
         <nav className="small faint" style={{ paddingTop: 20 }} aria-label="Breadcrumb">
           <a href="/">SolarRadar</a> / <a href="/aurora">Aurora by city</a> / {c.name}
         </nav>
+        <div className="place-bar" role="group" aria-label="Place">
+          <div className="place-card current">
+            <span className="label">
+              <Icon name="locate" size={12} /> Showing · city page
+            </span>
+            <strong className="pb-name">{c.name}</strong>
+            <span className="pb-sub">
+              {c.region} · {Math.abs(c.lat).toFixed(1)}°{c.lat >= 0 ? "N" : "S"} {Math.abs(c.lon).toFixed(1)}°{c.lon >= 0 ? "E" : "W"} · {c.tz.split("/").pop()!.replace(/_/g, " ")} time
+            </span>
+            <a className="linkish pb-act" href="/aurora">
+              Other cities
+            </a>
+          </div>
+          <HomeCard />
+        </div>
         <section className="section" style={{ paddingTop: 12 }}>
           <div className="label">
             {c.region} · {Math.abs(c.lat).toFixed(1)}°{c.lat >= 0 ? "N" : "S"} {Math.abs(c.lon).toFixed(1)}°{c.lon >= 0 ? "E" : "W"}

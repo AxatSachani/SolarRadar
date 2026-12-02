@@ -7,6 +7,8 @@ import { SiteHeader } from "@/components/SiteHeader";
 import { TonightCall } from "@/components/TonightCall";
 import { HourStrip } from "@/components/HourStrip";
 import { ShareButton } from "@/components/ShareButton";
+import { HomeCard } from "@/components/HomeCard";
+import { Icon } from "@/components/Icon";
 import { getOutlook, getPoint } from "@/lib/api";
 import { decide } from "@/lib/decision";
 import { tonightHours } from "@/lib/hourly";
@@ -69,7 +71,23 @@ export default async function AtPage({ params, searchParams }: Props) {
     <div className="app">
       <SiteHeader share={<ShareButton place={{ lat, lon, label: name }} call={call} best={bestStr} />} />
       <main id="main" className="wrap" style={{ paddingBottom: 40 }}>
-        <section className="section" style={{ paddingTop: 20 }}>
+        <div className="place-bar" role="group" aria-label="Place">
+          <div className="place-card current">
+            <span className="label">
+              <Icon name="locate" size={12} /> Showing · shared place
+            </span>
+            <strong className="pb-name">{name}</strong>
+            <span className="pb-sub">
+              {Math.abs(lat)}°{lat >= 0 ? "N" : "S"} {Math.abs(lon)}°{lon >= 0 ? "E" : "W"} (~100 km area)
+              {tz !== "UTC" ? ` · ${tz.split("/").pop()!.replace(/_/g, " ")} time` : ""}
+            </span>
+            <a className="linkish pb-act" href={live}>
+              Live view →
+            </a>
+          </div>
+          <HomeCard />
+        </div>
+        <section className="section" style={{ paddingTop: 12 }}>
           <div className="label">
             {lat < 0 ? "Southern" : "Northern"} lights · {Math.abs(lat)}°{lat >= 0 ? "N" : "S"} {Math.abs(lon)}°{lon >= 0 ? "E" : "W"} (~100 km area)
           </div>

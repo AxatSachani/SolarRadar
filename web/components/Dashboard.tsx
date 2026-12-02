@@ -15,7 +15,9 @@ import type {
 import { formatLat, formatLon, formatUTC, roundCoord } from "@/lib/format";
 import { decodeGrid } from "@/lib/auroraMap";
 import { useResource } from "@/lib/useResource";
-import { citiesBySlug } from "@/lib/cities";
+import { CITIES, citiesBySlug } from "@/lib/cities";
+import { locationNames, nearestNamed } from "@/lib/placeName";
+import { PlaceBar } from "./PlaceBar";
 import { AuroraMap } from "./AuroraMap";
 import { CalendarLinks } from "./CalendarLinks";
 import { Chain } from "./Chain";
@@ -72,6 +74,9 @@ export function Dashboard({
 }) {
   const [theme, setTheme] = useState<"night" | "red">("night");
   const [place, setPlace] = useState<SelectedPlace | null>(null);
+  // The device's own location (whole degrees, this browser only), kept apart
+  // from the place being viewed so the two can sit side by side.
+  const [home, setHome] = useState<SelectedPlace | null>(null);
   const [geoMsg, setGeoMsg] = useState<string | null>(null);
   const [now, setNow] = useState<Date | null>(null); // null during SSR so markup matches
 
@@ -94,13 +99,16 @@ export function Dashboard({
             label:
               (qs.get("label") ?? "").replace(/[^\p{L}\p{N} ,.'()°-]/gu, "").slice(0, 60).trim() ||
               `Place near ${formatLat(qLat)} ${formatLon(qLon)}`,
+            via: "link" as const,
           }
         : null;
     const p = c
-      ? { lat: Math.round(c.lat), lon: Math.round(c.lon), label: `${c.name}, ${c.region}`, tz: c.tz }
+      ? { lat: Math.round(c.lat), lon: Math.round(c.lon), label: `${c.name}, ${c.region}`, tz: c.tz, region: c.region, via: "city" as const }
       : fromLink ?? load<SelectedPlace>("sr.place");
     if (p && Number.isInteger(p.lat) && Number.isInteger(p.lon) && typeof p.label === "string") setPlace(p);
     if (load<string>("sr.theme") === "red") setTheme("red");
+    const h = load<SelectedPlace>("sr.home");
+    if (h && Number.isInteger(h.lat) && Number.isInteger(h.lon) && typeof h.label === "string") setHome(h);
     return () => clearInterval(id);
   }, []);
 
@@ -229,7 +237,12 @@ export function Dashboard({
         } catch {
           tz = undefined;
         }
-        choose({ lat, lon, label: `Your location (near ${formatLat(lat)} ${formatLon(lon)})`, tz });
+        // Named on the device from our own place list; nothing is looked up remotely.
+        const n = locationNames(lat, lon, tz, nearestNamed(lat, lon, CITIES));
+        const me: SelectedPlace = { lat, lon, label: n.label, region: n.region || undefined, tz, via: "location" };
+        setHome(me);
+        save("sr.home", me);
+        choose(me);
       },
       (err) =>
         setGeoMsg(
@@ -240,6 +253,16 @@ export function Dashboard({
       { enableHighAccuracy: false, timeout: 10_000, maximumAge: 30 * 60_000 },
     );
   }, [choose]);
+
+  // City pages link here with ?locate=1 ("Use my location"): ask once, then
+  // drop the flag so a reload doesn't ask again.
+  useEffect(() => {
+    const qs = new URLSearchParams(window.location.search);
+    if (qs.get("locate") !== "1") return;
+    qs.delete("locate");
+    window.history.replaceState(null, "", `${window.location.pathname}${qs.size ? `?${qs}` : ""}${window.location.hash}`);
+    locate();
+  }, [locate]);
 
   // Live backdrop inputs + storm-level accent, both from real readings only.
   const d0 = live.data;
@@ -329,6 +352,14 @@ export function Dashboard({
             <strong className="cme-alert-title">{banner.title}</strong>
             <span className="small muted cme-alert-body">{banner.body}</span>
           </a>
+        )}
+
+        {place && (route.view === "tonight" || route.view === "plan" || route.view === "map") && (
+          <PlaceBar place={place} home={home} onUseHome={() => {
+              if (!home) return;
+              setPlace(home); // stay on this view
+              save("sr.place", home);
+            }} onLocate={locate} locating={geoMsg === "Finding your location…"} />
         )}
 
         {route.view === "tonight" && (

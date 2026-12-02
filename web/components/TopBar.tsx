@@ -10,7 +10,9 @@ import { ViewIcon } from "./ViewIcon";
 import { Icon } from "./Icon";
 
 
-export type SelectedPlace = Place & { tz?: string };
+/** How the place was chosen, for the place header ("from search", …). */
+export type PlaceVia = "search" | "city" | "location" | "link" | "quick";
+export type SelectedPlace = Place & { tz?: string; region?: string; via?: PlaceVia };
 
 export function TopBar({
   theme,
@@ -170,6 +172,8 @@ function PlaceSearch({ onPlace, onLocate }: { onPlace: (p: SelectedPlace) => voi
       lon: roundCoord(r.lon),
       label: sub && !r.name.includes(",") ? `${r.name}, ${r.country ?? r.admin1}` : r.name,
       tz: r.timezone,
+      region: sub || undefined,
+      via: quick.includes(r) ? "quick" : "search",
     });
     setQ("");
     setOpen(false);
@@ -187,6 +191,7 @@ function PlaceSearch({ onPlace, onLocate }: { onPlace: (p: SelectedPlace) => voi
         aria-expanded={open}
         aria-controls={listId}
         aria-autocomplete="list"
+        id="place-search"
         aria-label="Search any town or city"
         placeholder="Search any town or city…"
         value={q}

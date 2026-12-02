@@ -797,3 +797,19 @@ GFZ days are nowcasts and are labelled provisional.
 **Limits.** Kp tops out at 9 in thirds, so the biggest storms tie (27 days at Kp 9
 since 1932); Dst would separate them but needs a second archive. Revisit if users
 ask for "biggest since" at Kp 9.
+
+## D-046 · Place header: the place shown, beside your own location (2026-12-02)
+
+Tonight, Plan and Live map (the views whose numbers depend on a place), city pages and
+/at pages open with two cards: **Showing** — name, state/region and country (search
+results now keep Open-Meteo's admin1 + country), coordinates, time zone and how it was
+chosen (search, quick pick, city page, shared link, your location) — and **Your
+location**, kept separately in the browser (`sr.home`, whole degrees) so you can flip
+between a searched city and home without re-asking for location. Static pages read it
+client-side; "Use my location" there opens the dashboard with `?locate=1`.
+
+**Naming "use my location".** Done on the device: nearest of our 122 listed places
+within 150 km ("Near Tromsø"), else "Your location" with the device time-zone city as
+a hint ("Kolkata time zone"). No reverse-geocoding service is called, so coordinates
+never leave the browser for this. A real town/state name everywhere needs an offline
+gazetteer (e.g. GeoNames, CC BY 4.0) — a new source, pending approval.
