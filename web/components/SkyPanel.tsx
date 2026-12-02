@@ -26,6 +26,7 @@ import { bestNightIndex } from "@/lib/nights";
 import { useMemo } from "react";
 import { briefing } from "@/lib/briefing";
 import { Icon, type IconName } from "./Icon";
+import { VerdictRadar } from "./VerdictRadar";
 
 const LEVEL_WORD: Record<string, string> = {
   likely: "Likely now",
@@ -148,9 +149,15 @@ export function SkyPanel({
   const TONE_WORD: Record<Tone, string> = { good: "good", mid: "so-so", bad: "poor" };
 
   return (
-    <div className="sky-card" aria-labelledby="verdict-heading">
-      <SkyView cells={cells} lat={place.lat} lon={place.lon} local={local} theme={theme} />
-      <div className="verdict-block" aria-live="polite">
+    <div className="sky-card hud-console">
+      <section className="hud-mod mod-readout" aria-labelledby="verdict-heading" aria-live="polite">
+        <div className="mod-head">
+          <span>Primary readout</span>
+          <span className="mod-meta">{gridMeta?.forecastTime ? `NOAA OVATION · ${new Date(gridMeta.forecastTime).toISOString().slice(11, 16)} UTC` : "NOAA OVATION"}</span>
+        </div>
+        <div className="readout-body">
+          {v && <VerdictRadar overhead={v.overheadProbability} horizon={v.horizonProbability} level={v.level} time={gridMeta?.forecastTime ?? null} />}
+          <div className="verdict-block">
         {v ? (
           <>
             <span className={`verdict-level lvl-${v.level}`}>
@@ -181,7 +188,16 @@ export function SkyPanel({
         ) : (
           point?.status === "down" && <p className="reason">No current OVATION run from NOAA. The verdict returns as soon as one arrives; the outlook below still works.</p>
         )}
+          </div>
+        </div>
+      </section>
 
+      {(glance.length > 0 || (sightNear && sightNear.count > 0)) && (
+      <div className="hud-mod mod-status">
+        <div className="mod-head">
+          <span>Conditions</span>
+          <span className="mod-meta">{place.label.split("(")[0].split(",")[0].trim()}</span>
+        </div>
         {glance.length > 0 && (
           <ul className="glance" aria-label="Conditions at a glance">
             {glance.map((g) => (
@@ -208,20 +224,36 @@ export function SkyPanel({
             {sightNear.latest && now ? ` · latest ${relativeTime(sightNear.latest, now)}` : ""} <span className="faint">(unverified)</span>
           </p>
         )}
+      </div>
+      )}
+
+      <div className="hud-mod mod-call">
         {call && (
           <TonightCall d={call} action={<ShareButton place={place} call={call} best={bestStr} label="Share" className="button primary tonight-share" />} />
         )}
-        {now && <HourStrip hours={hours} nowMs={now.getTime()} tz={tz} />}
+        <div className="action-bar" role="group" aria-label="Actions">
+          <SightingButton place={place} dark={local ? local.sunElevation < -6 : false} call={call} onReported={onReported} />
+          <WatchMode level={v?.level ?? null} headline={v?.headline ?? null} setRed={setRed} />
+          {!call && <ShareButton place={place} call={null} />}
+        </div>
+        <div className="alert-slot">
+          <AlertButton place={place} />
+        </div>
       </div>
 
-      <div className="action-bar" role="group" aria-label="Actions">
-        <SightingButton place={place} dark={local ? local.sunElevation < -6 : false} call={call} onReported={onReported} />
-        <WatchMode level={v?.level ?? null} headline={v?.headline ?? null} setRed={setRed} />
-        {!call && <ShareButton place={place} call={null} />}
+      <div className="hud-mod mod-view">
+        <div className="mod-head">
+          <span>Optical · model sky</span>
+          <span className="mod-meta">simulated from OVATION</span>
+        </div>
+        <SkyView cells={cells} lat={place.lat} lon={place.lon} local={local} theme={theme} />
       </div>
-      <div className="alert-slot">
-        <AlertButton place={place} />
-      </div>
+
+      {now && (
+        <div className="hud-mod mod-timeline">
+          <HourStrip hours={hours} nowMs={now.getTime()} tz={tz} />
+        </div>
+      )}
 
       <div className="facts">
         {cells && (

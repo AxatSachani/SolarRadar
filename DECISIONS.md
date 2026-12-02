@@ -645,3 +645,39 @@ curtains over your horizon**.
 - **Revisit when:** field data shows low-end devices dropping frames (then drop
   to 20 fps or static on `navigator.hardwareConcurrency <= 4`), or when city
   pages get a hero that could use a still render of the same scene.
+
+## D-040 · "Mission Control" redesign: look and layout (2026-12-02)
+
+Supersedes D-038's palette and D-039's visual treatment. The maintainer
+rejected both as "simple blueish", chose the **Mission Control HUD** direction
+from four options, and asked for the layout to change too.
+
+- **Palette:** near-black console (#010306) with a faint cyan blueprint grid
+  and scan lines. Instrument colours: cyan #00e5ff (instruments, links), green
+  #39ff88 (go / aurora), amber #ffb000 (caution, the Sun), red-pink #ff3d6e
+  (storm). Text tokens are cyan-white. Text-3 #7ba6b3 is ≈ 7:1 on a module.
+  Tokens keep their names, so every component, the map and the globe (which
+  read CSS variables) follow. Red night-vision mode overrides all of them.
+- **Type:** Chakra Petch (squared display: headings, buttons, tabs) and
+  JetBrains Mono Variable (telemetry, labels, figures). Both OFL-1.1 and
+  self-hosted via `@fontsource`, pinned at 5.3.0. Space Grotesk removed. Body
+  copy stays Atkinson Hyperlegible, because the mass audience reads paragraphs.
+- **Modules:** corner brackets in the category colour (Tonight green, Map
+  cyan, Plan violet, Space amber, Forecast blue), a "▸ NAME …… source · time"
+  header strip, and SYS-nn section numbers (generated content with empty alt
+  text, so screen readers skip it). Bracketed active tab, chamfered primary
+  buttons, hazard-striped CME alert.
+- **Tonight layout:** the sky panel is split into console modules on one grid:
+  primary readout (new `VerdictRadar`: the arcs are OVATION's overhead and
+  horizon probabilities, captioned with the model time; the sweep is
+  decorative), tracking map, conditions, tonight's call with actions,
+  panoramic model sky, hour timeline, facts. Phones keep the order answer →
+  call → conditions.
+- **Backdrop:** same data wiring as D-039 (auroral power, measured wind speed
+  and density, captioned and pausable), redrawn as wireframe line art on a
+  transparent canvas: horizon scope with aurora strands, a globe parked at the
+  right edge with the auroral oval, a wireframe Sun streaming to Earth's bow
+  shock.
+- **Checked:** every text element on ≥ 0.8-opaque module background in all 8
+  views (DOM audit), 60 fps on desktop, 390 px without horizontal scroll.
+  Share cards use the same palette.

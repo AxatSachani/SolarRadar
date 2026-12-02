@@ -76,14 +76,14 @@ export function ovalPath(grid: AuroraGridResponse | null, r: number): { faint: s
 export type CardLevel = "likely" | "possible" | "low" | "unlikely" | "not_now" | "storm" | "quiet" | "active";
 
 const LEVEL_COLOR: Record<CardLevel, string> = {
-  likely: "#5ef0a0",
-  possible: "#b9f5d3",
-  low: "#f2b95c",
-  unlikely: "#a3aec0",
-  not_now: "#a3aec0",
-  storm: "#ff6f8e",
-  active: "#f2b95c",
-  quiet: "#a3aec0",
+  likely: "#39ff88",
+  possible: "#a8ffcb",
+  low: "#ffb000",
+  unlikely: "#9cc3cf",
+  not_now: "#9cc3cf",
+  storm: "#ff3d6e",
+  active: "#ffb000",
+  quiet: "#9cc3cf",
 };
 
 export async function renderCard({
@@ -111,17 +111,17 @@ export async function renderCard({
   const R = 230;
   return new ImageResponse(
     (
-      <div style={{ width: "100%", height: "100%", display: "flex", background: "#070b1d", color: "#e9edfb", fontFamily: "Atkinson", padding: 56 }}>
+      <div style={{ width: "100%", height: "100%", display: "flex", background: "#010306", color: "#d6f7ff", fontFamily: "Atkinson", padding: 56 }}>
         <div style={{ display: "flex", flexDirection: "column", flex: 1, paddingRight: 40 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 14, fontSize: 26, fontWeight: 700 }}>
             <svg width="34" height="34" viewBox="0 0 24 24">
               <circle cx="12" cy="12" r="10.5" fill="none" stroke="#e1e7f0" strokeOpacity="0.35" />
-              <path d="M12 12 L12 1.5 A10.5 10.5 0 0 1 21.6 7.7 Z" fill="#5ef0a0" />
+              <path d="M12 12 L12 1.5 A10.5 10.5 0 0 1 21.6 7.7 Z" fill="#39ff88" />
               <circle cx="12" cy="12" r="1.6" fill="#e1e7f0" />
             </svg>
             SolarRadar
           </div>
-          <div style={{ display: "flex", marginTop: 44, fontSize: 24, color: "#7d889c", letterSpacing: 2, textTransform: "uppercase" }}>{kicker}</div>
+          <div style={{ display: "flex", marginTop: 44, fontSize: 24, color: "#7ba6b3", letterSpacing: 2, textTransform: "uppercase" }}>{kicker}</div>
           <div style={{ display: "flex", marginTop: 12, fontSize: call ? 54 : 60, fontWeight: 700, lineHeight: 1.05 }}>{title}</div>
           <div style={{ display: "flex", marginTop: call ? 20 : 26, gap: 12, flexWrap: "wrap" }}>
             <div style={{ display: "flex", border: `3px solid ${color}`, color, borderRadius: 999, padding: "8px 24px", fontSize: 34, fontWeight: 700 }}>
@@ -146,27 +146,27 @@ export async function renderCard({
           <div style={{ display: "flex", gap: 36, marginTop: "auto", paddingTop: 20 }}>
             {stats.map((s) => (
               <div key={s.label} style={{ display: "flex", flexDirection: "column" }}>
-                <div style={{ fontSize: 20, color: "#7d889c" }}>{s.label}</div>
+                <div style={{ fontSize: 20, color: "#7ba6b3" }}>{s.label}</div>
                 <div style={{ fontSize: 36, fontWeight: 700 }}>{s.value}</div>
               </div>
             ))}
           </div>
-          <div style={{ display: "flex", marginTop: 22, fontSize: 19, color: "#7d889c" }}>{footer}</div>
+          <div style={{ display: "flex", marginTop: 22, fontSize: 19, color: "#7ba6b3" }}>{footer}</div>
         </div>
         <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center" }}>
           <svg width={R * 2} height={R * 2} viewBox={`0 0 ${R * 2} ${R * 2}`}>
-            <circle cx={R} cy={R} r={R} fill="#0b1236" stroke="#26335f" strokeWidth="2" />
-            {land ? <path d={land} fill="#1d2a55" stroke="#3c4c80" strokeWidth="1" /> : null}
+            <circle cx={R} cy={R} r={R} fill="#04121a" stroke="#1b4855" strokeWidth="2" />
+            {land ? <path d={land} fill="#0d2f3a" stroke="#2f7d91" strokeWidth="1" /> : null}
             {[50, 60, 70, 80].map((a) => (
-              <circle key={a} cx={R} cy={R} r={((90 - a) / 50) * R} fill="none" stroke="#263043" strokeWidth="1.2" />
+              <circle key={a} cx={R} cy={R} r={((90 - a) / 50) * R} fill="none" stroke="#1b4855" strokeWidth="1.2" />
             ))}
-            {oval ? <path d={oval.faint} fill="#5ef0a0" fillOpacity="0.32" /> : null}
-            {oval ? <path d={oval.main} fill="#5ef0a0" fillOpacity="0.9" /> : null}
+            {oval ? <path d={oval.faint} fill="#39ff88" fillOpacity="0.32" /> : null}
+            {oval ? <path d={oval.main} fill="#39ff88" fillOpacity="0.9" /> : null}
             {/* Mask everything outside the disc (satori has no clip paths). */}
-            <circle cx={R} cy={R} r={R * 1.5} fill="none" stroke="#070b1d" strokeWidth={R} />
-            <circle cx={R} cy={R} r={R - 1} fill="none" stroke="#263043" strokeWidth="2" />
+            <circle cx={R} cy={R} r={R * 1.5} fill="none" stroke="#010306" strokeWidth={R} />
+            <circle cx={R} cy={R} r={R - 1} fill="none" stroke="#1b4855" strokeWidth="2" />
           </svg>
-          <div style={{ display: "flex", marginTop: 12, fontSize: 18, color: "#7d889c" }}>
+          <div style={{ display: "flex", marginTop: 12, fontSize: 18, color: "#7ba6b3" }}>
             {oval == null ? "aurora model unavailable" : "NOAA OVATION · northern oval now · faint 5–9%, bright 10%+"}
           </div>
         </div>

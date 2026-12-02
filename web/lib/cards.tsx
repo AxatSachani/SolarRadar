@@ -16,17 +16,17 @@ export const SIZES: Record<Format, { width: number; height: number }> = {
 };
 export const isFormat = (f: string | null): f is Format => f === "og" || f === "square" || f === "story";
 
-// Same "Polar night" palette as the site (D-038).
+// Same "Mission Control" palette as the site (D-040).
 const C = {
-  bg: "#070b1d",
-  text: "#e9edfb",
-  dim: "#a3aed3",
-  faint: "#6b77a3",
-  line: "#26335f",
-  go: "#5ef0a0",
-  maybe: "#f2b95c",
-  stay: "#a3aec0",
-  storm: "#ff6f8e",
+  bg: "#010306",
+  text: "#d6f7ff",
+  dim: "#9cc3cf",
+  faint: "#7ba6b3",
+  line: "#1b4855",
+  go: "#39ff88",
+  maybe: "#ffb000",
+  stay: "#9cc3cf",
+  storm: "#ff3d6e",
 };
 const CALL_COLOR = { go: C.go, maybe: C.maybe, stay: C.stay } as const;
 const CALL_WORD = { go: "GO", maybe: "MAYBE", stay: "STAY IN" } as const;
@@ -81,8 +81,8 @@ async function Disk({ r, grid, marker }: { r: number; grid: PlaceCardData["grid"
   return (
     <div style={{ display: "flex", width: r * 2, height: r * 2, borderRadius: r, overflow: "hidden", flexShrink: 0 }}>
     <svg width={r * 2} height={r * 2} viewBox={`0 0 ${r * 2} ${r * 2}`}>
-      <circle cx={r} cy={r} r={r} fill="#0b1236" stroke={C.line} strokeWidth="2" />
-      {land ? <path d={land} fill="#1d2a55" stroke="#3c4c80" strokeWidth="1" /> : null}
+      <circle cx={r} cy={r} r={r} fill="#04121a" stroke={C.line} strokeWidth="2" />
+      {land ? <path d={land} fill="#0d2f3a" stroke="#2f7d91" strokeWidth="1" /> : null}
       {[50, 60, 70, 80].map((a) => (
         <circle key={a} cx={r} cy={r} r={((90 - a) / 50) * r} fill="none" stroke={C.line} strokeWidth="1.2" />
       ))}
@@ -205,7 +205,7 @@ function Nights({ nights, size, width }: { nights: PlaceCardData["nights"]; size
 }
 
 function glow(color: string, at = "85% 0%") {
-  return `radial-gradient(circle at ${at}, ${color}2e 0%, ${color}00 60%), linear-gradient(180deg, #0b1236 0%, #070b1d 45%, #050817 100%)`;
+  return `radial-gradient(circle at ${at}, ${color}33 0%, ${color}00 58%), radial-gradient(circle at 50% 120%, #00e5ff1f 0%, #00e5ff00 55%), linear-gradient(180deg, #03090e 0%, #010306 60%)`;
 }
 
 const chartable = (d: PlaceCardData) => d.hours.length >= 5;
