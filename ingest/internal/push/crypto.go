@@ -20,6 +20,7 @@ import (
 	"fmt"
 	"io"
 	"math/big"
+	"strings"
 	"time"
 )
 
@@ -153,4 +154,10 @@ func NewVAPID(subject string) (*VAPID, error) {
 		return nil, err
 	}
 	return &VAPID{Key: k, Subject: subject}, nil
+}
+
+// SubjectOK: a VAPID "sub" every push service accepts (RFC 8292 §2.1:
+// a mailto: or https: URI; Apple rejects anything else).
+func SubjectOK(sub string) bool {
+	return (strings.HasPrefix(sub, "mailto:") && len(sub) > 8) || strings.HasPrefix(sub, "https://")
 }

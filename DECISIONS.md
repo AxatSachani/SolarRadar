@@ -856,3 +856,19 @@ top of content. It now reads "Background · aurora power 26 GW (north) · 12:23 
 phones), fades out while the page scrolls and returns ~1.2 s after scrolling stops
 (stays put while it has keyboard focus; no transition under reduced motion), and the
 page keeps 44 px of room at the end so it never covers the footer.
+
+## D-051 · Audit fixes: trusted proxy header, VAPID subject, supported Go (2026-12-02)
+
+- **Rate-limit key spoofing.** `TRUST_PROXY=1` used to trust `CF-Connecting-IP`
+  first, which any client can send when the origin is reachable without Cloudflare —
+  a fresh bucket per request on the write endpoints. Now explicit modes: `1`/`xff`
+  trusts only `X-Forwarded-For` as rewritten by our Caddy; `cloudflare` trusts
+  `CF-Connecting-IP` and must be paired with an origin firewall allowing only
+  Cloudflare ranges (docs/storm-mode.md). Tested.
+- **VAPID subject.** The JWT `sub` was SITE_URL; with an `http://` value Apple's push
+  service rejects every alert and notification links open nowhere. New optional
+  `VAPID_SUBJECT` (mailto:/https:), and the service logs a warning at startup when
+  the subject or SITE_URL isn't usable.
+- **Go toolchain.** Docker image and CI moved from Go 1.24 (out of security support)
+  to 1.27. The ingest service has no third-party modules, so its exposure is the
+  standard library: keep the toolchain current (Dependabot now watches the image).

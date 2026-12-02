@@ -28,15 +28,16 @@ type Server struct {
 	Hub            *feeds.Hub
 	Log            *slog.Logger
 	AllowedOrigins []string
-	TrustProxy     bool
-	Now            func() time.Time
-	Version        string
-	Weather        *ondemand.Client  // Open-Meteo clouds + geocoding (nil = unavailable)
-	Images         *ondemand.Client  // NOAA image frames (nil = unavailable)
-	Push           *push.Service     // web push alerts (nil = disabled)
-	History        *history.Recorder // OVATION replay (nil = unavailable)
-	Verify         *verify.Tracker   // NOAA Kp forecast skill (nil = unavailable)
-	Sightings      *sightings.Store  // visitor aurora reports (nil = disabled)
+	// TrustProxy: "" (direct), ProxyXFF (behind our Caddy) or ProxyCloudflare.
+	TrustProxy string
+	Now        func() time.Time
+	Version    string
+	Weather    *ondemand.Client  // Open-Meteo clouds + geocoding (nil = unavailable)
+	Images     *ondemand.Client  // NOAA image frames (nil = unavailable)
+	Push       *push.Service     // web push alerts (nil = disabled)
+	History    *history.Recorder // OVATION replay (nil = unavailable)
+	Verify     *verify.Tracker   // NOAA Kp forecast skill (nil = unavailable)
+	Sightings  *sightings.Store  // visitor aurora reports (nil = disabled)
 }
 
 // Handler builds the full routed handler.

@@ -93,3 +93,12 @@ func TestVAPIDHeader(t *testing.T) {
 		t.Errorf("public key length %d", len(v.PublicKey()))
 	}
 }
+
+func TestSubjectOK(t *testing.T) {
+	for sub, want := range map[string]bool{"mailto:ops@example.org": true, "https://allinoneradar.com": true, "http://localhost:3003": false, "mailto:": false, "": false} {
+		if SubjectOK(sub) != want {
+			t.Errorf("%q: got %v", sub, !want)
+		}
+	}
+}
+

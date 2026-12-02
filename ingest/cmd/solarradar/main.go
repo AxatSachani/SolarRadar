@@ -12,6 +12,7 @@
 //	NASA_API_KEY     api.nasa.gov key for DONKI (default DEMO_KEY; sent as a header, never logged)
 //	SITE_URL         public origin used in alert links (default https://allinoneradar.com)
 //	VAPID_PRIVATE_KEY base64url P-256 scalar for Web Push (default: generated once into DATA_DIR/push)
+//	VAPID_SUBJECT    contact push services may use: mailto:you@example.org or an https URL (default SITE_URL)
 //	PUSH_DISABLED    "1" to turn alerts off
 //	SIGHTINGS_DISABLED "1" to turn off "I see aurora" reports
 //	OPEN_METEO_API_KEY      Open-Meteo commercial key (uses customer endpoints); unset = free API
@@ -91,6 +92,17 @@ func main() {
 		} else {
 			pushSvc = ps
 			ps.Clouds = weather.Clouds
+			if sub := os.Getenv("VAPID_SUBJECT"); sub != "" {
+				ps.VAPID.Subject = sub
+			}
+			// Apple's push service rejects a VAPID subject that isn't mailto: or
+			// https:, and http://localhost alert links can't open on a phone.
+			if !push.SubjectOK(ps.VAPID.Subject) {
+				log.Warn("push: VAPID subject must be mailto: or https:// — Safari/iOS alerts will be rejected; set SITE_URL to the public https address or VAPID_SUBJECT", "subject", ps.VAPID.Subject)
+			}
+			if !strings.HasPrefix(ps.Site, "https://") {
+				log.Warn("push: SITE_URL is not https; links in alerts will not open on phones", "site", ps.Site)
+			}
 			go ps.Run(ctx)
 			log.Info("push alerts enabled", "subscriptions", ps.Count())
 		}
@@ -116,7 +128,7 @@ func main() {
 		Addr: ":" + env("PORT", "8080"),
 		Handler: (&api.Server{
 			Hub: hub, Log: log, AllowedOrigins: origins,
-			TrustProxy: env("TRUST_PROXY", "") == "1", Version: version,
+			TrustProxy: proxyMode(env("TRUST_PROXY", "")), Version: version,
 			Weather: weather, Images: ondemand.NewNOAA(ua), Push: pushSvc, History: hist, Verify: ver, Sightings: seen,
 		}).Handler(),
 		ReadHeaderTimeout: 5 * time.Second,
@@ -139,4 +151,17 @@ func main() {
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 	srv.Shutdown(shutdownCtx)
+}
+
+// proxyMode maps TRUST_PROXY to the header the rate limiter may trust:
+// "1"/"xff" → X-Forwarded-For (behind our Caddy), "cloudflare" →
+// CF-Connecting-IP (only with the origin firewalled to Cloudflare), else none.
+func proxyMode(v string) string {
+	switch strings.ToLower(strings.TrimSpace(v)) {
+	case "1", "xff", "true":
+		return api.ProxyXFF
+	case "cloudflare":
+		return api.ProxyCloudflare
+	}
+	return ""
 }

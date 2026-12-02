@@ -42,8 +42,10 @@ roughly one request per cacheable URL per TTL per CDN location, not one per user
 3. **Bypass** `/api/v1/push/*` (writes) and `/api/v1/health` (no-store anyway).
 4. Turn on **Tiered Cache** so most CDN locations fill from a few upper tiers
    instead of the origin.
-5. Set `TRUST_PROXY=1` on the ingest service (already in `docker-compose.yml`) so
-   per-client rate limits use `CF-Connecting-IP`.
+5. Set `TRUST_PROXY=cloudflare` on the ingest service so per-client rate limits use
+   `CF-Connecting-IP`, **and** firewall the origin so only Cloudflare's IP ranges can
+   reach ports 80/443 — otherwise anyone can send that header and dodge the limits
+   (D-051). Without Cloudflare, keep `TRUST_PROXY=1` (Caddy's `X-Forwarded-For`).
 
 ## During a storm
 

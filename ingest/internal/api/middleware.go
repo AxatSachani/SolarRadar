@@ -70,17 +70,23 @@ type rateLimiter struct {
 	buckets map[string]*bucket
 	rate    float64 // tokens per second
 	burst   float64
-	trustXF bool
+	proxy   string // "", ProxyXFF or ProxyCloudflare: which header names the client
 	log     *slog.Logger
 }
+
+// Proxy modes for TRUST_PROXY.
+const (
+	ProxyXFF        = "xff"
+	ProxyCloudflare = "cloudflare"
+)
 
 type bucket struct {
 	tokens float64
 	last   time.Time
 }
 
-func newRateLimiter(perMinute, burst int, trustXF bool) *rateLimiter {
-	rl := &rateLimiter{buckets: map[string]*bucket{}, rate: float64(perMinute) / 60, burst: float64(burst), trustXF: trustXF}
+func newRateLimiter(perMinute, burst int, proxy string) *rateLimiter {
+	rl := &rateLimiter{buckets: map[string]*bucket{}, rate: float64(perMinute) / 60, burst: float64(burst), proxy: proxy}
 	go func() {
 		for range time.Tick(5 * time.Minute) {
 			rl.mu.Lock()
@@ -96,11 +102,18 @@ func newRateLimiter(perMinute, burst int, trustXF bool) *rateLimiter {
 }
 
 func (rl *rateLimiter) clientKey(r *http.Request) string {
-	if rl.trustXF {
-		// Only trust these when deployed behind our own proxy/CDN (TRUST_PROXY=1).
-		if ip := r.Header.Get("CF-Connecting-IP"); ip != "" {
+	// A client can send any header it likes, so each one is trusted only in
+	// the deployment that sets it (D-051):
+	//   ProxyCloudflare: CF-Connecting-IP — ONLY when the origin accepts
+	//     traffic from Cloudflare alone (firewall), else it is spoofable.
+	//   ProxyXFF: X-Forwarded-For as set by our Caddy, which replaces any
+	//     value sent by an untrusted client with the real address.
+	switch rl.proxy {
+	case ProxyCloudflare:
+		if ip := strings.TrimSpace(r.Header.Get("CF-Connecting-IP")); ip != "" {
 			return ip
 		}
+	case ProxyXFF:
 		if xf := r.Header.Get("X-Forwarded-For"); xf != "" {
 			return strings.TrimSpace(strings.Split(xf, ",")[0])
 		}
