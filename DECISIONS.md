@@ -847,3 +847,12 @@ instead of always re-asking), the conditions module, Plan's title and the map la
 All place-based panels already read the single `place` state, so they follow the
 switch. City and /at pages keep their two cards (they have no search box).
 On phones the switch takes its own row under the search box.
+
+## D-050 · Background caption: says what it is, steps aside while scrolling (2026-12-02)
+
+The fixed bottom-right caption of the live background read "LIVE DISPLAY" and sat on
+top of content. It now reads "Background · aurora power 26 GW (north) · 12:23 UTC"
+(or the solar-wind values on Space weather), is smaller (26 px pause button, 32 px on
+phones), fades out while the page scrolls and returns ~1.2 s after scrolling stops
+(stays put while it has keyboard focus; no transition under reduced motion), and the
+page keeps 44 px of room at the end so it never covers the footer.

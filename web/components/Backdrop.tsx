@@ -53,6 +53,22 @@ export function Backdrop({ scene, live, disabled }: { scene: Scene; live: Backdr
   const sceneRef = useRef(scene);
   const redrawRef = useRef<() => void>(() => {});
   const [paused, setPaused] = useState(false);
+  // The caption steps aside while the page scrolls, so it never sits on top
+  // of what you're reading; it returns once scrolling stops (D-050).
+  const [scrolling, setScrolling] = useState(false);
+  useEffect(() => {
+    let t: ReturnType<typeof setTimeout> | undefined;
+    const on = () => {
+      setScrolling(true);
+      clearTimeout(t);
+      t = setTimeout(() => setScrolling(false), 1200);
+    };
+    window.addEventListener("scroll", on, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", on);
+      clearTimeout(t);
+    };
+  }, []);
 
   useEffect(() => {
     try {
@@ -455,10 +471,13 @@ export function Backdrop({ scene, live, disabled }: { scene: Scene; live: Backdr
   return (
     <>
       <canvas ref={ref} className="backdrop" aria-hidden="true" />
-      <div className="backdrop-ctl">
-        <span className="backdrop-cap" title="The display behind this page is drawn from live data: aurora brightness follows NOAA's hemispheric auroral power, and the solar-wind particles follow the measured wind speed and density.">
+      <div className={`backdrop-ctl ${scrolling ? "is-scrolling" : ""}`}>
+        <span
+          className="backdrop-cap"
+          title="The animated background behind this page is drawn from live data: the aurora follows NOAA's hemispheric auroral power, the solar-wind particles follow the measured wind speed and density. Pause stops all motion on the site."
+        >
           <span className="backdrop-live" aria-hidden="true" />
-          Live display<span className="backdrop-detail"> · {caption}</span>
+          Background<span className="backdrop-detail"> · {caption}</span>
         </span>
         <button type="button" onClick={() => setPaused(!paused)} aria-pressed={paused} aria-label={paused ? "Play background animation" : "Pause background animation"}>
           <Icon name={paused ? "play" : "pause"} size={12} />
