@@ -1,5 +1,6 @@
 "use client";
 
+import { PlaceSwitch } from "./PlaceSwitch";
 import { useEffect, useId, useRef, useState } from "react";
 import type { Place, PlaceResult } from "@/lib/types";
 import { roundCoord } from "@/lib/format";
@@ -22,7 +23,15 @@ export function TopBar({
   dataAgeSec,
   route,
   onRoute,
+  place = null,
+  home = null,
+  onUseHome = () => {},
+  locating = false,
 }: {
+  place?: SelectedPlace | null;
+  home?: SelectedPlace | null;
+  onUseHome?: () => void;
+  locating?: boolean;
   route: Route;
   onRoute: (r: Route) => void;
   theme: "night" | "red";
@@ -61,6 +70,7 @@ export function TopBar({
             SolarRadar <small>aurora &amp; space weather</small>
           </a>
           <PlaceSearch onPlace={onPlace} onLocate={onLocate} />
+          <PlaceSwitch place={place} home={home} onUseHome={onUseHome} onLocate={onLocate} locating={locating} />
           <div className="spacer" />
           <span className={`livebadge ${stale ? "stale" : ""}`} title="Age of the newest solar wind measurement">
             <span className={`dot ${stale ? "" : "live"}`} aria-hidden="true" />

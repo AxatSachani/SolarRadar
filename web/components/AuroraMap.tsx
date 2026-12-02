@@ -41,7 +41,7 @@ const MAX_SIZE = 640;
 type Grid = { resp: AuroraGridResponse; cells: Uint8Array | null };
 
 function shortLabel(place: Place) {
-  if (place.label.startsWith("your location")) return "You";
+  if ((place as { via?: string }).via === "location" || /^your location/i.test(place.label)) return "You";
   if (place.label.startsWith("map point")) return `${formatLat(place.lat)} ${formatLon(place.lon)}`;
   return place.label.split(",")[0];
 }

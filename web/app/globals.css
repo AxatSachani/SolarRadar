@@ -5970,3 +5970,96 @@ main[data-view] {
 .city-stats .stat:last-child:nth-child(odd) {
   grid-column: 1 / -1;
 }
+
+/* ---------- place switch beside the search box (D-049) ---------- */
+.place-switch {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex: 0 1 auto;
+}
+.ps-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  max-width: 460px;
+  height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--hud-faint, var(--line-2));
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--panel) 85%, transparent);
+  color: var(--text-2);
+  font-size: var(--step--1);
+  white-space: nowrap;
+}
+.ps-current {
+  border-left: 3px solid var(--accent);
+  color: var(--text);
+}
+.ps-current.is-home {
+  border-left-color: var(--aurora);
+}
+.ps-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ps-text strong {
+  color: var(--text);
+}
+.ps-region,
+.ps-coords {
+  color: var(--text-3);
+}
+.ps-home {
+  cursor: pointer;
+  flex-shrink: 0;
+  font-family: inherit;
+}
+.ps-home:hover:not(:disabled) {
+  color: var(--text);
+  border-color: var(--aurora);
+}
+.ps-home-name {
+  max-width: 140px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ps-tag {
+  font: 600 var(--step--2) var(--mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--aurora);
+  margin-right: 6px;
+}
+.ps-home .ps-tag {
+  margin-right: 0;
+}
+@media (max-width: 1280px) {
+  .ps-coords {
+    display: none;
+  }
+}
+@media (max-width: 1100px) {
+  .ps-region {
+    display: none;
+  }
+}
+@media (max-width: 720px) {
+  .place-switch {
+    order: 4;
+    flex-basis: 100%;
+    flex-wrap: wrap;
+  }
+  .ps-current {
+    flex: 1 1 auto;
+  }
+  .ps-region,
+  .ps-coords {
+    display: inline;
+  }
+  .ps-chip {
+    max-width: 100%;
+  }
+}

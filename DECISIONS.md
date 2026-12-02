@@ -834,3 +834,16 @@ answer, tonight's call and hour strip on the left; a sticky "Right now in <city>
 panel (Kp needed, Kp now, darkness, Moon, best of 3 nights, provenance) on the right
 ≥ 1000 px; "How often" and the embed snippet side by side ≥ 900 px. Phones keep one
 column in reading order.
+
+## D-049 · Place switch beside the search box; one place line everywhere (2026-12-02)
+
+Supersedes D-046's dashboard cards. The place now sits next to the search box as
+"Ahmedabad · Gujarat, India · 23°N 73°E" (tagged MY LOCATION when it is the device's
+location), with a "My location" chip beside it whenever a searched/picked place is
+shown — one tap flips back without leaving the view (or asks for location if none is
+saved). `lib/placeLabel.ts` formats the name everywhere: the switch, the Primary
+readout (which now offers "show my location (Surat)" / "use my location" accordingly
+instead of always re-asking), the conditions module, Plan's title and the map label.
+All place-based panels already read the single `place` state, so they follow the
+switch. City and /at pages keep their two cards (they have no search box).
+On phones the switch takes its own row under the search box.

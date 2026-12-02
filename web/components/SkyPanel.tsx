@@ -27,6 +27,7 @@ import { useMemo, type ReactNode } from "react";
 import { briefing } from "@/lib/briefing";
 import { Icon, type IconName } from "./Icon";
 import { VerdictRadar } from "./VerdictRadar";
+import { placeLine, placeName, samePlace } from "@/lib/placeLabel";
 
 const LEVEL_WORD: Record<string, string> = {
   likely: "Likely now",
@@ -52,6 +53,8 @@ export function SkyPanel({
   sightings = null,
   onReported,
   side = null,
+  home = null,
+  onUseHome = () => {},
 }: {
   place: SelectedPlace | null;
   point: AuroraPointResponse | null;
@@ -70,6 +73,9 @@ export function SkyPanel({
   onReported?: () => void;
   /** The live map module, pinned in the side column next to the answer. */
   side?: ReactNode;
+  /** The device's saved location, to offer "show my location" (D-049). */
+  home?: SelectedPlace | null;
+  onUseHome?: () => void;
 }) {
   // How far the aurora is right now (model cells, not a guess). Two full-grid
   // scans: memoized on the grid and place.
@@ -179,19 +185,26 @@ export function SkyPanel({
           ) : point?.status === "down" ? (
             <h1 id="verdict-heading">The aurora model is unavailable</h1>
           ) : (
-            <h1 id="verdict-heading">Reading the sky over {place.label}…</h1>
+            <h1 id="verdict-heading">Reading the sky over {placeName(place)}…</h1>
           )}
           <p className="place-sub">
-            <Icon name="locate" size={13} /> {place.label.split("(")[0].trim()} · {formatLat(place.lat)} {formatLon(place.lon)}
+            <Icon name="locate" size={13} /> {(place.via === "location" || samePlace(place, home)) && <span className="ps-tag">My location</span>}
+            {placeLine(place)}
             {local && ` · magnetic ${local.geomagneticLat.toFixed(1)}°`}{" "}
             {placeShare(place).path.startsWith("/aurora/") && (
               <a href={placeShare(place).path} className="place-link">
                 city page →
               </a>
             )}
-            <button className="linkish" type="button" onClick={onLocate}>
-              use my location
-            </button>
+            {place.via === "location" || samePlace(place, home) ? null : home ? (
+              <button className="linkish" type="button" onClick={onUseHome} title={`Switch to ${placeName(home)}`}>
+                show my location ({placeName(home)})
+              </button>
+            ) : (
+              <button className="linkish" type="button" onClick={onLocate}>
+                use my location
+              </button>
+            )}
           </p>
           {v ? (
             <p className="reason">{v.reason}</p>
@@ -237,7 +250,7 @@ export function SkyPanel({
         <div className="hud-mod mod-status">
           <div className="mod-head">
             <span>Conditions</span>
-            <span className="mod-meta">{place.label.split("(")[0].split(",")[0].trim()}</span>
+            <span className="mod-meta">{placeName(place)}</span>
           </div>
           {glance.length > 0 && (
             <ul className="glance" aria-label="Conditions at a glance">

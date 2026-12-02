@@ -18,7 +18,7 @@ import { useResource } from "@/lib/useResource";
 import { CITIES, citiesBySlug } from "@/lib/cities";
 import { locationNames, nearestNamed } from "@/lib/placeName";
 import { loadGazetteer, nearestTown } from "@/lib/gazetteer";
-import { PlaceBar } from "./PlaceBar";
+import { placeName } from "@/lib/placeLabel";
 import { AuroraMap } from "./AuroraMap";
 import { CalendarLinks } from "./CalendarLinks";
 import { Chain } from "./Chain";
@@ -272,6 +272,13 @@ export function Dashboard({
     );
   }, [choose]);
 
+  // Flip back to your saved location without leaving the current view.
+  const useHome = useCallback(() => {
+    if (!home) return;
+    setPlace(home);
+    save("sr.place", home);
+  }, [home]);
+
   // City pages link here with ?locate=1 ("Use my location"): ask once, then
   // drop the flag so a reload doesn't ask again.
   useEffect(() => {
@@ -351,7 +358,19 @@ export function Dashboard({
       <a className="skip" href="#main">
         Skip to content
       </a>
-      <TopBar theme={theme} setTheme={setTheme} onPlace={choose} onLocate={locate} dataAgeSec={windAge} route={route} onRoute={go} />
+      <TopBar
+        theme={theme}
+        setTheme={setTheme}
+        onPlace={choose}
+        onLocate={locate}
+        dataAgeSec={windAge}
+        route={route}
+        onRoute={go}
+        place={place}
+        home={home}
+        onUseHome={useHome}
+        locating={geoMsg === "Finding your location…"}
+      />
       <Ticker data={data} now={now} stale={oldSnapshot} />
 
       <main className="wrap" id="main" tabIndex={-1} data-view={route.view}>
@@ -372,13 +391,6 @@ export function Dashboard({
           </a>
         )}
 
-        {place && (route.view === "tonight" || route.view === "plan" || route.view === "map") && (
-          <PlaceBar place={place} home={home} onUseHome={() => {
-              if (!home) return;
-              setPlace(home); // stay on this view
-              save("sr.place", home);
-            }} onLocate={locate} locating={geoMsg === "Finding your location…"} />
-        )}
 
         {route.view === "tonight" && (
           <>
@@ -411,6 +423,8 @@ export function Dashboard({
                   gridMeta={grid.data ? { status: grid.data.status, forecastTime: grid.data.forecastTime } : null}
                   sightings={sightingCells}
                   onReported={() => setSightBump((b) => b + 1)}
+                  home={home}
+                  onUseHome={useHome}
                   side={
                     <div className="hero-side">
                       <AuroraMap
@@ -469,7 +483,7 @@ export function Dashboard({
             <SectionHead
               id="h-nights"
               kicker="Plan"
-              title={place ? `When to go out in ${place.label.split(",")[0]}` : "When to go out"}
+              title={place ? `When to go out in ${placeName(place)}` : "When to go out"}
               lede="NOAA's 3-hour Kp forecast against the Kp your latitude needs, only while it's actually dark, with clouds and moonlight — then the best nights for the next 4 weeks."
               right={
                 place ? (
