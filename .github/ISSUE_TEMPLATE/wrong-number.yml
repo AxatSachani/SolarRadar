@@ -1,0 +1,20 @@
+name: Wrong number
+description: SolarRadar shows a value that disagrees with NOAA / NASA. These are our highest priority.
+labels: ["data-correctness"]
+body:
+  - type: input
+    id: when
+    attributes: { label: "When (UTC)", placeholder: "2026-12-02 21:15 UTC" }
+    validations: { required: true }
+  - type: input
+    id: where
+    attributes: { label: "Page and place", placeholder: "Tonight, Tromsø — or the API URL" }
+    validations: { required: true }
+  - type: textarea
+    id: ours
+    attributes: { label: "What SolarRadar showed (with its timestamp)" }
+    validations: { required: true }
+  - type: textarea
+    id: theirs
+    attributes: { label: "What the source showed, with a link" }
+    validations: { required: true }

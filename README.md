@@ -54,8 +54,17 @@ Five places to go, one tap each (top bar on desktop, tab bar on phones):
 - **Works with weak signal:** the last real data stays available offline, always
   shown with its age. **Night-vision mode** keeps your eyes dark-adapted.
 - **Where it's happening now**, a daily plain-language briefing, camera
-  settings for tonight, pages for 119 places with live share images, and an
+  settings for tonight, pages for 122 places with live share images, and an
   embeddable widget for tour operators and hotels.
+- **Storm Live:** when a storm is measured or coming, Tonight opens with the CME
+  arrival countdown (±10 h), Bz, solar wind, Kp bars, how far from the pole the
+  aurora reaches, visitor reports, and **how big this storm is** — Dst beside
+  famous storms and "strongest since …" from the Kp record back to 1932.
+- **Smarter alerts:** optional "clear skies only", quiet hours, and an evening
+  heads-up with tonight's best window.
+- **Your place, always named:** the place every panel answers for sits beside
+  the search box ("Ahmedabad · Gujarat, India · 23°N 73°E"), with one tap back
+  to your own location — named on your device, never looked up online.
 
 **For space-weather enthusiasts**
 - **Sun → Earth, link by link:** flares and active regions, the solar wind at L1
@@ -88,19 +97,21 @@ value in place of a measurement:
   and tested against real payloads.
 
 Data: NOAA Space Weather Prediction Center · NASA SDO · NASA CCMC DONKI ·
-Open-Meteo (clouds, place search) · Natural Earth (coastlines). SolarRadar is
+GFZ Potsdam (Kp since 1932) · Open-Meteo (clouds, place search) · GeoNames
+(place names) · Natural Earth (coastlines). SolarRadar is
 independent and not endorsed by any of them. Details in [SOURCES.md](SOURCES.md).
 
 ## Privacy
 
 Your location is rounded to the nearest whole degree (~100 km) **on your
-device** before it's sent anywhere. No accounts, no ads, no analytics, fonts
-self-hosted. Push alerts store only the push address, the rounded place and your
-threshold. See [/privacy](web/app/privacy/page.tsx).
+device** before it's sent anywhere, and "use my location" is named on your device
+from a place list we host ourselves. No accounts, cookies, ads or analytics; fonts
+self-hosted. Push alerts store only the push address, the rounded place, your
+threshold and the alert options you chose. See [/privacy](web/app/privacy/page.tsx).
 
 ## Run it locally
 
-Needs Go 1.22+ and Node 22.6+ (`brew install go node`). `make dev` checks both, and the ports, before starting.
+Needs Go 1.27+ and Node 22.6+ (`brew install go node`). `make dev` checks both, and the ports, before starting.
 
 ```sh
 make dev          # API on :8080, site on http://localhost:3003 (WEB_PORT=xxxx to change)
@@ -123,7 +134,7 @@ reports in the browser.
 ## Deploy (single small VPS)
 
 ```sh
-cp .env.example .env                    # set SITE_DOMAIN; optional NASA_API_KEY
+cp .env.example .env                    # set SITE_DOMAIN; optional NASA_API_KEY, VAPID_SUBJECT
 docker compose up -d --build
 ```
 
@@ -134,6 +145,11 @@ Caddy terminates TLS and sends `/api/*` straight to the Go service, everything
 else to Next.js. Put Cloudflare in front for storm-night spikes (see
 [docs/storm-mode.md](docs/storm-mode.md)). Back up the data volume: it holds the
 push signing key. Point an uptime monitor at `https://<domain>/api/healthz`.
+Behind Cloudflare set `TRUST_PROXY=cloudflare` **and** firewall the origin to
+Cloudflare's IP ranges (see docs/storm-mode.md); otherwise keep `TRUST_PROXY=1`.
+
+Serving from your own machine through a tunnel? Use a production build so share
+previews carry your public address: `make web-prod SITE_URL=https://your.tunnel.host`.
 
 ## How it's built
 
@@ -148,7 +164,8 @@ Open-Meteo (on demand, cached per 1° cell, budgeted) ──┐
 
 - **Go** (standard library only) for the always-on ingest, API and Web Push
   (RFC 8291/8292 implemented with stdlib crypto). **Next.js** for crawlable
-  pages and server-drawn share images. Four web runtime dependencies in total.
+  pages and server-drawn share images. Six web runtime dependencies in total
+  (Next.js, React, three self-hosted font packages).
 - Upstream load is independent of traffic: scheduled feeds are fetched once per
   cadence; per-location forecasts are cached, coalesced, rate- and budget-limited.
 - Every parser is tested against real payloads in `ingest/internal/parse/testdata/`;
@@ -157,6 +174,13 @@ Open-Meteo (on demand, cached per 1° cell, budgeted) ──┐
 [SPEC.md](SPEC.md) has the API contract and slice plan. [CLAUDE.md](CLAUDE.md)
 holds the project rules that every change, human or AI-assisted, follows.
 
+## Contributing
+
+Issues and pull requests are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md)
+(how changes get in, checks, style), [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md),
+and report vulnerabilities privately as described in [SECURITY.md](SECURITY.md).
+All changes reach `main` through a reviewed pull request merged by the maintainer.
+
 ## License
 
-Apache-2.0. See [LICENSE](LICENSE) and [CONTRIBUTING.md](CONTRIBUTING.md).
+Apache-2.0. See [LICENSE](LICENSE).

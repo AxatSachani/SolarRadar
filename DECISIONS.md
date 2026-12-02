@@ -872,3 +872,27 @@ page keeps 44 px of room at the end so it never covers the footer.
 - **Go toolchain.** Docker image and CI moved from Go 1.24 (out of security support)
   to 1.27. The ingest service has no third-party modules, so its exposure is the
   standard library: keep the toolchain current (Dependabot now watches the image).
+
+## D-052 · Open-source governance and code standards (2026-12-02)
+
+- **Merges:** only the maintainer (@AxatSachani). `.github/CODEOWNERS` makes them
+  the required reviewer of every path; `.github/rulesets/main-protection.json` (import
+  in GitHub → Settings → Rules) blocks deletion, force-push and direct pushes to `main`,
+  requires a PR with code-owner approval, resolved threads, linear history, squash
+  merges and green `ingest`, `web`, `secrets`, `govulncheck` checks. The admin role
+  may bypass only through a PR, so the maintainer can merge their own PRs.
+- **CI:** gofmt, vet, `go test -race`, govulncheck, Prettier check, typecheck, unit
+  tests, `npm audit --omit=dev`, production build, the HTML check against that build
+  with no data service (no NOAA polling from CI), gitleaks over full history;
+  least-privilege token, cancel superseded runs, per-job timeouts. Dependabot weekly
+  for npm, Actions, Docker and Go.
+- **Style:** Prettier 3.10.1 pinned (printWidth 160, the prevailing width) applied
+  once in a formatting-only commit listed in `.git-blame-ignore-revs`; gofmt for Go;
+  `.editorconfig`.
+- **Docs:** CONTRIBUTING rewritten (fork → branch → PR → review → maintainer
+  squash-merge), SECURITY.md (private advisories), CODE_OF_CONDUCT.md, issue and PR
+  templates. Removed docs/competitors.md (stale internal market notes).
+
+**Revisit when:** a second maintainer joins (add them to CODEOWNERS and the bypass
+list), or third-party Actions should be pinned to commit SHAs (recommended before
+accepting outside PRs that run workflows).

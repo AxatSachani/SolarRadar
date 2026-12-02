@@ -4,35 +4,70 @@ on:
     branches: [main]
   pull_request:
 
+# Least privilege: read the code, nothing else. Fork PRs never see secrets.
 permissions:
   contents: read
+
+# A newer push to the same PR cancels the older run.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 jobs:
   ingest:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     defaults: { run: { working-directory: ingest } }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
         with: { go-version: "1.27" }
-      - run: test -z "$(gofmt -l .)" || (gofmt -l . && exit 1)
+      - name: gofmt
+        run: test -z "$(gofmt -l .)" || (gofmt -l . && exit 1)
       - run: go vet ./...
       - run: go test -race ./...
 
+  govulncheck:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: golang/govulncheck-action@v1
+        with:
+          go-version-input: "1.27"
+          work-dir: ingest
+
   web:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     defaults: { run: { working-directory: web } }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: "22", cache: npm, cache-dependency-path: web/package-lock.json }
       - run: npm ci
+      - name: Prettier
+        run: npm run format:check
       - run: npm run typecheck
       - run: npm test
+      - name: npm audit (production dependencies)
+        run: npm audit --omit=dev --audit-level=high
       - run: npm run build
+        # No data service in CI: pages render their "unavailable" states,
+        # which is enough to check the HTML structure without polling NOAA.
+        env: { INGEST_URL: "http://127.0.0.1:9" }
+      - name: HTML structure check
+        env: { INGEST_URL: "http://127.0.0.1:9", PORT: "3003", HOSTNAME: "127.0.0.1" }
+        run: |
+          cp -R .next/static .next/standalone/.next/static
+          cp -R public .next/standalone/public
+          node .next/standalone/server.js &
+          for i in $(seq 1 30); do curl -sf http://127.0.0.1:3003/robots.txt >/dev/null && break; sleep 1; done
+          node scripts/check-html.mjs http://127.0.0.1:3003
 
   secrets:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }

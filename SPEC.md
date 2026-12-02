@@ -97,9 +97,10 @@ say "as of …". Missing data is `null` — never zero, never a guess.
 | `POST /v1/sightings` | — | `{lat, lon, intensity: camera\|faint\|visible\|strong, client}` → 201 `{report, replaced, near}` (near = within 300 km, last hour); 409 daylight / moved too soon; 429 cell full or rate-limited (D-032) |
 | `/v1/sightings?hours=1..24` | 30 s | Unverified visitor reports aggregated per whole-degree cell: count, latest, strongest, byIntensity |
 | `/v1/push/key` | 1 h | `{enabled, publicKey}` (VAPID, base64url) |
-| `POST /v1/push/subscribe` | — | JSON `{endpoint, keys{p256dh,auth}, lat, lon, level: low|possible|likely, label}` → 201; known push services only (D-017); up to 5 places per endpoint, 409 beyond (D-025) |
+| `POST /v1/push/subscribe` | — | JSON `{endpoint, keys{p256dh,auth}, lat, lon, level: low|possible|likely, label, clearOnly?, quietFrom?, quietTo?, evening?, tz?}` → 201; known push services only (D-017); up to 5 places per endpoint, 409 beyond (D-025); options D-043 |
+| `/v1/storm/rank?kp=` | 60 s | last UT day (before the last 3) whose max Kp reached the level — the fresh NOAA 1-min estimate when `kp` is omitted — and how many days since 1932 did, from GFZ Potsdam (D-045) |
 | `POST /v1/push/unsubscribe` | — | `{endpoint, lat?, lon?}` → 200 (idempotent); with lat/lon removes one place, without removes all (D-025) |
-| `POST /v1/push/places` | — | `{endpoint}` → that browser's places `{lat, lon, level, label}` (the endpoint is the credential; POST keeps it out of URLs/logs) |
+| `POST /v1/push/places` | — | `{endpoint}` → that browser's places `{lat, lon, level, label, clearOnly, quietFrom, quietTo, evening}` (the endpoint is the credential; POST keeps it out of URLs/logs) |
 | `POST /v1/push/test` | — | `{endpoint}` → sends a confirmation; 1/min |
 
 Behind Caddy these are served at `/api/...` (e.g. `/api/v1/now`).
@@ -138,7 +139,7 @@ vs. verdicts) and log the change in DECISIONS.md.
 | 1 | Ingest service: all feeds, health, persistence, API | ✅ 2026-11-25 |
 | 2 | Dashboard: verdict hero, readouts, Kp + wind charts, Sun, alerts, night-vision mode | ✅ 2026-11-25 |
 | 3 | OG share images per page (`/opengraph-image`, live data, drawn oval) | ✅ 2026-11-26 |
-| 4 | City pages `/aurora/[city]` (119 places, ISR 5 min) + `/aurora` ranking + sitemap.xml + robots.txt | ✅ 2026-11-26 |
+| 4 | City pages `/aurora/[city]` (119 places at the time, now 122; ISR 5 min) + `/aurora` ranking + sitemap.xml + robots.txt | ✅ 2026-11-26 |
 | 5 | Web Push alerts: stdlib RFC 8291/8292, threshold notifier, JSON store, service worker, PWA manifest (D-017) | ✅ 2026-11-26 |
 | 6 | Explainer pages `/learn/*` with live values: Kp, Bz, OVATION, "why the forecast was wrong" | ✅ 2026-11-26 |
 | 7 | Aurora map from `/v1/aurora/grid` (canvas, Natural Earth coastlines, no map token) — D-011 | ✅ 2026-11-26 |
@@ -158,8 +159,14 @@ vs. verdicts) and log the change in DECISIONS.md.
 | 22 | SVG icon set; Plan tiles + score calendar; CME arrival window + speed chart; synced, keyboard-operable instrument charts with Bz shading; Kp level colours (D-034) | ✅ 2026-11-28 |
 | 21 | IA redesign: five hash-routed categories with sub-tabs; tables → tiles, heat grid, timelines, region cards, bullet charts; Explore cards (D-033) | ✅ 2026-11-28 |
 | 20 | "I see aurora" visitor reports: store, API, hero button, near-you line, map diamonds, /now section, privacy page (D-032) | ✅ 2026-11-28 |
-| 19 | Competitor review (docs/competitors.md); data-driven motion: live solar-wind stream, what-if Kp line, live value easing (D-031) | ✅ 2026-11-28 |
+| 19 | Competitor review (since removed); data-driven motion: live solar-wind stream, what-if Kp line, live value easing (D-031) | ✅ 2026-11-28 |
 | 18 | Share cards (4 kinds × 3 formats), share sheet with image sharing, section share buttons, /at pages, domain-agnostic snippets/feeds (D-029) | ✅ 2026-11-26 |
+| 27 | "Mission Control" HUD redesign: console look, Tonight layout, wireframe live backdrop (D-039–D-041, D-050) | ✅ 2026-12-02 |
+| 28 | Learn articles centred with a side rail; `/now` rebuilt with stats, live oval map, grouped list; city pages two-column (D-048) | ✅ 2026-12-02 |
+| 29 | Storm Live + storm-size panel (D-042); GFZ Kp archive and `/v1/storm/rank` (D-045) | ✅ 2026-12-02 |
+| 30 | Smarter alerts: clear skies only, quiet hours, evening heads-up (D-043); camera helper module (D-044) | ✅ 2026-12-02 |
+| 31 | Place switch beside the search box with on-device GeoNames names (D-046, D-047, D-049); share sheet with native image sharing; tunnel production mode | ✅ 2026-12-02 |
+| 32 | Audit: trusted proxy header, VAPID subject, Go 1.27, Prettier, CI checks, open-source governance (D-051, D-052) | ✅ 2026-12-02 |
 | 17 | Tonight's call + outdoor conditions + Open-Meteo commercial key (D-027); hour-by-hour strip and "where to look" compass (D-028); phone layout (answer first, bottom tab bar); city pages and share cards carry the call | ✅ 2026-11-26 |
 
 Definition of done for every slice: tests pass (`make test`), the app runs locally

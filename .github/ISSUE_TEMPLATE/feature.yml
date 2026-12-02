@@ -1,0 +1,15 @@
+name: Feature idea
+description: Suggest something new. Read CLAUDE.md §2 first — ideas that need invented data can't be accepted.
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes: { label: "Who is it for, and what problem does it solve?" }
+    validations: { required: true }
+  - type: textarea
+    id: data
+    attributes: { label: "Which real data would it use?", description: "Existing feeds, or a new source (license, rate limits, attribution)." }
+    validations: { required: true }
+  - type: textarea
+    id: idea
+    attributes: { label: "What it would look like" }
