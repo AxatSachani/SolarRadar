@@ -4,6 +4,7 @@
 package feeds
 
 import (
+	"fmt"
 	"net/http"
 	"os"
 	"strings"
@@ -73,6 +74,10 @@ func RegistryWith(nasaKey string) []Feed {
 		// Second wave (D-013).
 		{ID: "hemi_power", URL: swpc + "/text/aurora-nowcast-hemi-power.txt", Cadence: 5 * time.Minute, StaleAfter: 30 * time.Minute, Parse: jsonParser(parse.ParseHemiPower)},
 		{ID: "dst", URL: swpc + "/products/kyoto-dst.json", Cadence: 30 * time.Minute, StaleAfter: 4 * time.Hour, Parse: jsonParser(parse.ParseKyotoDst)},
+		// GFZ Potsdam Kp record since 1932 (D-045): ~5.5 MB, updated once a day
+		// (~23:10 UTC with the previous UT day). A short file is a truncated
+		// download and is rejected rather than ranking storms against part of it.
+		{ID: "kp_archive", URL: "https://kp.gfz.de/app/files/Kp_ap_Ap_SN_F107_since_1932.txt", Cadence: 12 * time.Hour, StaleAfter: 72 * time.Hour, Timeout: 60 * time.Second, Parse: jsonParser(parseKpArchiveFull)},
 		{ID: "protons", URL: swpc + "/json/goes/primary/integral-protons-1-day.json", Cadence: 5 * time.Minute, StaleAfter: 30 * time.Minute, Parse: jsonParser(parse.ParseProtons)},
 		{ID: "regions", URL: swpc + "/json/solar_regions.json", Cadence: time.Hour, StaleAfter: 48 * time.Hour, Parse: jsonParser(parse.ParseSolarRegions)},
 		{ID: "flares7", URL: swpc + "/json/goes/primary/xray-flares-7-day.json", Cadence: 10 * time.Minute, StaleAfter: time.Hour, Parse: jsonParser(parse.ParseFlares7Day)},
@@ -118,4 +123,16 @@ func RegistryWith(nasaKey string) []Feed {
 		})
 	}
 	return fs
+}
+
+// parseKpArchiveFull rejects a truncated archive (see parse.MinArchiveDays).
+func parseKpArchiveFull(b []byte) (parse.Result, error) {
+	res, err := parse.ParseKpArchive(b)
+	if err != nil {
+		return res, err
+	}
+	if res.Data.(parse.KpArchive).Truncated() {
+		return parse.Result{}, fmt.Errorf("gfz kp archive: only %d days (truncated?)", len(res.Data.(parse.KpArchive).Days))
+	}
+	return res, nil
 }

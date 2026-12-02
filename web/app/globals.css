@@ -5811,3 +5811,15 @@ main[data-view] {
   color: var(--warn);
 }
 
+.storm-rank {
+  display: block;
+  padding: 10px 12px;
+  border-left: 2px solid var(--cat, var(--accent));
+  background: color-mix(in srgb, var(--cat, var(--accent)) 7%, transparent);
+}
+.storm-rank strong {
+  display: block;
+  color: var(--text);
+  font-size: var(--step-0);
+  margin-bottom: 4px;
+}

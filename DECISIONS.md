@@ -776,3 +776,24 @@ when the nearest aurora is below the horizon), whether a ≥ 30 %-lit Moon sits 
 60° of that direction, shorter exposures (≤ 3 s) when Kp ≥ 5 or the aurora is bright,
 white balance, and tonight's best hour. Settings stay labelled as starting points;
 they're photography practice, not data.
+
+## D-045 · GFZ Potsdam Kp archive for "strongest since …" (2026-12-02)
+
+**Approved** by the maintainer (step two of D-042). **Source:** GFZ Helmholtz Centre
+for Geosciences, `Kp_ap_Ap_SN_F107_since_1932.txt` — the producer of the official Kp,
+CC BY 4.0 for Kp/ap/Ap (verified in the file header). Chosen over Kyoto's Dst archive:
+one plain-text file covers 1932–yesterday with no scraping, a clear open licence, and
+Kp is the scale the site already speaks. The file's sunspot column (CC BY-NC) is
+dropped at parse time.
+
+**How.** Ingest polls every 12 h (file changes daily; ~11 MB/day, well within polite
+use), keeps per UT day {max Kp, Ap, definitive}, rejects truncated files (< 30,000
+days). `GET /v1/storm/rank` (optional `?kp=`, in thirds) returns the most recent day
+before the last 3 UT days whose max Kp reached the level, plus how many days ever did.
+Storm Live ranks the *measured* Kp estimate during a storm; for one still coming it
+ranks Enlil's Kp estimate or NOAA's G forecast and says "if … comes true". Recent
+GFZ days are nowcasts and are labelled provisional.
+
+**Limits.** Kp tops out at 9 in thirds, so the biggest storms tie (27 days at Kp 9
+since 1932); Dst would separate them but needs a second archive. Revisit if users
+ask for "biggest since" at Kp 9.

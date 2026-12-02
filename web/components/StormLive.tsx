@@ -1,10 +1,10 @@
 "use client";
 
 import { useMemo } from "react";
-import type { KpPoint, Now, SightingCell } from "@/lib/types";
+import type { KpPoint, Now, SightingCell, StormRankResponse } from "@/lib/types";
 import { formatLat, formatLon, formatUTC, kpThirds } from "@/lib/format";
 import { useResource } from "@/lib/useResource";
-import { arrivalClock, bzRead, darkReach, dstClass, gFromKp, ownRecord, type StormState } from "@/lib/storm";
+import { arrivalClock, bzRead, darkReach, dstClass, gFromKp, ownRecord, perYear, rankTarget, type StormState } from "@/lib/storm";
 import { GREAT_STORMS } from "@/lib/greatStorms";
 import { ShareSheet } from "./ShareSheet";
 
@@ -43,6 +43,13 @@ export function StormLive({
   const reach = useMemo(() => (cells ? darkReach(cells, south ? "south" : "north", gridTime ? new Date(gridTime) : now) : null), [cells, south, gridTime, now]);
   const reports = (sightings ?? []).reduce((a, c) => a + c.count, 0);
   const record = verif.data?.tracking ? ownRecord(verif.data.bins, state.kp) : null;
+  // "Strongest since …" against GFZ Potsdam's Kp record since 1932 (D-045).
+  const target = rankTarget(state);
+  const rank = useResource<StormRankResponse>(target ? `/v1/storm/rank${target.kp != null ? `?kp=${target.kp}` : ""}` : null, { every: 10 * 60_000 });
+  const rk =
+    rank.data && rank.data.status !== "down" && rank.data.from && rank.data.to && rank.data.kp != null
+      ? { ...rank.data, from: rank.data.from, to: rank.data.to, kp: rank.data.kp }
+      : null;
 
   // Kp: last 24 h and next 24 h of 3-hour bins (observed / estimate / forecast).
   const bins = useMemo(() => {
@@ -222,7 +229,29 @@ export function StormLive({
         ) : (
           <p className="small muted">Dst (the storm-size index) is unavailable right now.</p>
         )}
-        {record && (
+        {rk && target && (
+          <p className="storm-rank" style={{ margin: "12px 0 0" }}>
+            <strong>
+              {target.source === "measured"
+                ? `Kp ${kpThirds(rk.kp)} now`
+                : target.source === "enlil"
+                  ? `If NASA Enlil's Kp ${kpThirds(rk.kp)} estimate comes true`
+                  : `If NOAA's G${rk.kp - 4} forecast (Kp ${kpThirds(rk.kp)}) comes true`}
+              {rk.lastReached
+                ? `: ${target.source === "measured" ? "the strongest" : "it would be the strongest"} since ${new Date(`${rk.lastReached.date}T12:00:00Z`).toUTCString().slice(5, 16)}`
+                : `: not reached in the record since ${rk.from.slice(0, 4)}`}
+            </strong>
+            <span className="small muted">
+              {rk.lastReached
+                ? ` — the last UT day Kp reached ${kpThirds(rk.kp)} (peak ${kpThirds(rk.lastReached.maxKp)}${rk.lastReached.definitive ? "" : ", provisional"}), not counting ${target.source === "measured" ? "this storm's" : "the"} last 3 days. `
+                : " "}
+              Days at that level since {rk.from.slice(0, 4)}: {rk.daysReached.toLocaleString("en")} ({perYear(rk.daysReached, rk.from, rk.to)}).
+              {target.source === "measured" && rk.kpTime ? ` Kp: ${rk.kpSource}, ${formatUTC(rk.kpTime, now)}.` : ""}
+            </span>
+            <span className="small faint"> {rk.attribution}.</span>
+          </p>
+        )}
+        {record && !rk && (
           <p className="small" style={{ margin: "10px 0 0" }}>
             {record.beats && state.kp != null
               ? `Kp ${kpThirds(state.kp)} now is the highest in SolarRadar's own record, which starts ${formatUTC(record.since, now)}.`

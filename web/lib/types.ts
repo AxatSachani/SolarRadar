@@ -401,3 +401,22 @@ export interface SightingsResponse {
   cells: SightingCell[];
   note?: string;
 }
+
+// ---------- /v1/storm/rank (D-045): mirrors ingest/internal/api/storm.go ----------
+export interface StormRankDay {
+  date: string; // YYYY-MM-DD (UT)
+  maxKp: number;
+  ap: number | null;
+  definitive: boolean;
+}
+export interface StormRankResponse extends FeedView {
+  kp: number | null;
+  kpTime: string | null;
+  kpSource: string;
+  from: string | null;
+  to: string | null;
+  before: string;
+  lastReached: StormRankDay | null;
+  daysReached: number;
+  attribution: string;
+}

@@ -73,3 +73,20 @@ test("own record: highest observed Kp in our tracking and whether now beats it",
   assert.equal(ownRecord(bins, 4)!.beats, false);
   assert.equal(ownRecord([], 5), null);
 });
+
+import { perYear, rankTarget } from "./storm.ts";
+
+test("rank target: measured storm, else Enlil's estimate, else NOAA's G forecast", () => {
+  assert.deepEqual(rankTarget(stormState(fixture(6), T)!), { kp: null, source: "measured" });
+  const f = fixture(2, "fresh", "2026-12-04T10:00:00Z");
+  (f.cmes.earthDirected[0] as { kpRange?: number[] }).kpRange = [5, 7];
+  assert.deepEqual(rankTarget(stormState(f, T)!), { kp: 7, source: "enlil" });
+  assert.deepEqual(rankTarget(stormState(fixture(2, "fresh", undefined, 2), T)!), { kp: 6, source: "noaa" });
+  assert.equal(rankTarget(stormState(fixture(2), T, true)!), null);
+});
+
+test("per-year wording", () => {
+  assert.equal(perYear(27, "1932-01-01", "2026-12-01"), "about once every 4 years");
+  assert.equal(perYear(769, "1932-01-01", "2026-12-01"), "about 8 days a year");
+  assert.equal(perYear(5, "x", "y"), "");
+});

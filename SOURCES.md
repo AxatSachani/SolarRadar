@@ -18,9 +18,10 @@ the same change (CLAUDE.md §2.5). Every URL below was fetched and inspected on
 | Natural Earth | Public domain (no attribution required; we credit it anyway) | "Coastlines: Natural Earth" (under the aurora map) |
 | NASA CCMC DONKI (via api.nasa.gov) | US government work; NASA asks for credit | "CME analyses: NASA CCMC DONKI" |
 | Open-Meteo | Data CC BY 4.0; **free API is for non-commercial use** — maintainer has chosen to stay on Open-Meteo; for a commercial launch buy their plan and set `OPEN_METEO_API_KEY` (switches to `customer-api.open-meteo.com` / `customer-geocoding-api.open-meteo.com`, key as `apikey=` query param, never logged or returned in errors) | "Weather and place search: Open-Meteo.com (CC BY 4.0)" |
+| GFZ Potsdam (Kp since 1932) | Kp, ap, Ap: **CC BY 4.0** (file header, fetched 2026-12-02). The same file's sunspot number is CC BY-NC 4.0 (WDC-SILSO) — we parse it out and never store or show it. Cite Matzka et al. 2021, Space Weather, doi:10.1029/2020SW002641; data doi:10.5880/Kp.0001 | "Kp since 1932: GFZ Helmholtz Centre for Geosciences (CC BY 4.0), Matzka et al. 2021" (storm-size panel) |
 
 Approval: the maintainer explicitly approved additional sources on 2026-11-26
-(CLAUDE.md §5). Each was fetched and inspected that day; fixtures saved.
+(CLAUDE.md §5), and the GFZ Kp archive on 2026-12-02 (D-045). Each was fetched and inspected that day; fixtures saved.
 
 Neither provider endorses SolarRadar; we must not imply that they do (no
 NOAA/NASA logos as branding).
@@ -50,6 +51,7 @@ own timestamp, not fetch time) beyond which the UI shows a staleness warning.
 |---|---|---|---|---|
 | `hemi_power` | `https://services.swpc.noaa.gov/text/aurora-nowcast-hemi-power.txt` | 5 min | 30 min | Fixed-width text, `#` comments. Columns: observation time, forecast time (`YYYY-MM-DD_HH:MM`, UTC), North GW, South GW. Today only (resets at 00 UTC). OVATION-modeled. |
 | `dst` | `https://services.swpc.noaa.gov/products/kyoto-dst.json` | 30 min | 4 h | Kyoto quick-look Dst, hourly, ~7 days, `{time_tag, dst}` (integer nT). Preferred over `json/geospace/geospace_dst_1_hour.json`, which is a *model* estimate. |
+| `kp_archive` | `https://kp.gfz.de/app/files/Kp_ap_Ap_SN_F107_since_1932.txt` (old host `kp.gfz-potsdam.de` 301-redirects here) | 12 h | 72 h | GFZ daily file since 1932-01-01: 40 `#` header lines, then one fixed-width row per UT day — date, 8 × 3-hour Kp (thirds as decimals, `-1.000` = missing), 8 × ap, Ap, SN, F10.7obs/adj, D (0 = nowcast, 1/2 = definitive). ~5.5 MB / ~34,700 rows; updated daily ~23:10 UTC with the previous UT day. We keep per day only max Kp, Ap and the definitive flag. A file with < 30,000 valid days is rejected as truncated. Fixture: `gfz_kp_archive.txt` (real header + real rows). |
 | `protons` | `https://services.swpc.noaa.gov/json/goes/primary/integral-protons-1-day.json` | 5 min | 30 min | 8 energy channels interleaved per 5-min step; we keep `>=10 MeV` (NOAA S-scale) and `>=100 MeV`. |
 | `regions` | `https://services.swpc.noaa.gov/json/solar_regions.json` | 1 h | 48 h | ~30 days of daily reports; we keep the newest `observed_date`. `location` like `N15W75` (W positive from central meridian). Flare probabilities 0–100. |
 | `flares7` | `https://services.swpc.noaa.gov/json/goes/primary/xray-flares-7-day.json` | 10 min | 1 h (poll success) | Event list; an empty week is valid. |

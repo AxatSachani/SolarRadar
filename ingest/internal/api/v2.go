@@ -30,6 +30,7 @@ const cacheHour = "public, max-age=600, s-maxage=1800, stale-while-revalidate=36
 func (s *Server) routesV2(mux *http.ServeMux, rl *rateLimiter) {
 	mux.HandleFunc("GET /v1/space/hemipower", s.hemiPowerSeries)
 	mux.HandleFunc("GET /v1/space/dst", s.dstSeries)
+	mux.HandleFunc("GET /v1/storm/rank", s.stormRank)
 	mux.HandleFunc("GET /v1/space/protons", s.protonSeries)
 	mux.HandleFunc("GET /v1/space/outlook27", s.outlook27)
 	mux.HandleFunc("GET /v1/space/discussion", s.discussion)

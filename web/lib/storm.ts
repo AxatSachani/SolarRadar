@@ -110,3 +110,22 @@ export function ownRecord(bins: { start: string; observed: number | null }[], kp
   const since = bins.reduce((m, b) => (b.start < m ? b.start : m), bins[0].start);
   return { since, max, beats: kpNow != null && (!max || kpNow > max.kp) };
 }
+
+/** Which Kp level the "strongest since" line ranks (D-045): the measured storm,
+ *  or — clearly labelled as hypothetical — Enlil's estimate / NOAA's G forecast
+ *  for one that hasn't arrived. Null when there's nothing storm-level to rank. */
+export function rankTarget(s: StormState): { kp: number | null; source: "measured" | "enlil" | "noaa" } | null {
+  if (s.gNow >= 1 && s.kp != null) return { kp: null, source: "measured" }; // the API ranks its own fresh estimate
+  const enlil = s.cme?.kpRange?.length ? Math.max(...s.cme.kpRange) : null;
+  if (enlil != null && enlil >= 5) return { kp: enlil, source: "enlil" };
+  if (s.watch) return { kp: s.watch.g + 4, source: "noaa" };
+  return null;
+}
+
+/** Long-run frequency of days reaching a level, as "about N days a year". */
+export function perYear(days: number, from: string, to: string): string {
+  const years = (Date.parse(to) - Date.parse(from)) / (365.25 * 86400_000);
+  if (!(years > 0)) return "";
+  const r = days / years;
+  return r >= 1 ? `about ${Math.round(r)} day${Math.round(r) === 1 ? "" : "s"} a year` : `about once every ${Math.round(1 / r)} years`;
+}
