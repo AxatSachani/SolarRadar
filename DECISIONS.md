@@ -741,3 +741,28 @@ fabricating a storm.
 **Revisit when.** A storm actually happens: check load (it adds one lazy
 /v1/kp/verification call per visitor, cached slow) and whether the trigger fires too
 eagerly on G1 watches.
+
+## D-043 · Smarter alerts: clear skies only, quiet hours, evening heads-up (2026-12-02)
+
+**What.** Three optional per-place settings on top of the threshold, all off by
+default (old subscriptions behave exactly as before):
+- *Clear skies only*: a due alert is held while Open-Meteo's forecast for that hour is
+  over 50% total cloud; it stays due and is re-checked each 5-min tick. If the cloud
+  forecast is unavailable the alert is **sent** with "Cloud forecast unavailable" —
+  missing data never silences a storm.
+- *Quiet hours*: no real-time alerts between two local hours (may wrap midnight).
+  Local time = the place's IANA zone (validated with `time.LoadLocation`, else
+  dropped), or solar time from longitude if none.
+- *Evening heads-up*: once per local date during 17:00–17:59, if tonight's outlook
+  (NOAA 3-day Kp forecast via the same `aurora.BuildOutlook` the site uses) reaches the
+  place's threshold (good→likely, possible→possible, camera→low). Includes the best
+  window in local time, Kp needed, mean cloud while dark, and a bright Moon. Needs a
+  *fresh* Kp forecast; clear-only places skip a forecast-cloudy night.
+
+**Cost.** The push service shares the API's Open-Meteo client (1 h cache per 1° cell,
+daily budget), and only fetches a cell when an alert there is due or a heads-up is
+being prepared. Stored per place: three option fields and a time-zone name (privacy
+page updated).
+
+**Revisit when.** Users ask for a different heads-up time, or the held-for-clouds
+count (logged as `held_cloudy`) shows the 50% line is wrong for aurora watchers.

@@ -23,6 +23,7 @@ import (
 
 	"solarradar/ingest/internal/aurora"
 	"solarradar/ingest/internal/feeds"
+	"solarradar/ingest/internal/ondemand"
 	"solarradar/ingest/internal/parse"
 )
 
@@ -40,6 +41,14 @@ type Subscription struct {
 	LastLevel string    `json:"lastLevel,omitempty"`
 	Failures  int       `json:"failures,omitempty"`
 	LastTest  time.Time `json:"lastTest,omitempty"`
+
+	// Optional conditions (D-043). Zero values keep the original behaviour.
+	ClearOnly   bool   `json:"clearOnly,omitempty"`   // only when the cloud forecast for the hour is ≤ ClearMax %
+	QuietFrom   *int   `json:"quietFrom,omitempty"`   // local hour 0–23: no alerts from here…
+	QuietTo     *int   `json:"quietTo,omitempty"`     // …until here (may wrap midnight)
+	Evening     bool   `json:"evening,omitempty"`     // ~17:00 local heads-up when tonight reaches Level
+	TZ          string `json:"tz,omitempty"`          // IANA zone of the place, for the two above
+	LastEvening string `json:"lastEvening,omitempty"` // local date of the last heads-up sent
 }
 
 var rank = map[string]int{"low": 1, "possible": 2, "likely": 3}
@@ -94,6 +103,9 @@ type Service struct {
 	// was incomplete (throttled / timed out), so the retry skips them.
 	watchDone map[string]map[string]bool
 	send      func(ctx context.Context, s *Subscription, payload []byte) (int, error)
+	// Clouds (optional) returns the hourly cloud forecast for a 1° cell; used
+	// only for clear-sky-only alerts and the evening heads-up.
+	Clouds func(ctx context.Context, lat, lon int) (ondemand.Clouds, error)
 }
 
 // NewService loads (or creates) the VAPID key and subscriptions under dir.
@@ -198,6 +210,14 @@ func Validate(s *Subscription) error {
 		return ErrInvalid
 	}
 	s.Label = cleanLabel(s.Label)
+	if (s.QuietFrom == nil) != (s.QuietTo == nil) {
+		return ErrInvalid
+	}
+	if s.QuietFrom != nil && (*s.QuietFrom < 0 || *s.QuietFrom > 23 || *s.QuietTo < 0 || *s.QuietTo > 23 || *s.QuietFrom == *s.QuietTo) {
+		return ErrInvalid
+	}
+	s.TZ = cleanTZ(s.TZ)
+	s.LastEvening = ""
 	return nil
 }
 
@@ -230,7 +250,7 @@ func (s *Service) Subscribe(in Subscription) error {
 		}
 	}
 	if old, ok := s.subs[key]; ok {
-		in.Created, in.LastTest = old.Created, old.LastTest
+		in.Created, in.LastTest, in.LastEvening = old.Created, old.LastTest, old.LastEvening
 		// Same threshold: keep the repeat window; a new level starts fresh.
 		if old.Level == in.Level {
 			in.LastAlert, in.LastLevel = old.LastAlert, old.LastLevel
@@ -362,6 +382,7 @@ func (s *Service) Run(ctx context.Context) {
 		case <-t.C:
 			s.Evaluate(ctx)
 			s.EvaluateWatches(ctx)
+			s.EvaluateEvening(ctx)
 		}
 	}
 }
@@ -390,9 +411,9 @@ func (s *Service) Evaluate(ctx context.Context) int {
 	}
 
 	type job struct {
-		sub   Subscription
-		msg   []byte
-		level string
+		sub         Subscription
+		title, body string
+		level       string
 	}
 	var jobs []job
 	cache := map[[2]int]aurora.Verdict{}
@@ -414,22 +435,45 @@ func (s *Service) Evaluate(ctx context.Context) int {
 		if since < RepeatAfter && !escalated {
 			continue
 		}
+		if inQuiet(*sub, now) {
+			continue
+		}
 		title := map[string]string{"likely": "Aurora likely now", "possible": "Aurora possible now", "low": "Small aurora chance now"}[lv] + where(*sub)
 		body := fmt.Sprintf("NOAA's model: %d%% overhead, up to %d%% toward the %s horizon. The sky is dark.%s",
 			v.Overhead, v.Horizon, map[string]string{"north": "northern", "south": "southern"}[v.Hemisphere], kp)
-		// Per-place tag: an alert for the cabin doesn't replace one for home.
-		msg, _ := json.Marshal(Message{Title: title, Body: body, URL: s.link(*sub), Tag: fmt.Sprintf("aurora-%d-%d", sub.Lat, sub.Lon)})
-		jobs = append(jobs, job{*sub, msg, lv})
+		jobs = append(jobs, job{*sub, title, body, lv})
 	}
 	s.mu.Unlock()
 
-	batch := make([]delivery, len(jobs))
-	for i, j := range jobs {
-		batch[i] = delivery{sub: j.sub, msg: j.msg, level: j.level}
+	// Clear-sky-only places: the cloud forecast for this hour decides (one
+	// cached request per 1° cell). Unknown clouds never block an alert; the
+	// message says the forecast was unavailable instead.
+	clouds := map[[2]int]*int{}
+	batch := make([]delivery, 0, len(jobs))
+	for _, j := range jobs {
+		if j.sub.ClearOnly {
+			key := [2]int{j.sub.Lat, j.sub.Lon}
+			c, seen := clouds[key]
+			if !seen {
+				c = s.cloudAt(ctx, j.sub.Lat, j.sub.Lon, now)
+				clouds[key] = c
+			}
+			switch {
+			case c == nil:
+				j.body += " Cloud forecast unavailable."
+			case *c > ClearMax:
+				continue // cloudy: stays due, re-checked next tick
+			default:
+				j.body += fmt.Sprintf(" Cloud forecast %d%% this hour.", *c)
+			}
+		}
+		// Per-place tag: an alert for the cabin doesn't replace one for home.
+		msg, _ := json.Marshal(Message{Title: j.title, Body: j.body, URL: s.link(j.sub), Tag: fmt.Sprintf("aurora-%d-%d", j.sub.Lat, j.sub.Lon)})
+		batch = append(batch, delivery{sub: j.sub, msg: msg, level: j.level})
 	}
 	sent := s.sendAll(ctx, batch, now)
 	if len(jobs) > 0 {
-		s.Log.Info("push alerts", "due", len(jobs), "sent", sent)
+		s.Log.Info("push alerts", "due", len(jobs), "sent", sent, "held_cloudy", len(jobs)-len(batch))
 	}
 	return sent
 }
@@ -504,10 +548,14 @@ feed:
 // lost its local list see and remove what the server still has.
 // PlaceInfo is the public view of one alert place (no keys, no endpoint).
 type PlaceInfo struct {
-	Lat   int    `json:"lat"`
-	Lon   int    `json:"lon"`
-	Level string `json:"level"`
-	Label string `json:"label"`
+	Lat       int    `json:"lat"`
+	Lon       int    `json:"lon"`
+	Level     string `json:"level"`
+	Label     string `json:"label"`
+	ClearOnly bool   `json:"clearOnly"`
+	QuietFrom *int   `json:"quietFrom"`
+	QuietTo   *int   `json:"quietTo"`
+	Evening   bool   `json:"evening"`
 }
 
 func (s *Service) Places(endpoint string) []PlaceInfo {
@@ -516,7 +564,7 @@ func (s *Service) Places(endpoint string) []PlaceInfo {
 	out := []PlaceInfo{}
 	for _, x := range s.subs {
 		if x.Endpoint == endpoint {
-			out = append(out, PlaceInfo{Lat: x.Lat, Lon: x.Lon, Level: x.Level, Label: x.Label})
+			out = append(out, PlaceInfo{Lat: x.Lat, Lon: x.Lon, Level: x.Level, Label: x.Label, ClearOnly: x.ClearOnly, QuietFrom: x.QuietFrom, QuietTo: x.QuietTo, Evening: x.Evening})
 		}
 	}
 	return out

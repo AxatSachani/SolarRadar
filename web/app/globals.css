@@ -5730,3 +5730,37 @@ main[data-view] {
     grid-row: 2;
   }
 }
+
+/* ---------- alert options (D-043) ---------- */
+.alert-opts {
+  margin: 10px 0 0;
+  padding: 10px 12px;
+  border: 1px solid var(--hud-faint, var(--line));
+  border-radius: 2px;
+  display: grid;
+  gap: 8px;
+  font-size: var(--step--1);
+  color: var(--text-2);
+}
+.alert-opts label {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  cursor: pointer;
+}
+.alert-opts input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--accent);
+}
+.quiet-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.quiet-row .select {
+  min-height: 34px;
+  padding: 4px 8px;
+}

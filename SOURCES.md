@@ -70,7 +70,7 @@ own timestamp, not fetch time) beyond which the UI shows a staleness warning.
 | Place search | `https://geocoding-api.open-meteo.com/v1/search?name=<q>&count=8&language=en&format=json` | 24 h per query | Returns name, admin1, country, lat/lon, IANA timezone, population. |
 
 Global limits (code: `ingest/internal/ondemand`): 2 req/s sustained, burst 10,
-8,000 calls/UTC day (Open-Meteo free tier: 10,000; with a key, `OPEN_METEO_DAILY_BUDGET`). Weather variables ride the same cloud request (no extra calls); each is range-checked and null when missing or implausible. Beyond that the API answers
+8,000 calls/UTC day (Open-Meteo free tier: 10,000; with a key, `OPEN_METEO_DAILY_BUDGET`). Weather variables ride the same cloud request (no extra calls); alert options (D-043: clear-skies-only alerts, the evening heads-up) reuse the same cached client and daily budget, fetching a cell only when an alert for it is due; each is range-checked and null when missing or implausible. Beyond that the API answers
 "unavailable" and the UI says so.
 
 ### Static geography (vendored, not polled)

@@ -54,6 +54,12 @@ type subscribeReq struct {
 	Lon            *float64 `json:"lon"`
 	Level          string   `json:"level"`
 	Label          string   `json:"label"`
+	// Optional conditions (D-043).
+	ClearOnly bool   `json:"clearOnly"`
+	QuietFrom *int   `json:"quietFrom"`
+	QuietTo   *int   `json:"quietTo"`
+	Evening   bool   `json:"evening"`
+	TZ        string `json:"tz"`
 }
 
 func (s *Server) pushSubscribe(w http.ResponseWriter, r *http.Request) {
@@ -79,6 +85,7 @@ func (s *Server) pushSubscribe(w http.ResponseWriter, r *http.Request) {
 	err := s.Push.Subscribe(push.Subscription{
 		Endpoint: req.Endpoint, P256dh: req.Keys.P256dh, Auth: req.Keys.Auth,
 		Lat: lat, Lon: lon, Level: strings.ToLower(req.Level), Label: req.Label,
+		ClearOnly: req.ClearOnly, QuietFrom: req.QuietFrom, QuietTo: req.QuietTo, Evening: req.Evening, TZ: req.TZ,
 	})
 	switch {
 	case errors.Is(err, push.ErrInvalid):

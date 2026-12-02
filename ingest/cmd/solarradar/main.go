@@ -80,6 +80,9 @@ func main() {
 	defer stop()
 	runner.Start(ctx)
 
+	// One weather client (cache + daily budget) shared by the API and alerts.
+	weather := ondemand.New(ua).WithCommercialKey(os.Getenv("OPEN_METEO_API_KEY"), envInt("OPEN_METEO_DAILY_BUDGET", 0))
+
 	var pushSvc *push.Service
 	if env("PUSH_DISABLED", "") != "1" {
 		ps, err := push.NewService(filepath.Join(env("DATA_DIR", "./data"), "push"), hub, log, env("SITE_URL", "https://allinoneradar.com"), os.Getenv("VAPID_PRIVATE_KEY"))
@@ -87,6 +90,7 @@ func main() {
 			log.Error("push init failed; alerts disabled", "err", err)
 		} else {
 			pushSvc = ps
+			ps.Clouds = weather.Clouds
 			go ps.Run(ctx)
 			log.Info("push alerts enabled", "subscriptions", ps.Count())
 		}
@@ -113,7 +117,7 @@ func main() {
 		Handler: (&api.Server{
 			Hub: hub, Log: log, AllowedOrigins: origins,
 			TrustProxy: env("TRUST_PROXY", "") == "1", Version: version,
-			Weather: ondemand.New(ua).WithCommercialKey(os.Getenv("OPEN_METEO_API_KEY"), envInt("OPEN_METEO_DAILY_BUDGET", 0)), Images: ondemand.NewNOAA(ua), Push: pushSvc, History: hist, Verify: ver, Sightings: seen,
+			Weather: weather, Images: ondemand.NewNOAA(ua), Push: pushSvc, History: hist, Verify: ver, Sightings: seen,
 		}).Handler(),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       10 * time.Second,

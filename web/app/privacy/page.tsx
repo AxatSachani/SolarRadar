@@ -35,7 +35,8 @@ export default function Privacy() {
           <p>
             Only if you turn alerts on, we store: the push address your browser gives us (a URL at your browser maker&apos;s push
             service, such as Google, Mozilla, Apple or Microsoft, plus the keys needed to encrypt messages to it), the chosen place
-            rounded to whole degrees, a short place name, your alert threshold, and when we last alerted you. Messages are
+            rounded to whole degrees, a short place name, your alert threshold, any alert options you chose (clear skies only, quiet
+            hours, evening heads-up, and that place&apos;s time zone so those use local time), and when we last alerted you. Messages are
             end-to-end encrypted to your browser. Turning alerts off deletes this record immediately; we also delete it when the
             push service tells us the address no longer exists.
           </p>
