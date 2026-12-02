@@ -1,6 +1,6 @@
 WEB_PORT ?= 3003
 
-.PHONY: dev check ingest web test test-go test-web build check-html
+.PHONY: dev check ingest web web-prod test test-go test-web build check-html
 
 # Run both services locally. Needs Go 1.22+ and Node 22.6+.
 dev: check
@@ -32,3 +32,15 @@ build:
 # The build can't see these; React only reports them in the browser.
 check-html:
 	cd web && node scripts/check-html.mjs $(BASE)
+
+# Production build of the site, served like the Docker image (standalone
+# server). Use this behind a public tunnel: dev mode points share-image URLs
+# at localhost. Set SITE_URL to the public address, e.g.
+#   make web-prod SITE_URL=https://example.host
+SITE_URL ?= http://localhost:$(WEB_PORT)
+web-prod:
+	cd web && npm install --no-audit --no-fund && INGEST_URL=http://localhost:8080 SITE_URL=$(SITE_URL) npx next build \
+	  && rm -rf .next/standalone/.next/static .next/standalone/public \
+	  && cp -R .next/static .next/standalone/.next/static && cp -R public .next/standalone/public \
+	  && cd .next/standalone && NODE_ENV=production PORT=$(WEB_PORT) HOSTNAME=0.0.0.0 INGEST_URL=http://localhost:8080 SITE_URL=$(SITE_URL) node server.js
+
