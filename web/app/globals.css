@@ -1566,7 +1566,7 @@ code {
 }
 
 /* Storm mode: the ticker gets an alert edge so it reads at a glance. */
-:root[data-storm="1"] .ticker {
+:root[data-storm="storm"] .ticker {
   box-shadow: inset 0 -2px 0 var(--aurora-high);
 }
 
@@ -4291,4 +4291,419 @@ main[data-view] .chain {
   gap: 8px 22px;
   margin-top: 12px;
   font-size: var(--step--1);
+}
+
+/* =====================================================================
+   "Aurora Observatory" theme (D-039). The dashboard sits on a live sky
+   (components/Backdrop.tsx); panels are glass over it with an aurora edge,
+   the glow colour follows the measured geomagnetic level, headings use a
+   display face. Glass opacity is chosen so --text-3 keeps ≥4.5:1 even over
+   the brightest storm curtain (capped in Backdrop).
+   ===================================================================== */
+
+:root {
+  --display: "Space Grotesk Variable", "Atkinson Hyperlegible", system-ui, sans-serif;
+  --text-3: #95a1ca;
+  --glow: var(--aurora);
+  --glow-2: var(--teal);
+  --glass: rgba(10, 16, 42, 0.84);
+  --glass-top: rgba(40, 56, 122, 0.42);
+  --glass-line: rgba(140, 160, 240, 0.13);
+  --edge: linear-gradient(
+    140deg,
+    color-mix(in srgb, var(--glow) 62%, transparent) 0%,
+    rgba(130, 150, 230, 0.1) 30%,
+    rgba(130, 150, 230, 0.05) 70%,
+    color-mix(in srgb, var(--glow-2) 46%, transparent) 100%
+  );
+  --grad-head: linear-gradient(100deg, #f1fff7 0%, #86f6ba 32%, #74e4ff 64%, #c8b8ff 100%);
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+:root[data-storm="active"] {
+  --glow-2: var(--violet);
+}
+:root[data-storm="storm"] {
+  --glow: var(--aurora-high);
+  --glow-2: var(--violet);
+  --grad-head: linear-gradient(100deg, #fff1f6 0%, #ffa3c4 32%, #cdb0ff 64%, #8af6be 100%);
+}
+:root[data-theme="red"] {
+  --text-3: #d43f3f;
+  --glow: #ff3b3b;
+  --glow-2: #ff3b3b;
+  --glass: #080000;
+  --glass-top: transparent;
+  --glass-line: #2a0505;
+  --edge: linear-gradient(#2a0505, #2a0505);
+  --grad-head: none;
+}
+
+/* ---------- display type ---------- */
+h1,
+h2,
+h3,
+.brand,
+.explore-value,
+.tonight-title,
+.tonight-badge b,
+.cme-alert-title,
+.tick .v,
+.catnav a,
+.tabbar a {
+  font-family: var(--display);
+}
+h1,
+h2 {
+  letter-spacing: -0.02em;
+  font-weight: 650;
+}
+.tick .v {
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+/* Gradient headlines: the verdict and every section title. */
+.verdict-block h1,
+.has-backdrop .section-head h2 {
+  background: var(--grad-head);
+  background-size: 220% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.has-backdrop .section-head h2 {
+  background-image: linear-gradient(100deg, var(--text) 0%, var(--text) 35%, color-mix(in srgb, var(--cat, var(--accent)) 75%, #fff) 100%);
+  background-size: 100% 100%;
+}
+:root[data-theme="red"] .verdict-block h1,
+:root[data-theme="red"] .has-backdrop .section-head h2 {
+  background: none;
+  color: var(--text);
+}
+@media (forced-colors: active) {
+  .verdict-block h1,
+  .has-backdrop .section-head h2 {
+    background: none;
+    color: CanvasText;
+  }
+}
+
+/* ---------- the live sky ---------- */
+.has-backdrop {
+  isolation: isolate;
+}
+.backdrop {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  height: 100lvh;
+  z-index: -1;
+  display: block;
+  pointer-events: none;
+}
+.backdrop-ctl {
+  position: fixed;
+  right: 14px;
+  bottom: 14px;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: calc(100vw - 28px);
+  padding: 3px 3px 3px 12px;
+  border-radius: 999px;
+  background: rgba(7, 11, 30, 0.88);
+  border: 1px solid var(--line-2);
+  color: var(--text-2);
+  font-size: 12px;
+  box-shadow: 0 10px 30px -12px rgba(0, 0, 0, 0.8);
+}
+.backdrop-cap {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: help;
+}
+.backdrop-detail {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.backdrop-live {
+  flex-shrink: 0;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--glow);
+  box-shadow: 0 0 10px var(--glow);
+}
+.backdrop-ctl button {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 1px solid var(--line-2);
+  background: var(--panel-2);
+  color: var(--text);
+  cursor: pointer;
+}
+.backdrop-ctl button:hover {
+  border-color: var(--glow);
+}
+@media (max-width: 720px) {
+  .backdrop-ctl {
+    right: 10px;
+    bottom: calc(70px + env(safe-area-inset-bottom));
+    padding-left: 10px;
+  }
+  .backdrop-detail {
+    display: none;
+  }
+}
+
+/* ---------- glass surfaces ---------- */
+.panel,
+.sky-card,
+.night,
+.explore-card,
+.chain,
+.windstream,
+.plan-pick.none {
+  position: relative;
+  background:
+    radial-gradient(460px circle at var(--mx, -1000px) var(--my, -1000px), color-mix(in srgb, var(--glow) 11%, transparent), transparent 62%),
+    linear-gradient(180deg, var(--glass-top), transparent 160px),
+    var(--glass);
+  border-color: var(--glass-line);
+}
+.panel::before,
+.sky-card::before,
+.night::before,
+.explore-card::before,
+.chain::before,
+.windstream::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  background: var(--edge);
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+}
+/* Text that would otherwise sit straight on the moving sky gets a plate. */
+.has-backdrop .section-head,
+.has-backdrop .explore,
+.has-backdrop .footer,
+.has-backdrop .offline,
+.has-backdrop .unavailable {
+  background:
+    linear-gradient(180deg, var(--glass-top), transparent 120px),
+    var(--glass);
+  border: 1px solid var(--glass-line);
+  border-radius: var(--radius);
+}
+.has-backdrop .section-head {
+  padding: 16px 18px;
+  border-left: 3px solid color-mix(in srgb, var(--cat, var(--glow)) 70%, transparent);
+}
+.has-backdrop .explore {
+  padding: 16px;
+}
+.has-backdrop .footer {
+  padding: 24px 20px 40px;
+  margin-bottom: 24px;
+}
+@media (min-width: 721px) {
+  .has-backdrop .panel,
+  .has-backdrop .sky-card,
+  .has-backdrop .night,
+  .has-backdrop .chain,
+  .has-backdrop .windstream,
+  .has-backdrop .section-head,
+  .has-backdrop .explore,
+  .has-backdrop .footer,
+  .has-backdrop .topbar,
+  .has-backdrop .ticker {
+    -webkit-backdrop-filter: blur(14px) saturate(1.45);
+    backdrop-filter: blur(14px) saturate(1.45);
+  }
+}
+@media (max-width: 720px) {
+  :root {
+    --glass: rgba(10, 16, 42, 0.88);
+  }
+}
+
+/* Header and ticker: glass so the aurora glows through */
+.has-backdrop .topbar {
+  background: rgba(6, 10, 30, 0.8);
+}
+.has-backdrop .ticker {
+  background: rgba(8, 13, 36, 0.8);
+}
+.topbar::after {
+  background: linear-gradient(90deg, transparent, var(--glow) 22%, var(--glow-2) 50%, var(--violet) 78%, transparent);
+  background-size: 200% 100%;
+  opacity: 0.75;
+}
+.brand svg {
+  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--glow) 70%, transparent));
+}
+.catnav a[aria-current="page"] {
+  text-shadow: 0 0 18px color-mix(in srgb, var(--cat) 60%, transparent);
+}
+.catnav a[aria-current="page"] svg {
+  filter: drop-shadow(0 0 5px var(--cat));
+}
+
+/* Ticker: each reading lights up on hover; stale ones stay plain. */
+.tick {
+  position: relative;
+  transition: background 0.2s;
+}
+.tick:hover {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--glow) 10%, transparent), transparent);
+}
+
+/* Cards lift toward you */
+.explore-card {
+  transition:
+    transform 0.28s var(--ease-out),
+    box-shadow 0.28s var(--ease-out),
+    border-color 0.28s;
+}
+.explore-card:hover,
+.explore-card:focus-visible {
+  transform: translateY(-3px);
+  box-shadow:
+    0 22px 44px -20px color-mix(in srgb, var(--cat, var(--glow)) 60%, transparent),
+    var(--surface-hi);
+}
+.explore-card .explore-value {
+  text-shadow: 0 0 22px color-mix(in srgb, var(--cat, var(--glow)) 35%, transparent);
+}
+.button.primary {
+  background: linear-gradient(100deg, var(--glow), var(--teal) 50%, #8fb5ff);
+  background-size: 200% 100%;
+  transition:
+    background-position 0.5s var(--ease-out),
+    box-shadow 0.25s;
+}
+.button.primary:hover {
+  background-position: 100% 0;
+  box-shadow: 0 10px 26px -10px color-mix(in srgb, var(--glow) 75%, transparent);
+}
+
+/* CME heading our way: a slowly circling aurora border */
+@property --spin {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+.has-backdrop .cme-alert {
+  border: 1px solid transparent;
+  background:
+    linear-gradient(rgba(26, 10, 34, 0.9), rgba(16, 9, 30, 0.9)) padding-box,
+    conic-gradient(from var(--spin), #ff6f9e, #b49bff, #5ef0a0, #46d9d0, #ff6f9e) border-box;
+  box-shadow: 0 0 40px -14px rgba(255, 111, 158, 0.6);
+}
+:root[data-theme="red"] .cme-alert {
+  background: #080000;
+  border-color: var(--line-2);
+  box-shadow: none;
+}
+
+/* ---------- motion (decorative; off with reduced motion or the pause) ---------- */
+@keyframes sr-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+@keyframes sr-shimmer {
+  to {
+    background-position: 100% 0;
+  }
+}
+@keyframes sr-slide {
+  to {
+    background-position: -200% 0;
+  }
+}
+@keyframes sr-spin {
+  to {
+    --spin: 360deg;
+  }
+}
+@keyframes sr-breathe {
+  50% {
+    opacity: 0.35;
+    transform: scale(0.8);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  main[data-view] > * {
+    animation: sr-rise 0.6s var(--ease-out) backwards;
+  }
+  main[data-view] > *:nth-child(2) {
+    animation-delay: 0.06s;
+  }
+  main[data-view] > *:nth-child(3) {
+    animation-delay: 0.12s;
+  }
+  main[data-view] > *:nth-child(4) {
+    animation-delay: 0.18s;
+  }
+  main[data-view] > *:nth-child(n + 5) {
+    animation-delay: 0.24s;
+  }
+  .explore-card {
+    animation: sr-rise 0.55s var(--ease-out) backwards;
+  }
+  .explore-card:nth-child(2) {
+    animation-delay: 0.07s;
+  }
+  .explore-card:nth-child(3) {
+    animation-delay: 0.14s;
+  }
+  .explore-card:nth-child(4) {
+    animation-delay: 0.21s;
+  }
+  .explore-card:nth-child(n + 5) {
+    animation-delay: 0.28s;
+  }
+  :root:not([data-motion="off"]) .verdict-block h1 {
+    animation: sr-shimmer 7s ease-in-out infinite alternate;
+  }
+  :root:not([data-motion="off"]) .topbar::after {
+    animation: sr-slide 9s linear infinite;
+  }
+  :root:not([data-motion="off"]) .has-backdrop .cme-alert {
+    animation: sr-spin 8s linear infinite;
+  }
+  :root:not([data-motion="off"]) .backdrop-live {
+    animation: sr-breathe 2.4s ease-in-out infinite;
+  }
+}
+
+/* More text that sat straight on the sky (found by the contrast audit). */
+.has-backdrop :is(.howto, .brief, main > .provenance, .section > .provenance, .section > p.small) {
+  background: var(--glass);
+  border: 1px solid var(--glass-line);
+  border-radius: var(--radius);
+  padding: 12px 14px;
+}
+.has-backdrop .subnav a:not([aria-current="page"]) {
+  background: var(--glass);
 }

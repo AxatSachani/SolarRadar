@@ -32,6 +32,7 @@ import { ExploreCards } from "./ExploreCards";
 import { SPACE_SUBS, hashFor, parseHash, type Route, type SpaceSub } from "@/lib/views";
 import { freshNights } from "@/lib/nights";
 import { placeShare } from "./ShareButton";
+import { Backdrop, type BackdropLive } from "./Backdrop";
 
 // Below-the-fold sections are code-split and mounted near the viewport.
 const ClearSkies = dynamic(() => import("./ClearSkies").then((m) => m.ClearSkies), { loading: () => <Loading minHeight={300} /> });
@@ -142,7 +143,6 @@ export function Dashboard({
   useEffect(() => {
     const kp = live.data?.kpEstimate.latest?.kp ?? 0;
     setStorm(kp >= 5);
-    document.documentElement.dataset.storm = kp >= 5 ? "1" : "";
   }, [live.data]);
   const kp = useResource<KpResponse>("/v1/kp", { every: 5 * 60_000, initial: initialKp });
   const grid = useResource<AuroraGridResponse>("/v1/aurora/grid", { every: 5 * 60_000 });
@@ -239,6 +239,28 @@ export function Dashboard({
     );
   }, [choose]);
 
+  // Live backdrop inputs + storm-level accent, both from real readings only.
+  const d0 = live.data;
+  const south = (place?.lat ?? 1) < 0;
+  const skyLive = useMemo<BackdropLive>(
+    () => ({
+      power: d0 ? (south ? d0.hemiPower.south : d0.hemiPower.north) : null,
+      powerTime: d0?.hemiPower.forecastTime ?? null,
+      hemi: south ? "S" : "N",
+      speed: d0?.solarWind.speed ?? null,
+      density: d0?.solarWind.density ?? null,
+      windTime: d0?.solarWind.plasmaTime ?? null,
+    }),
+    [d0, south],
+  );
+  const kpLevel = d0?.kpEstimate.latest?.kp ?? null;
+  useEffect(() => {
+    const el = document.documentElement;
+    if (kpLevel == null) delete el.dataset.storm;
+    else el.dataset.storm = kpLevel >= 5 ? "storm" : kpLevel >= 4 ? "active" : "quiet";
+  }, [kpLevel]);
+  const scene = route.view === "map" ? "earth" : route.view === "space" ? "sun" : "sky";
+
   const data = live.data;
 
   if (!data) {
@@ -277,7 +299,8 @@ export function Dashboard({
   const banner = stormBanner(data, now);
 
   return (
-    <div className="app">
+    <div className="app has-backdrop">
+      <Backdrop scene={scene} live={skyLive} disabled={theme === "red"} />
       <a className="skip" href="#main">
         Skip to content
       </a>

@@ -610,3 +610,38 @@ indigo bases, low white emission, a few vivid accents used sparingly):
   text-3 on the lightest panel point); button text 9–13:1. Night-vision red
   mode overrides every new token (no gradients, pure red on black).
 - Share cards use the same palette.
+
+## D-039 · "Aurora Observatory": a live, data-driven sky behind the dashboard (2026-12-02)
+
+D-038's palette was still a static blue page; competitors win attention with
+motion and atmosphere. The dashboard now sits on an animated canvas
+(`web/components/Backdrop.tsx`) with one scene per category, so a newcomer sees
+what the site is for before reading: **Sun → solar wind → Earth's aurora oval →
+curtains over your horizon**.
+
+- **Driven by real readings only (§2.1).** Curtain height, brightness and red
+  (630 nm) tops and the oval on Earth's limb follow NOAA hemispheric auroral
+  power for the viewer's hemisphere (`lib/backdrop.ts`, √(GW/150), tested).
+  Solar-wind particles move at the measured speed, and their count follows
+  the measured density. A missing feed means that element is not drawn. A
+  caption pill names the value and its time (§2.3).
+- **Glow follows the measured Kp:** `html[data-storm=quiet|active|storm]` shifts
+  the accent (green → green/violet → magenta). Text always carries the level too.
+- **Glass panels** with an aurora gradient edge, a cursor spotlight (mouse only)
+  and a gradient headline. Display face **Space Grotesk** (variable, OFL-1.1,
+  self-hosted via `@fontsource-variable/space-grotesk@5.3.0`, no font CDN).
+  Body text stays Atkinson Hyperlegible.
+- **Contrast:** the curtain is composited at a capped opacity (≤ 0.6). Every
+  text element sits on ≥ 0.8-opaque glass (checked by a DOM audit across all
+  8 views). Worst case, text-3 over the brightest storm curtain is ≈ 5.1:1.
+- **Motion:** 30 fps, half resolution, paused when the tab is hidden; static
+  under `prefers-reduced-motion`. A pause button meets WCAG 2.2.2, sets
+  `data-motion=off` (also stops CSS shimmer) and is remembered. Off in red
+  night-vision mode. `backdrop-filter` blur is desktop-only (> 720 px). Phones
+  get more opaque glass instead, because blurring over a moving canvas is
+  costly on mid-range Android.
+- **Scope:** dashboard only. City and Learn pages keep the static gradient:
+  long text reads better on a still page, and those pages must stay light for SEO.
+- **Revisit when:** field data shows low-end devices dropping frames (then drop
+  to 20 fps or static on `navigator.hardwareConcurrency <= 4`), or when city
+  pages get a hero that could use a still render of the same scene.
