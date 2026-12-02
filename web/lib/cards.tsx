@@ -525,17 +525,18 @@ export async function cmeImage(d: CmeCardData, f: Format, host: string) {
 export async function nowImage(d: NowCardData, f: Format, host: string) {
   const story = f === "story";
   const s = story ? 1.5 : f === "square" ? 1.15 : 1;
-  const rows = d.spots.slice(0, f === "og" ? 5 : 8);
+  const rows = d.spots.slice(0, f === "og" ? 5 : f === "square" ? 7 : 8);
   const WORD: Record<string, string> = { likely: "Likely", possible: "Possible", low: "Low" };
   const list = (
-    <div style={{ display: "flex", flexDirection: "column", gap: 10 * s }}>
+    <div style={{ display: "flex", flexDirection: "column", gap: 10 * s, width: "100%" }}>
       {rows.length ? (
         rows.map((r) => (
-          <div key={r.name} style={{ display: "flex", alignItems: "center", gap: 14 * s }}>
-            <div style={{ display: "flex", width: 16 * s, height: 16 * s, borderRadius: 99, background: LEVEL_COLOR[r.level] }} />
-            <div style={{ display: "flex", fontSize: 30 * s, fontWeight: 700, width: 320 * s }}>{r.name}</div>
-            <div style={{ display: "flex", fontSize: 24 * s, color: LEVEL_COLOR[r.level], width: 150 * s }}>{WORD[r.level]}</div>
-            <div style={{ display: "flex", fontSize: 24 * s, color: C.dim }}>{r.overhead}% overhead</div>
+          // Name flexes; level and % keep their size, so a row never runs off the card.
+          <div key={r.name} style={{ display: "flex", alignItems: "center", gap: 14 * s, width: "100%" }}>
+            <div style={{ display: "flex", flexShrink: 0, width: 16 * s, height: 16 * s, borderRadius: 99, background: LEVEL_COLOR[r.level] }} />
+            <div style={{ display: "flex", flex: 1, minWidth: 0, overflow: "hidden", whiteSpace: "nowrap", fontSize: 30 * s, fontWeight: 700 }}>{r.name}</div>
+            <div style={{ display: "flex", flexShrink: 0, fontSize: 24 * s, color: LEVEL_COLOR[r.level], width: 120 * s }}>{WORD[r.level]}</div>
+            <div style={{ display: "flex", flexShrink: 0, width: 190 * s, justifyContent: "flex-end", fontSize: 24 * s, color: C.dim }}>{r.overhead}% overhead</div>
           </div>
         ))
       ) : (
@@ -565,7 +566,7 @@ export async function nowImage(d: NowCardData, f: Format, host: string) {
       <Brand size={story ? 38 : 30} host={story ? undefined : host} />
       <div style={{ display: "flex", fontSize: story ? 96 : 64, fontWeight: 700, lineHeight: 1.02, marginTop: story ? 80 : 40 }}>Where the aurora is right now</div>
       <div style={{ display: "flex", justifyContent: "center", marginTop: story ? 60 : 28 }}>{await Disk({ r: story ? 300 : 150, grid: d.grid })}</div>
-      <div style={{ display: "flex", flexShrink: 0, marginTop: story ? 60 : 28 }}>{list}</div>
+      <div style={{ display: "flex", flexShrink: 0, width: "100%", marginTop: story ? 60 : 28 }}>{list}</div>
       <div style={{ display: "flex", flexDirection: "column", marginTop: "auto" }}>
         {story ? <div style={{ display: "flex", fontSize: 36, fontWeight: 700, marginBottom: 12 }}>Check your sky → {host}</div> : null}
         <Footer size={story ? 22 : 18} lines={foot} />
