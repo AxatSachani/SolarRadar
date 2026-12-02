@@ -20,7 +20,7 @@ import { INTENSITY, nearSummary } from "@/lib/sightings";
 import { lookTarget } from "@/lib/compass";
 import { SkyView } from "./SkyView";
 import { MoonIcon } from "./ui";
-import { cameraAdvice } from "@/lib/camera";
+import { cameraAdvice, shotPlan } from "@/lib/camera";
 import { nearestAurora } from "@/lib/sky";
 import { bestNightIndex } from "@/lib/nights";
 import { useMemo, type ReactNode } from "react";
@@ -267,6 +267,54 @@ export function SkyPanel({
           )}
         </div>
         )}
+
+        {v && local && (() => {
+          const c = cameraAdvice(Math.max(v.overheadProbability, v.horizonProbability), local.moon.illumination, local.moon.altitude > 0, local.darkNow);
+          const sp = shotPlan(c, lookTarget(near10, place.lat, place.lon), local.moon, kpNow);
+          return (
+            <section className="hud-mod mod-camera" aria-labelledby="camera-h">
+              <div className="mod-head">
+                <span id="camera-h">Photograph it</span>
+                <span className="mod-meta">starting points · from tonight&apos;s model</span>
+              </div>
+              <dl className="cam-list">
+                <div>
+                  <dt>Camera</dt>
+                  <dd>
+                    <strong>
+                      ISO {c.iso} · {sp.seconds} s · f/2.8
+                    </strong>
+                    <span>widest lens, manual focus on a bright star, white balance {sp.whiteBalance}</span>
+                  </dd>
+                </div>
+                <div>
+                  <dt>Phone</dt>
+                  <dd>{c.phone}</dd>
+                </div>
+                <div>
+                  <dt>Point</dt>
+                  <dd>{sp.point}</dd>
+                </div>
+                <div className={sp.moonInFrame ? "warn" : undefined}>
+                  <dt>Moon</dt>
+                  <dd>
+                    {sp.moonInFrame && <Icon name="warn" size={12} />} {sp.moonText}
+                  </dd>
+                </div>
+                {bestStr && (
+                  <div>
+                    <dt>When</dt>
+                    <dd>Best hour tonight: {bestStr}</dd>
+                  </div>
+                )}
+              </dl>
+              <p className="small muted" style={{ margin: "8px 0 0" }}>
+                {sp.fast ? "Fast-moving aurora: keep exposures to about 3 s so the rays stay sharp. " : ""}
+                {c.note}
+              </p>
+            </section>
+          );
+        })()}
       </div>
 
       <div className="facts">
@@ -368,28 +416,6 @@ export function SkyPanel({
           )}
         </div>
 
-        {v && local && (
-          <details className="fact camera fact-wide">
-            <summary>
-              <span className="label">Photograph it · starting settings for tonight</span>
-            </summary>
-            {(() => {
-              const c = cameraAdvice(Math.max(v.overheadProbability, v.horizonProbability), local.moon.illumination, local.moon.altitude > 0, local.darkNow);
-              return (
-                <div className="kv" style={{ marginTop: 8 }}>
-                  <span className="faint">Camera</span>
-                  <span>
-                    ISO {c.iso} · {c.seconds} s · {c.aperture}
-                  </span>
-                  <span className="faint">Phone</span>
-                  <span>{c.phone}</span>
-                  <span className="faint">Why</span>
-                  <span className="muted">{c.note}</span>
-                </div>
-              );
-            })()}
-          </details>
-        )}
 
         <a className="fact fact-wide fact-link" href="#plan">
           <span className="label">

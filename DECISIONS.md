@@ -766,3 +766,13 @@ page updated).
 
 **Revisit when.** Users ask for a different heads-up time, or the held-for-clouds
 count (logged as `held_cloudy`) shows the 50% line is wrong for aurora watchers.
+
+## D-044 · Camera helper promoted to a Tonight module (2026-12-02)
+
+The existing starting-settings helper (lib/camera.ts, collapsed at the bottom of the
+facts) becomes a visible "Photograph it" module beside the conditions. It adds
+`shotPlan`: where to point (from the same look target as the compass, saying plainly
+when the nearest aurora is below the horizon), whether a ≥ 30 %-lit Moon sits within
+60° of that direction, shorter exposures (≤ 3 s) when Kp ≥ 5 or the aurora is bright,
+white balance, and tonight's best hour. Settings stay labelled as starting points;
+they're photography practice, not data.

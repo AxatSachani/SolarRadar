@@ -25,3 +25,48 @@ export function cameraAdvice(probability: number, moonIllum: number, moonUp: boo
         : "Faint aurora: a camera sees colour your eyes can't. Shoot toward the poleward horizon.";
   return { iso, seconds, aperture: "f/2.8 or wider, manual focus at infinity", phone, note };
 }
+
+// ---- where and when to point it (D-044) ----
+
+/** Smallest angle between two bearings, 0..180. */
+const gap = (a: number, b: number) => Math.abs(((((b - a) % 360) + 540) % 360) - 180);
+
+export type ShotPlan = {
+  /** e.g. "Point N, low: the top of the glow is about 8° up" */
+  point: string;
+  /** Moon above the horizon within 60° of where you point, and ≥ 30 % lit. */
+  moonInFrame: boolean;
+  moonText: string | null;
+  /** Kp ≥ 5 or very strong overhead: rays move fast. */
+  fast: boolean;
+  seconds: number;
+  whiteBalance: string;
+};
+
+export function shotPlan(
+  base: CameraAdvice,
+  look: { kind: "aurora" | "pole"; bearing: number; compass: string; topElev: number | null },
+  moon: { altitude: number; azimuth: number; illumination: number },
+  kp: number | null,
+): ShotPlan {
+  const fast = (kp ?? 0) >= 5 || base.iso <= 800;
+  const seconds = fast ? Math.min(base.seconds, 3) : base.seconds;
+  const point =
+    look.compass === "overhead"
+      ? "Overhead: point up, a wide lens straight at the sky"
+      : look.kind === "pole"
+        ? `Point ${look.compass}, toward the poleward horizon (no aurora cell nearby yet)`
+        : look.topElev != null && look.topElev < 0
+          ? `Point ${look.compass}: the nearest aurora is below your horizon from here right now; that is where it would rise first`
+          : look.topElev != null && look.topElev < 10
+          ? `Point ${look.compass}, low: the top of the glow is about ${Math.max(0, Math.round(look.topElev))}° up`
+          : `Point ${look.compass}${look.topElev != null ? `, up to about ${Math.round(look.topElev)}° high` : ""}`;
+  const up = moon.altitude > 0;
+  const moonInFrame = up && moon.illumination >= 0.3 && gap(look.bearing, moon.azimuth) < 60;
+  const moonText = !up
+    ? "Moon below the horizon"
+    : moonInFrame
+      ? `Moon ${Math.round(moon.illumination * 100)}% lit in your frame (${Math.round(moon.altitude)}° up): frame it out or put a foreground in front of it`
+      : `Moon ${Math.round(moon.illumination * 100)}% lit, away from where you point`;
+  return { point, moonInFrame, moonText, fast, seconds, whiteBalance: "3500–4000 K (or auto, then adjust)" };
+}
