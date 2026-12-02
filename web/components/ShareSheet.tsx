@@ -61,6 +61,7 @@ export function ShareSheet({
   const [img, setImg] = useState<"loading" | "ok" | "error">("loading");
   const [msg, setMsg] = useState<string | null>(null);
   const [canFiles, setCanFiles] = useState(false);
+  const [canCopyImg, setCanCopyImg] = useState(false);
   // One timestamp per opening, so the preview and the shared file match.
   const [stamp, setStamp] = useState(0);
 
@@ -89,6 +90,7 @@ export function ShareSheet({
     } catch {
       setCanFiles(false);
     }
+    setCanCopyImg(typeof ClipboardItem !== "undefined" && !!navigator.clipboard?.write);
   }, []);
 
   const show = () => {
@@ -123,6 +125,17 @@ export function ShareSheet({
     } catch (e) {
       if ((e as Error)?.name !== "AbortError")
         flash("Couldn't share the image — try Download");
+    }
+  };
+  // Desktop: put the picture itself on the clipboard, to paste into WhatsApp
+  // Web, Telegram Desktop, Slack… (the chat-app links below can only carry text).
+  const copyImage = async () => {
+    try {
+      // Pass a promise so Safari keeps the click's user activation.
+      await navigator.clipboard.write([new ClipboardItem({ "image/png": getFile().then((f) => f as Blob) })]);
+      flash("Image copied: paste it into any chat");
+    } catch {
+      flash("Couldn't copy the image — try Download");
     }
   };
   const download = async () => {
@@ -256,15 +269,26 @@ export function ShareSheet({
                     style={{ opacity: img === "ok" ? 1 : 0 }}
                   />
                 </div>
-                <div className="share-actions">
-                  {canFiles && (
+                {canFiles && (
+                  <div className="share-native">
                     <button
                       className="button primary"
                       type="button"
                       onClick={shareImage}
                       disabled={img !== "ok"}
                     >
-                      Share image
+                      Share image to apps
+                    </button>
+                    <span className="small muted">
+                      Opens your device&apos;s share menu: WhatsApp, Telegram, Instagram and every other app you have, with this picture and the
+                      caption attached.
+                    </span>
+                  </div>
+                )}
+                <div className="share-actions">
+                  {canCopyImg && (
+                    <button className="button" type="button" onClick={copyImage} disabled={img !== "ok"}>
+                      Copy image
                     </button>
                   )}
                   <button
@@ -290,6 +314,10 @@ export function ShareSheet({
                     Copy caption
                   </button>
                 </div>
+                <p className="small faint share-links-note">
+                  Link + preview: these send the link and caption; WhatsApp, Telegram, X and Facebook then show the wide card as the link
+                  preview.{canFiles ? " To attach the picture itself, use “Share image to apps”." : canCopyImg ? " To attach the picture itself, use “Copy image” and paste it." : ""}
+                </p>
                 <div className="share-links" aria-label="Post the link">
                   {links.map((l) => (
                     <a

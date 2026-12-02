@@ -5823,3 +5823,18 @@ main[data-view] {
   font-size: var(--step-0);
   margin-bottom: 4px;
 }
+
+/* Share sheet: the device share menu first (it carries the image). */
+.share-native {
+  display: grid;
+  gap: 6px;
+  margin: 12px 0 4px;
+}
+.share-native .button {
+  justify-content: center;
+  min-height: 46px;
+  width: 100%;
+}
+.share-links-note {
+  margin: 12px 0 6px;
+}
