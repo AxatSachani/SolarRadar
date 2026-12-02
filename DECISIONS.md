@@ -703,3 +703,9 @@ stretched ~1.9× (and shrunk ~½ on phones).
 
 **Revisit when.** A chart needs a fixed aspect ratio (e.g. exported images) — those
 should pass an explicit width rather than measure.
+
+**Amendment (same day).** The maintainer wanted text *smaller*, not larger: the type
+step-up above is reverted and the scale goes one step below the D-040 sizes (desktop
+body 14 px, small 12 px, smallest 11 px; headline ≈ 24–34 px; tabs/buttons 12 px).
+Phones (≤ 600 px) keep 15 px body text for outdoor night reading (§1). Chart text is
+11 px at true size. The layout and real-pixel chart changes stand.

@@ -61,13 +61,13 @@
   --gutter: 16px;
   --measure: 68ch;
 
-  --step--2: 0.8125rem;
-  --step--1: 0.875rem;
-  --step-0: 1rem;
-  --step-1: 1.1875rem;
-  --step-2: 1.5625rem;
-  --step-3: clamp(1.875rem, 4.5vw, 2.625rem);
-  --step-4: clamp(2.5rem, 7vw, 3.75rem);
+  --step--2: 0.6875rem;
+  --step--1: 0.75rem;
+  --step-0: 0.875rem;
+  --step-1: 1rem;
+  --step-2: 1.3125rem;
+  --step-3: clamp(1.5rem, 3.6vw, 2.125rem);
+  --step-4: clamp(2.125rem, 6vw, 3.25rem);
 
   color-scheme: dark;
 }
@@ -819,7 +819,7 @@ code {
   display: flex;
   justify-content: space-between;
   font-family: var(--mono);
-  font-size: 11px;
+  font-size: 10px;
   color: var(--text-3);
 }
 
@@ -959,7 +959,7 @@ code {
 
 .timeline text {
   font-family: var(--mono);
-  font-size: 11px;
+  font-size: 10px;
   fill: var(--text-3);
 }
 
@@ -990,7 +990,7 @@ code {
 
 .chart text {
   font-family: var(--mono);
-  font-size: 12px;
+  font-size: 11px;
   fill: var(--text-3);
 }
 
@@ -1112,7 +1112,7 @@ code {
 
 .schematic text {
   font-family: var(--mono);
-  font-size: 12px;
+  font-size: 11px;
   fill: var(--text-3);
 }
 
@@ -1329,7 +1329,7 @@ code {
 
 .cal .day .d {
   font-family: var(--mono);
-  font-size: 11px;
+  font-size: 10px;
   color: var(--text-3);
 }
 
@@ -1360,7 +1360,7 @@ code {
 
 .cal .head {
   font-family: var(--mono);
-  font-size: 11px;
+  font-size: 10px;
   color: var(--text-3);
   text-align: center;
   text-transform: uppercase;
@@ -1654,7 +1654,7 @@ main:focus {
 }
 
 .cal .mday .m {
-  font-size: 11px;
+  font-size: 10px;
   color: var(--text-3);
   display: flex;
   align-items: center;
@@ -1974,7 +1974,7 @@ a.cme-alert:hover {
     border-radius: 10px;
     color: var(--text-2);
     text-decoration: none;
-    font-size: 12px;
+    font-size: 11px;
     font-weight: 600;
     letter-spacing: 0.01em;
   }
@@ -2059,7 +2059,7 @@ a.cme-alert:hover {
 
 .hour-tag {
   font-family: var(--mono);
-  font-size: 11px;
+  font-size: 10px;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--text-2);
@@ -2100,12 +2100,12 @@ a.cme-alert:hover {
 
 .hour-kpv small {
   font-weight: 500;
-  font-size: 11px;
+  font-size: 10px;
   color: var(--text-2);
 }
 
 .hour-cloud {
-  font-size: 12px;
+  font-size: 11px;
   padding: 1px 4px;
   border-radius: 6px;
   /* fill width = cloud cover */
@@ -2117,7 +2117,7 @@ a.cme-alert:hover {
 }
 
 .hour-temp {
-  font-size: 12px;
+  font-size: 11px;
   color: var(--text-2);
 }
 
@@ -2957,7 +2957,7 @@ a.cme-alert:hover {
 }
 .heat-label small {
   color: var(--text-2);
-  font-size: 12px;
+  font-size: 11px;
 }
 .heat-cell {
   display: grid;
@@ -3020,7 +3020,7 @@ a.cme-alert:hover {
   display: none;
 }
 .notice-kind {
-  font: 700 11px var(--mono);
+  font: 700 10px var(--mono);
   letter-spacing: 0.08em;
   color: var(--k);
 }
@@ -3103,7 +3103,7 @@ a.cme-alert:hover {
   color: var(--text-2);
 }
 .bullet-band {
-  font: 600 12px var(--mono);
+  font: 600 11px var(--mono);
   text-transform: uppercase;
   letter-spacing: 0.04em;
   color: var(--text-2);
@@ -3203,7 +3203,7 @@ a.cme-alert:hover {
 }
 .fl-axis {
   fill: var(--text-2);
-  font: 12px var(--mono);
+  font: 11px var(--mono);
 }
 .fl-item {
   cursor: pointer;
@@ -3232,7 +3232,7 @@ a.cme-alert:hover {
 }
 .fl-item text {
   fill: var(--text);
-  font: 700 12px var(--mono);
+  font: 700 11px var(--mono);
 }
 .fl-item:focus-visible {
   outline: none;
@@ -3296,7 +3296,7 @@ a.cme-alert:hover {
 }
 .rc-mag {
   margin-left: auto;
-  font: 600 12px var(--mono);
+  font: 600 11px var(--mono);
   color: var(--text-2);
 }
 .rc-mag.delta {
@@ -3316,7 +3316,7 @@ a.cme-alert:hover {
   gap: 8px;
 }
 .rc-k {
-  font: 700 12px var(--mono);
+  font: 700 11px var(--mono);
   color: var(--text-2);
 }
 .rc-bar {
@@ -3381,7 +3381,7 @@ a.cme-alert:hover {
   display: flex;
   align-items: center;
   gap: 5px;
-  font-size: 12px;
+  font-size: 11px;
   color: var(--text-2);
   text-transform: uppercase;
   letter-spacing: 0.04em;
@@ -3517,7 +3517,7 @@ a.cme-alert:hover {
 }
 .cc-axis {
   fill: var(--text-2);
-  font: 12px var(--mono);
+  font: 11px var(--mono);
 }
 .cc-dot {
   cursor: pointer;
@@ -3544,7 +3544,7 @@ a.cme-alert:hover {
 }
 .cc-dot text {
   fill: var(--k);
-  font: 700 12px var(--mono);
+  font: 700 11px var(--mono);
 }
 
 .kpbar {
@@ -3613,7 +3613,7 @@ a.cme-alert:hover {
   line-height: 1.25;
 }
 .glance-label {
-  font-size: 12px;
+  font-size: 11px;
   color: var(--text-2);
   text-transform: uppercase;
   letter-spacing: 0.04em;
@@ -3743,7 +3743,7 @@ a.cme-alert:hover {
   min-width: 0;
 }
 .ms-l {
-  font-size: 12px;
+  font-size: 11px;
   color: var(--text-2);
   text-transform: uppercase;
   letter-spacing: 0.04em;
@@ -3845,7 +3845,7 @@ a.cme-alert:hover {
 }
 .spot-name small {
   color: var(--text-2);
-  font-size: 12px;
+  font-size: 11px;
 }
 .spot-bar {
   height: 6px;
@@ -3873,7 +3873,7 @@ a.cme-alert:hover {
   line-height: 1.1;
 }
 .spot-pct small {
-  font: 400 11px var(--mono);
+  font: 400 10px var(--mono);
   color: var(--text-2);
 }
 
@@ -3977,7 +3977,7 @@ a.cme-alert:hover {
   color: var(--aurora);
 }
 .pp-level {
-  font: 600 12px var(--mono);
+  font: 600 11px var(--mono);
   text-transform: uppercase;
 }
 .pp-cloud {
@@ -4021,7 +4021,7 @@ a.cme-alert:hover {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font: 600 12px var(--mono);
+  font: 600 11px var(--mono);
   color: var(--text-2);
   padding: 2px 8px;
   border-radius: 999px;
@@ -4454,7 +4454,7 @@ body::after {
   margin: -2px 0 12px;
   padding-bottom: 8px;
   border-bottom: 1px dashed var(--hud-faint);
-  font-size: 12.5px;
+  font-size: 11px;
   color: var(--text-3);
 }
 .mod-head > span:first-child {
@@ -4488,7 +4488,7 @@ main[data-view] {
   position: absolute;
   top: 12px;
   right: 14px;
-  font: 500 12px var(--mono);
+  font: 500 11px var(--mono);
   letter-spacing: 0.14em;
   color: var(--text-3);
 }
@@ -4528,7 +4528,7 @@ main[data-view] {
 .catnav a {
   text-transform: uppercase;
   letter-spacing: 0.1em;
-  font-size: 14.5px;
+  font-size: 12px;
   font-weight: 600;
 }
 .catnav a[aria-current="page"] {
@@ -4550,7 +4550,7 @@ main[data-view] {
 }
 .catnav .catnav-more a {
   font-family: var(--mono);
-  font-size: 12.5px;
+  font-size: 11px;
 }
 :root[data-storm="storm"] .topbar {
   border-bottom-color: var(--aurora-high);
@@ -4604,7 +4604,7 @@ main[data-view] {
   text-transform: uppercase;
   letter-spacing: 0.08em;
   font-weight: 600;
-  font-size: 14px;
+  font-size: 12px;
   background: rgba(0, 229, 255, 0.04);
   border: 1px solid var(--hud-dim);
   border-radius: 2px;
@@ -4763,7 +4763,7 @@ main[data-view] {
   padding: 0;
 }
 .mod-readout .verdict-block h1 {
-  font-size: var(--step-3);
+  font-size: clamp(1.45rem, 2.8vw, 1.9rem);
   margin: 10px 0 8px;
   line-height: 1.1;
 }
@@ -4839,12 +4839,12 @@ main[data-view] {
   fill: var(--text-2);
 }
 .radar-sub {
-  font: 500 10px var(--mono);
+  font: 500 9px var(--mono);
   letter-spacing: 0.22em;
   fill: var(--text-3);
 }
 .radar-tag {
-  font: 700 12px var(--mono);
+  font: 700 11px var(--mono);
   letter-spacing: 0.2em;
   fill: currentColor;
 }
@@ -4854,7 +4854,7 @@ main[data-view] {
   justify-content: center;
   gap: 4px 12px;
   margin-top: 6px;
-  font: 12px var(--mono);
+  font: 11px var(--mono);
   color: var(--text-2);
 }
 .radar .sw {
@@ -4922,7 +4922,7 @@ main[data-view] {
 .explore-top {
   text-transform: uppercase;
   letter-spacing: 0.1em;
-  font-size: 13px;
+  font-size: 11px;
   color: var(--c);
 }
 .explore-value {
@@ -4977,7 +4977,7 @@ main[data-view] {
   background: rgba(1, 4, 8, 0.94);
   border: 1px solid var(--hud-dim);
   color: var(--text-2);
-  font: 12px var(--mono);
+  font: 11px var(--mono);
   text-transform: uppercase;
   letter-spacing: 0.06em;
 }
@@ -5116,5 +5116,14 @@ main[data-view] {
   }
   .radar {
     max-width: 190px;
+  }
+}
+
+/* D-041: compact desktop type; phones keep 15 px body text for reading
+   outdoors at night (CLAUDE.md §1). */
+@media (max-width: 600px) {
+  :root {
+    --step--1: 0.8125rem;
+    --step-0: 0.9375rem;
   }
 }
