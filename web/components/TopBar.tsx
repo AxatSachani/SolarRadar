@@ -94,6 +94,11 @@ export function TopBar({
               {v.label}
             </a>
           ))}
+          <span className="catnav-more" aria-label="More pages">
+            <a href="/now">Right now</a>
+            <a href="/aurora">Cities</a>
+            <a href="/learn">Learn</a>
+          </span>
         </nav>
       </div>
     </header>

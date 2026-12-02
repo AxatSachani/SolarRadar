@@ -5,7 +5,7 @@ import { fmtClock, formatLat, formatLon, formatUTC, kpThirds, nightName, relativ
 import { PLACES } from "@/lib/places";
 import type { SelectedPlace } from "./TopBar";
 import { AlertButton } from "./AlertButton";
-import { ShareButton } from "./ShareButton";
+import { ShareButton, placeShare } from "./ShareButton";
 import { WatchMode } from "./WatchMode";
 import { TonightCall } from "./TonightCall";
 import { decide, degC } from "@/lib/decision";
@@ -167,6 +167,11 @@ export function SkyPanel({
         <p className="place-sub">
           <Icon name="locate" size={13} /> {place.label.split("(")[0].trim()} · {formatLat(place.lat)} {formatLon(place.lon)}
           {local && ` · magnetic ${local.geomagneticLat.toFixed(1)}°`}{" "}
+          {placeShare(place).path.startsWith("/aurora/") && (
+            <a href={placeShare(place).path} className="place-link">
+              city page →
+            </a>
+          )}
           <button className="linkish" type="button" onClick={onLocate}>
             use my location
           </button>
@@ -226,7 +231,12 @@ export function SkyPanel({
         )}
 
         <div className="fact">
-          <span className="label">Kp needed here</span>
+          <span className="label fact-label">
+            Kp needed here
+            <a className="learn-link" href="/learn/kp-index">
+              What is Kp?
+            </a>
+          </span>
           {need != null ? (
             <>
               <span className="v">{reachable ? `≈ ${kpThirds(need)}` : "beyond 9"}</span>

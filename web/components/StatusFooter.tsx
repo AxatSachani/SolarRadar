@@ -67,6 +67,13 @@ export function StatusFooter({ attribution }: { attribution: string[] }) {
           SolarRadar is independent and open source (Apache-2.0), not affiliated with or endorsed by NOAA, NASA or Open-Meteo. Every
           value shows its own time; nothing is estimated in place of a missing measurement.
         </p>
+        <nav className="sitemap-row" aria-label="Site">
+          <a href="/">Live dashboard</a>
+          <a href="/now">Where is the aurora right now?</a>
+          <a href="/aurora">Aurora by city</a>
+          <a href="/learn">Learn: Kp, Bz and forecasts</a>
+          <a href="/learn/great-storms">Great storms</a>
+        </nav>
         <p style={{ display: "flex", gap: 20, marginTop: 10, flexWrap: "wrap" }}>
           <a href="/status">Data status &amp; verification</a>
           <a href="/developers">API for developers</a>

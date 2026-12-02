@@ -123,6 +123,9 @@ export function Chain({ data, regions, now }: { data: Now; regions: RegionsRespo
             <StatusChip status={sw.plasma.status === "fresh" && sw.mag.status === "fresh" ? "fresh" : sw.plasma.status === "down" ? "down" : "stale"} />
           </div>
           <h3 id="st-2">Solar wind</h3>
+          <a className="learn-link" href="/learn/bz">
+            What Bz means
+          </a>
           <p className="say">{windSay}</p>
           {d.shock && (
             <p className="small" style={{ color: "var(--aurora-high)" }} role="note">

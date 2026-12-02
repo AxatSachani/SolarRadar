@@ -347,7 +347,13 @@ export function Dashboard({
               id="h-map"
               kicker="Live · NOAA OVATION"
               title="Where is the aurora right now?"
-              lede="NOAA's live aurora model on a polar map or a 3-D globe, with the places where it's possible right now. Replay the last 6 hours, try “what if Kp were…”, or tap anywhere to check that spot."
+              lede={
+                <>
+                  NOAA&apos;s live aurora model on a polar map or a 3-D globe, with the places where it&apos;s possible right now. Replay the
+                  last 6 hours, try “what if Kp were…”, or tap anywhere to check that spot.{" "}
+                  <a href="/learn/aurora-forecast">How the forecast works</a>
+                </>
+              }
             />
             <div className="map-wide">
               <AuroraMap
@@ -448,7 +454,12 @@ export function Dashboard({
               id="h-forecast"
               kicker="NOAA SWPC"
               title="Official forecast"
-              lede="Storm levels now, the odds for the next 3 days, and what NOAA's forecasters are saying."
+              lede={
+                <>
+                  Storm levels now, the odds for the next 3 days, and what NOAA&apos;s forecasters are saying.{" "}
+                  <a href="/learn/forecast-wrong">Why forecasts sometimes miss</a>
+                </>
+              }
               right={<ShareSheet kind="space" path="/#forecast" name="space-weather" text={spaceCaption(data)} defaultFormat="square" />}
             />
             <ForecastPanel data={data} now={now} />

@@ -128,6 +128,11 @@ export function ExploreCards({
           </a>
         ))}
       </div>
+      <nav className="explore-more" aria-label="More pages">
+        <a href="/now">Where is the aurora right now? →</a>
+        <a href="/aurora">Aurora by city →</a>
+        <a href="/learn">Learn: Kp, Bz and how forecasts work →</a>
+      </nav>
     </section>
   );
 }

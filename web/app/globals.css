@@ -4226,3 +4226,69 @@ main[data-view] .chain {
 :root[data-theme="red"] main[data-view] .chain {
   box-shadow: none;
 }
+
+/* ---------- links to the rest of the site ---------- */
+
+.catnav-more {
+  margin-left: auto;
+  display: flex;
+  align-items: stretch;
+  gap: 2px;
+  padding-left: 12px;
+  border-left: 1px solid var(--line);
+}
+.catnav .catnav-more a {
+  font-size: var(--step--1);
+  font-weight: 500;
+  color: var(--text-3);
+  padding: 0 10px;
+}
+.catnav .catnav-more a:hover {
+  color: var(--text);
+  border-bottom-color: var(--line-2);
+}
+.place-link {
+  font-size: var(--step--1);
+}
+.fact-label {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.learn-link {
+  font-family: inherit;
+  font-size: 12px;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--accent);
+}
+.stage .learn-link {
+  justify-self: start;
+  margin-top: -6px;
+}
+.sitemap-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  margin: 16px 0 4px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+  font-weight: 600;
+}
+.sitemap-row a {
+  color: var(--text);
+}
+@media (max-width: 640px) {
+  /* Phones: the footer site map carries these links (top strip is hidden). */
+  .catnav-more {
+    display: none;
+  }
+}
+
+.explore-more {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 22px;
+  margin-top: 12px;
+  font-size: var(--step--1);
+}

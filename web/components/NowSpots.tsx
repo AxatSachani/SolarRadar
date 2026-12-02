@@ -90,11 +90,18 @@ export function NowSpots({
               );
             })}
           </ol>
-          {visible.length > 8 && (
-            <button type="button" className="linkish" onClick={() => setAll(!all)} style={{ marginTop: 8 }}>
-              {all ? "Show fewer" : `Show all ${visible.length}`}
-            </button>
-          )}
+          <div className="place-line" style={{ marginTop: 8, justifyContent: "space-between" }}>
+            {visible.length > 8 ? (
+              <button type="button" className="linkish" onClick={() => setAll(!all)}>
+                {all ? "Show fewer" : `Show all ${visible.length}`}
+              </button>
+            ) : (
+              <span />
+            )}
+            <a href="/now" className="small">
+              Full list page →
+            </a>
+          </div>
         </>
       ) : visible.length > 0 ? (
         <div className="place-line" style={{ marginTop: 0 }}>
