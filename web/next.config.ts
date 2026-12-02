@@ -7,6 +7,15 @@ const INGEST_URL = process.env.INGEST_URL ?? "http://localhost:8080";
 
 const isDev = process.env.NODE_ENV === "development";
 
+// Extra hostnames (comma-separated) allowed to load the DEV server's scripts and
+// HMR, e.g. a tunnel: DEV_ORIGINS=myapp.example-tunnel.host. Next blocks every
+// non-localhost origin in dev by default, which leaves the page server-rendered
+// but never hydrated (no live data). No effect on production builds.
+const DEV_ORIGINS = (process.env.DEV_ORIGINS ?? "")
+  .split(",")
+  .map((h) => h.trim().replace(/^https?:\/\//, "").replace(/\/.*$/, ""))
+  .filter(Boolean);
+
 // Per Next.js's CSP guide: React needs eval() in DEVELOPMENT for debugging
 // features (it never uses it in production), so 'unsafe-eval' is dev-only.
 const csp = [
@@ -39,6 +48,7 @@ const config: NextConfig = {
     "/**/opengraph-image": ["./node_modules/@fontsource/atkinson-hyperlegible/files/*-latin-*-normal.woff"],
   },
   poweredByHeader: false,
+  allowedDevOrigins: DEV_ORIGINS,
   reactStrictMode: true,
   async rewrites() {
     return [{ source: "/api/v1/:path*", destination: `${INGEST_URL}/v1/:path*` }];
