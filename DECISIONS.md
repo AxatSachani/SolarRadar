@@ -842,7 +842,7 @@ Supersedes D-046's dashboard cards. The place now sits next to the search box as
 location), with a "My location" chip beside it whenever a searched/picked place is
 shown — one tap flips back without leaving the view (or asks for location if none is
 saved). `lib/placeLabel.ts` formats the name everywhere: the switch, the Primary
-readout (which now offers "show my location (Surat)" / "use my location" accordingly
+readout (which now offers "show my location (Tromsø)" / "use my location" accordingly
 instead of always re-asking), the conditions module, Plan's title and the map label.
 All place-based panels already read the single `place` state, so they follow the
 switch. City and /at pages keep their two cards (they have no search box).

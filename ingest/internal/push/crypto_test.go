@@ -101,4 +101,3 @@ func TestSubjectOK(t *testing.T) {
 		}
 	}
 }
-
