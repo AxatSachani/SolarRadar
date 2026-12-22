@@ -62,12 +62,19 @@ func TestValidate(t *testing.T) {
 	}
 }
 
-type fakeSend struct{ msgs []Message }
+// fakeSend records messages. The service sends to several browsers at once,
+// so appends are guarded; tests read msgs only after Evaluate has returned.
+type fakeSend struct {
+	mu   sync.Mutex
+	msgs []Message
+}
 
 func (f *fakeSend) send(_ context.Context, _ *Subscription, payload []byte) (int, error) {
 	var m Message
 	json.Unmarshal(payload, &m)
+	f.mu.Lock()
 	f.msgs = append(f.msgs, m)
+	f.mu.Unlock()
 	return 201, nil
 }
 
