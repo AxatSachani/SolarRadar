@@ -2,7 +2,7 @@ import type { MetadataRoute } from "next";
 import { CITIES } from "@/lib/cities";
 import { LESSONS } from "@/lib/lessons";
 
-const SITE = process.env.SITE_URL ?? "https://allinoneradar.com";
+const SITE = process.env.SITE_URL ?? "http://localhost:3003";
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const now = new Date();

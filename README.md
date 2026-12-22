@@ -6,9 +6,32 @@ and answers for *your* sky: the live odds, the best hours in the next three
 nights, where the clouds are thinner within a drive, and an alert when it's
 happening. Every number is real, timestamped data from NOAA and NASA.
 
-<img src="docs/screenshot.jpg" alt="SolarRadar dashboard for Tromsø: live instrument ticker (Kp, Bz, solar wind, auroral power, Dst, X-ray, protons), a CME arrival banner, a computed sky view looking north, the verdict 'Small chance — watch the northern horizon', and the live polar aurora map" width="900">
+<img src="docs/images/tonight.jpg" alt="SolarRadar's Tonight view for Tromsø: the overhead odds dial (0%, unlikely), the verdict 'Aurora unlikely right now' with the reason, a simulated sky looking north with the Moon, and the live polar aurora map with Tromsø marked" width="900">
 
-Live at **[allinoneradar.com](https://allinoneradar.com)** (once deployed).
+There is no hosted version. SolarRadar is open source: run it on your own
+computer in about a minute ([Run it locally](#run-it-locally)), or on your own
+server if you want to share it.
+
+## Screenshots
+
+Live data for Tromsø, 22 Dec 2026 (a NOAA G1 storm watch was in effect).
+
+<table>
+<tr>
+<td width="50%"><img src="docs/images/storm-live.jpg" alt="Storm Live panel: NOAA storm watch G1, Bz needle, solar wind at L1 with time to Earth, Kp bars for the last and next 24 hours, how far from the pole the aurora reaches, visitor reports, and 'How big is this storm?' comparing Dst with the Carrington, Québec, Halloween and Gannon storms"><br><b>Storm Live</b>: what's coming, how big it is, and the strongest since when</td>
+<td width="50%"><img src="docs/images/live-map.jpg" alt="Live map view: CME arrival banner, NOAA OVATION aurora oval on a polar map, strongest point now, how far south the view line reaches, auroral power and the probability legend"><br><b>Live map</b>: NOAA's aurora model, replay and "what if Kp were…"</td>
+</tr>
+<tr>
+<td><img src="docs/images/plan.jpg" alt="Plan view for Tromsø: best bet in the next 3 nights with the reason, calendar buttons, and hour-by-hour Kp bars with cloud cover for each night"><br><b>Plan</b>: the best window in the next 3 nights, clouds included</td>
+<td><img src="docs/images/the-sun.jpg" alt="The Sun view: SDO AIA 193 Å image with three numbered active regions, wavelength switcher, 48-hour movie button, and the 24-hour GOES X-ray flux chart"><br><b>The Sun</b>: SDO imagery, active regions and X-ray flux</td>
+</tr>
+<tr>
+<td><img src="docs/images/city-page.jpg" alt="City page 'Northern lights in Tromsø tonight': the live verdict, tonight's call 'Clouds will likely hide it', the Kp needed here, dark-sky hours, Moon, and an hour-by-hour strip of Kp, cloud and temperature"><br><b>City pages</b>: 122 places, each with tonight's odds</td>
+<td><img src="docs/images/share-card.jpg" alt="Share image 'Where the aurora is right now' listing Coldfoot, Dawson City, Fairbanks, Inuvik and Utqiaġvik with their odds, beside a polar map of the aurora oval"><br><b>Share images</b>: live cards for WhatsApp, Instagram and link previews</td>
+</tr>
+</table>
+
+<p align="center"><img src="docs/images/phone.jpg" alt="SolarRadar on a phone: place switch for Tromsø, live readings, the Storm Live panel and the bottom tab bar (Tonight, Map, Plan, Space, Forecast)" width="260"><br><b>On a phone</b>: the answer first, sections in a bottom tab bar</p>
 
 ## What it does
 
@@ -131,7 +154,10 @@ curl localhost:8080/v1/health                           # every feed's freshness
 HTML nesting and duplicate ids: things the build can't see and React only
 reports in the browser.
 
-## Deploy (single small VPS)
+## Self-host on a server (optional)
+
+There is no official hosted instance. If you want to run your own on a small
+server with your own domain:
 
 ```sh
 cp .env.example .env                    # set SITE_DOMAIN; optional NASA_API_KEY, VAPID_SUBJECT

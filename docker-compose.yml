@@ -1,5 +1,5 @@
-# One-command production deploy on a single small VPS:
-#   SITE_DOMAIN=allinoneradar.com docker compose up -d --build
+# Optional: self-host on your own server (a single small VPS) with your own domain:
+#   SITE_DOMAIN=aurora.example.org docker compose up -d --build
 services:
   ingest:
     build: ./ingest
@@ -9,7 +9,7 @@ services:
       TRUST_PROXY: "1"
       LOG_LEVEL: info
       NASA_API_KEY: ${NASA_API_KEY:-}
-      SITE_URL: https://${SITE_DOMAIN:-allinoneradar.com}
+      SITE_URL: https://${SITE_DOMAIN:?set SITE_DOMAIN to your domain}
       VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
       VAPID_SUBJECT: ${VAPID_SUBJECT:-}
       OPEN_METEO_API_KEY: ${OPEN_METEO_API_KEY:-}
@@ -26,7 +26,7 @@ services:
     restart: unless-stopped
     environment:
       INGEST_URL: http://ingest:8080
-      SITE_URL: https://${SITE_DOMAIN:-allinoneradar.com}
+      SITE_URL: https://${SITE_DOMAIN:?set SITE_DOMAIN to your domain}
     depends_on: [ingest]
 
   caddy:
@@ -34,7 +34,7 @@ services:
     restart: unless-stopped
     ports: ["80:80", "443:443", "443:443/udp"]
     environment:
-      SITE_DOMAIN: ${SITE_DOMAIN:-allinoneradar.com}
+      SITE_DOMAIN: ${SITE_DOMAIN:?set SITE_DOMAIN to your domain}
     volumes:
       - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy-data:/data

@@ -8,7 +8,7 @@ import { Icon } from "./Icon";
 export function CalendarLinks({ place }: { place: Place }) {
   const label = place.label.split("(")[0].split(",")[0].trim().slice(0, 60);
   const path = `/calendar.ics?lat=${place.lat}&lon=${place.lon}&label=${encodeURIComponent(label)}`;
-  const host = useOrigin("https://allinoneradar.com").replace(/^https?:\/\//, "");
+  const host = useOrigin("http://localhost:3003").replace(/^https?:\/\//, "");
   const webcal = `webcal://${host}${path}`;
   return (
     <div className="place-line" style={{ marginTop: 0 }}>

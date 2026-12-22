@@ -896,3 +896,21 @@ page keeps 44 px of room at the end so it never covers the footer.
 **Revisit when:** a second maintainer joins (add them to CODEOWNERS and the bypass
 list), or third-party Actions should be pinned to commit SHAs (recommended before
 accepting outside PRs that run workflows).
+
+## D-053 · No official hosted instance; no built-in domain (2026-12-22)
+
+The maintainer is not running SolarRadar as a public website, so nothing in the
+code or docs names one. Defaults now point at the local site:
+- `SITE_URL` falls back to `http://localhost:3003` (Go alert links, Next metadata,
+  robots/sitemap, calendar links). Anyone serving it publicly sets `SITE_URL`.
+- Feed entry ids (`tag:` URIs) and calendar UIDs use the serving host, so each
+  self-hosted copy has its own ids.
+- The upstream `User-Agent` links to the GitHub repository, so providers can still
+  find who is polling them.
+- `docker-compose.yml` and the Caddyfile have no default domain: `SITE_DOMAIN` is
+  required, so a self-hoster can't serve under someone else's name by accident.
+- README: "Deploy" became "Self-host on a server (optional)"; new screenshots in
+  `docs/images/` (live data for Tromsø, clean browser profile, no personal location).
+
+**Revisit when:** someone runs an official public instance; then name it in the
+README and set its `SITE_URL` in its own environment, not in code.

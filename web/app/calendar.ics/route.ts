@@ -9,13 +9,14 @@ import type { OutlookResponse } from "@/lib/types";
 // Only real forecast windows are listed, each labeled as a forecast.
 
 const INGEST = process.env.INGEST_URL ?? "http://localhost:8080";
-import { siteOrigin } from "@/lib/site";
+import { hostOf, siteOrigin } from "@/lib/site";
 const RANK: Record<string, number> = { good: 3, possible: 2, camera: 1 };
 
 type MonthNight = { date: string; maxKp: number; moonIllumination: number; level: string; score: number };
 
 export async function GET(req: Request) {
   const SITE = siteOrigin(req);
+  const HOST = hostOf(SITE).replace(/:\d+$/, "");
   const q = new URL(req.url).searchParams;
   const lat = Number(q.get("lat"));
   const lon = Number(q.get("lon"));
@@ -52,7 +53,7 @@ export async function GET(req: Request) {
         const level = cur.kp >= o!.kpNeeded + 1 ? "good chance" : cur.kp >= o!.kpNeeded ? "possible" : "camera only";
         const cloud = o!.clouds?.nights[n.date];
         events.push({
-          uid: `night-${n.date}-${new Date(s).toISOString().slice(11, 13)}-${la}-${lo}@allinoneradar.com`,
+          uid: `night-${n.date}-${new Date(s).toISOString().slice(11, 13)}-${la}-${lo}@${HOST}`,
           start: new Date(s),
           end: new Date(e),
           summary: `Aurora ${level} · ${label}`,
@@ -96,7 +97,7 @@ export async function GET(req: Request) {
   for (const n of top) {
     const d = new Date(n.date + "T00:00:00Z");
     events.push({
-      uid: `month-${n.date}-${la}-${lo}@allinoneradar.com`,
+      uid: `month-${n.date}-${la}-${lo}@${HOST}`,
       start: d,
       end: new Date(d.getTime() + 86400_000),
       allDay: true,

@@ -13,7 +13,8 @@ it before disclosing publicly; we'll credit you in the advisory unless you'd rat
 ## Scope
 
 In scope: the Go service (`ingest/`), the website (`web/`), the deployment files
-(`docker-compose.yml`, `deploy/`), and the live site once deployed.
+(`docker-compose.yml`, `deploy/`). There is no official hosted instance; problems
+in someone's self-hosted copy that come from this code are in scope.
 
 Especially interesting:
 - anything that makes SolarRadar show a wrong or invented space-weather value;
