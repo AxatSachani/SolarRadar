@@ -73,7 +73,7 @@ func main() {
 	}
 
 	hub := feeds.NewHub(feeds.Registry())
-	ua := "SolarRadar/" + version + " (+https://github.com/AxatSachani/SolarRadar)"
+	ua := "SolarRadar/" + version + " (+https://github.com/AxatSachani/solar-radar)"
 	runner := feeds.NewRunner(hub, st, ua, log)
 	runner.LoadPersisted()
 

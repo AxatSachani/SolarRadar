@@ -100,7 +100,7 @@ Global limits (code: `ingest/internal/ondemand`): 2 req/s sustained, burst 10,
 - `If-None-Match` / `If-Modified-Since` on every request; gzip accepted.
 - 20 s request timeout; on 429/5xx/network errors exponential backoff with
   jitter, capped at 10 min.
-- Descriptive `User-Agent: SolarRadar/<version> (+https://github.com/AxatSachani/SolarRadar)`.
+- Descriptive `User-Agent: SolarRadar/<version> (+https://github.com/AxatSachani/solar-radar)`.
 
 ## First-party: visitor "I see aurora" reports (D-032)
 
