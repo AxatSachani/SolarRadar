@@ -1,5 +1,8 @@
 # Optional: self-host on your own server (a single small VPS) with your own domain:
 #   SITE_DOMAIN=aurora.example.org docker compose up -d --build
+# Fixed project name: volume names (solarradar_ingest-data, which holds the push
+# signing key) must not change when the checkout folder is named differently.
+name: solarradar
 services:
   ingest:
     build: ./ingest

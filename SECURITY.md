@@ -4,7 +4,7 @@
 
 **Please don't open a public issue.** Report privately through GitHub:
 **Security → Report a vulnerability** on this repository
-(<https://github.com/AxatSachani/SolarRadar/security/advisories/new>).
+(<https://github.com/AxatSachani/solar-radar/security/advisories/new>).
 
 Include what you found, how to reproduce it, and what an attacker could do with it.
 You'll get an acknowledgement within 7 days. Please give us a reasonable time to fix
