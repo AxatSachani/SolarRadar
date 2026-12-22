@@ -74,7 +74,7 @@ func TestEncryptRoundTrip(t *testing.T) {
 }
 
 func TestVAPIDHeader(t *testing.T) {
-	v, _ := NewVAPID("https://allinoneradar.com")
+	v, _ := NewVAPID("https://aurora.example.org")
 	h, err := v.Header("https://fcm.googleapis.com", time.Unix(1_800_000_000, 0))
 	if err != nil {
 		t.Fatal(err)
@@ -95,7 +95,7 @@ func TestVAPIDHeader(t *testing.T) {
 }
 
 func TestSubjectOK(t *testing.T) {
-	for sub, want := range map[string]bool{"mailto:ops@example.org": true, "https://allinoneradar.com": true, "http://localhost:3003": false, "mailto:": false, "": false} {
+	for sub, want := range map[string]bool{"mailto:ops@example.org": true, "https://aurora.example.org": true, "http://localhost:3003": false, "mailto:": false, "": false} {
 		if SubjectOK(sub) != want {
 			t.Errorf("%q: got %v", sub, !want)
 		}

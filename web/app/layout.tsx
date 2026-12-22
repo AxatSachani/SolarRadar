@@ -8,7 +8,7 @@ import "@fontsource/chakra-petch/700.css";
 import "@fontsource-variable/jetbrains-mono/wght.css";
 import "./globals.css";
 
-const SITE = process.env.SITE_URL ?? "https://allinoneradar.com";
+const SITE = process.env.SITE_URL ?? "http://localhost:3003";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE),

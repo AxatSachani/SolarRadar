@@ -15,7 +15,7 @@ test("site origin follows the serving domain, safely", () => {
   const H = (o: Record<string, string>) => ({ get: (k: string) => o[k] ?? null });
   assert.equal(originFromHeaders(H({ host: "localhost:3003" })), "http://localhost:3003");
   assert.equal(originFromHeaders(H({ host: "aurora.example.org" })), "https://aurora.example.org");
-  process.env.SITE_URL = "https://allinoneradar.com/";
-  assert.equal(siteOrigin(req("http://localhost:3003/", { host: "localhost:3003" })), "https://allinoneradar.com");
+  process.env.SITE_URL = "https://aurora.example.org/";
+  assert.equal(siteOrigin(req("http://localhost:3003/", { host: "localhost:3003" })), "https://aurora.example.org");
   delete process.env.SITE_URL;
 });

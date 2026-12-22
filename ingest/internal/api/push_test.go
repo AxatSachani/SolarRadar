@@ -19,7 +19,7 @@ import (
 func pushServer(t *testing.T) http.Handler {
 	t.Helper()
 	hub := feeds.NewHub(feeds.RegistryWith("x"))
-	ps, err := push.NewService(t.TempDir(), hub, slog.New(slog.NewTextHandler(io.Discard, nil)), "https://allinoneradar.com", "")
+	ps, err := push.NewService(t.TempDir(), hub, slog.New(slog.NewTextHandler(io.Discard, nil)), "https://aurora.example.org", "")
 	if err != nil {
 		t.Fatal(err)
 	}

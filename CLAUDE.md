@@ -9,7 +9,8 @@
 ## 0. One-paragraph description (orient yourself)
 
 SolarRadar is a **production-grade, open-source, live space-weather dashboard**
-served at **allinoneradar.com**. It shows the current state of the Sun and near-Earth
+that anyone can run on their own computer or self-host (there is no official
+hosted instance). It shows the current state of the Sun and near-Earth
 space — solar wind, geomagnetic (Kp) activity, solar flares/CMEs, live Sun imagery —
 and turns it into one thing ordinary people actually want: **"can I see the aurora
 tonight from where I am, and should I get a push notification when I can?"** It is

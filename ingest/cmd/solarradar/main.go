@@ -10,7 +10,7 @@
 //	TRUST_PROXY      "1" when behind our own reverse proxy/CDN (enables X-Forwarded-For)
 //	LOG_LEVEL        debug | info | warn | error (default info)
 //	NASA_API_KEY     api.nasa.gov key for DONKI (default DEMO_KEY; sent as a header, never logged)
-//	SITE_URL         public origin used in alert links (default https://allinoneradar.com)
+//	SITE_URL         public origin used in alert links (default http://localhost:3003)
 //	VAPID_PRIVATE_KEY base64url P-256 scalar for Web Push (default: generated once into DATA_DIR/push)
 //	VAPID_SUBJECT    contact push services may use: mailto:you@example.org or an https URL (default SITE_URL)
 //	PUSH_DISABLED    "1" to turn alerts off
@@ -73,7 +73,7 @@ func main() {
 	}
 
 	hub := feeds.NewHub(feeds.Registry())
-	ua := "SolarRadar/" + version + " (+https://allinoneradar.com)"
+	ua := "SolarRadar/" + version + " (+https://github.com/AxatSachani/SolarRadar)"
 	runner := feeds.NewRunner(hub, st, ua, log)
 	runner.LoadPersisted()
 
@@ -86,7 +86,7 @@ func main() {
 
 	var pushSvc *push.Service
 	if env("PUSH_DISABLED", "") != "1" {
-		ps, err := push.NewService(filepath.Join(env("DATA_DIR", "./data"), "push"), hub, log, env("SITE_URL", "https://allinoneradar.com"), os.Getenv("VAPID_PRIVATE_KEY"))
+		ps, err := push.NewService(filepath.Join(env("DATA_DIR", "./data"), "push"), hub, log, env("SITE_URL", "http://localhost:3003"), os.Getenv("VAPID_PRIVATE_KEY"))
 		if err != nil {
 			log.Error("push init failed; alerts disabled", "err", err)
 		} else {

@@ -4,7 +4,7 @@ Authoritative list. If you add, remove, or change a source, update this file in
 the same change (CLAUDE.md §2.5). Every URL below was fetched and inspected on
 **2026-11-25**; real payloads are saved under `ingest/internal/parse/testdata/`.
 
-> **Maintainer TODO (human, before launch):** re-read each provider's current
+> **Maintainer TODO (human, before any public deployment):** re-read each provider's current
 > terms/usage policy yourself and confirm the attribution lines below. The
 > licensing notes here reflect general knowledge of US-government data policy,
 > not a legal review.
@@ -100,7 +100,7 @@ Global limits (code: `ingest/internal/ondemand`): 2 req/s sustained, burst 10,
 - `If-None-Match` / `If-Modified-Since` on every request; gzip accepted.
 - 20 s request timeout; on 429/5xx/network errors exponential backoff with
   jitter, capped at 10 min.
-- Descriptive `User-Agent: SolarRadar/<version> (+https://allinoneradar.com)`.
+- Descriptive `User-Agent: SolarRadar/<version> (+https://github.com/AxatSachani/SolarRadar)`.
 
 ## First-party: visitor "I see aurora" reports (D-032)
 

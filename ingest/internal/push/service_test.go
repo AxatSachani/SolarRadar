@@ -87,7 +87,7 @@ func newTestService(t *testing.T, prob uint8) (*Service, *fakeSend, *time.Time) 
 	now := time.Date(2026, 1, 15, 9, 50, 0, 0, time.UTC)
 	hub.State("ovation").Set(parse.Result{Data: parse.Ovation{Grid: grid, ObservationTime: now, ForecastTime: now}, DataTime: now}, now)
 	dir := t.TempDir()
-	s, err := NewService(dir, hub, slog.New(slog.NewTextHandler(io.Discard, nil)), "https://allinoneradar.com", "")
+	s, err := NewService(dir, hub, slog.New(slog.NewTextHandler(io.Discard, nil)), "https://aurora.example.org", "")
 	if err != nil {
 		t.Fatal(err)
 	}

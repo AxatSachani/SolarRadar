@@ -5,7 +5,7 @@ import type { Alert, CME } from "@/lib/types";
 // our API; cached so feed readers never reach NOAA.
 
 const INGEST = process.env.INGEST_URL ?? "http://localhost:8080";
-import { siteOrigin } from "@/lib/site";
+import { hostOf, siteOrigin } from "@/lib/site";
 
 const x = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
@@ -20,13 +20,14 @@ async function get<T>(path: string): Promise<T | null> {
 
 export async function GET(req: Request) {
   const SITE = siteOrigin(req);
+  const TAG = hostOf(SITE).replace(/:\d+$/, ""); // tag: URIs need a bare host name
   const [alerts, cmes] = await Promise.all([get<{ items: Alert[] }>("/v1/alerts"), get<{ items: CME[] }>("/v1/space/cmes")]);
   type Entry = { id: string; title: string; updated: string; summary: string; link: string };
   const entries: Entry[] = [];
   for (const a of alerts?.items ?? []) {
     if (a.kind === "SUMMARY" && !/geomagnetic|radio|proton|electron|flux/i.test(a.title)) continue;
     entries.push({
-      id: `tag:allinoneradar.com,2026:noaa:${a.id}:${a.issued}`,
+      id: `tag:${TAG},2026:noaa:${a.id}:${a.issued}`,
       title: a.title || `${a.kind} (${a.id})`,
       updated: a.issued,
       summary: a.message,
@@ -36,7 +37,7 @@ export async function GET(req: Request) {
   for (const c of cmes?.items ?? []) {
     if (!c.earthArrival) continue;
     entries.push({
-      id: `tag:allinoneradar.com,2026:cme:${c.id}`,
+      id: `tag:${TAG},2026:cme:${c.id}`,
       title: `CME modeled to reach Earth ${new Date(c.earthArrival).toUTCString().slice(0, 22)} UTC${c.earthGlancing ? " (glancing)" : ""}`,
       updated: c.start,
       summary: `NASA DONKI / WSA-Enlil: CME launched ${c.start}${c.speed ? ` at ${Math.round(c.speed)} km/s` : ""}; modeled shock arrival ${c.earthArrival} (typical error ±10 h)${c.kpRange?.length ? `; model Kp estimate ${Math.min(...c.kpRange)}–${Math.max(...c.kpRange)}` : ""}. ${c.link}`,

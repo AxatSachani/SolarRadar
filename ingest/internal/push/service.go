@@ -93,7 +93,7 @@ type Service struct {
 	Client *http.Client
 	Log    *slog.Logger
 	Now    func() time.Time
-	Site   string // e.g. https://allinoneradar.com (links in notifications)
+	Site   string // e.g. https://aurora.example.org (links in notifications)
 
 	path  string
 	mu    sync.Mutex
