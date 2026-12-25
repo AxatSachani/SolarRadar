@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import type { KpPoint } from "@/lib/types";
+import { ResultView } from "./ResultView";
 import { kpThirds } from "@/lib/format";
 import { useMeasuredWidth } from "@/lib/useMeasuredWidth";
 
@@ -19,13 +20,26 @@ function kpTone(kp: number) {
 }
 
 export function KpChart({ points, now }: { points: KpPoint[]; now: Date }) {
-  const [sel, setSel] = useState<string | null>(null);
-  const [boxRef, W] = useMeasuredWidth<HTMLElement>();
   // Show ~3 days back and everything forecast ahead.
   const from = now.getTime() - 3 * 86400_000;
   const pts = points.filter((p) => new Date(p.time).getTime() + p.binMinutes * 60_000 > from);
   if (pts.length === 0) return null;
 
+  return (
+    <ResultView
+      label="Kp index"
+      columns={["Time (UTC)", "Kp", "Kind"]}
+      rows={pts}
+      cells={(p) => [p.time.slice(0, 16).replace("T", " "), p.kp, p.kind === "predicted" ? "forecast" : p.kind]}
+    >
+      <KpBars pts={pts} now={now} />
+    </ResultView>
+  );
+}
+
+function KpBars({ pts, now }: { pts: KpPoint[]; now: Date }) {
+  const [sel, setSel] = useState<string | null>(null);
+  const [boxRef, W] = useMeasuredWidth<HTMLElement>();
   const t0 = new Date(pts[0].time).getTime();
   const last = pts[pts.length - 1];
   const t1 = new Date(last.time).getTime() + last.binMinutes * 60_000;

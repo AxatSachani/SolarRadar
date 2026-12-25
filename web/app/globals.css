@@ -979,6 +979,38 @@ code {
 
 /* ---------- charts ---------- */
 
+.chart-view {
+  min-width: 0;
+}
+.chart-view > .button {
+  margin-bottom: 8px;
+}
+.chart-table {
+  max-height: 20rem;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.chart-table table {
+  width: 100%;
+  border-spacing: 0;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.875rem;
+  white-space: nowrap;
+}
+.chart-table :is(th, td) {
+  padding: 7px 10px;
+  text-align: right;
+  border-bottom: 1px solid var(--line);
+}
+.chart-table :is(th, td):first-child {
+  text-align: left;
+}
+.chart-table th {
+  position: sticky;
+  top: 0;
+  background: var(--bg-raise);
+}
 .chart {
   width: 100%;
   height: auto;
