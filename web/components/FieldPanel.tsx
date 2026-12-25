@@ -1,12 +1,32 @@
 "use client";
 
-import { useRef, useState } from "react";
-import type { DstPoint, FeedStatus, HemiPowerPoint, KpResponse, SolarWindResponse } from "@/lib/types";
+import { useRef, useState, type ComponentProps } from "react";
+import type { DstPoint, FeedStatus, HemiPowerPoint, KpResponse, SolarWindResponse, WindRow } from "@/lib/types";
 import { useResource } from "@/lib/useResource";
 import { AsOf } from "./AsOf";
 import { Incoming } from "./Incoming";
 import { KpChart } from "./KpChart";
-import { TimeSeries } from "./TimeSeries";
+import { ResultView } from "./ResultView";
+import { TimeSeries, type Series } from "./TimeSeries";
+
+type WindSeries = Omit<Series, "points" | "unit"> & { unit: string; field: Exclude<keyof WindRow, "time"> };
+
+// One field selection drives both views, in the same UTC order as the CSV.
+function WindChart({ rows, series, ...chart }: Omit<ComponentProps<typeof TimeSeries>, "series"> & { rows: WindRow[]; series: WindSeries[] }) {
+  return (
+    <ResultView
+      label={chart.ariaLabel}
+      columns={["Time (UTC)", ...series.map((s) => s.label + " (" + s.unit + ")")]}
+      rows={rows}
+      cells={(row) => [row.time.slice(0, 16).replace("T", " "), ...series.map((s) => row[s.field] ?? null)]}
+    >
+      <TimeSeries
+        {...chart}
+        series={series.map(({ field, ...s }) => ({ ...s, points: rows.map((row) => ({ t: Date.parse(row.time), v: row[field] ?? null })) }))}
+      />
+    </ResultView>
+  );
+}
 
 type Proton = { time: string; p10: number | null; p100: number | null };
 
@@ -19,7 +39,6 @@ export function FieldPanel({ kp, now }: { kp: KpResponse | null; now: Date | nul
   const pro = useResource<{ status: FeedStatus; points: Proton[] }>("/v1/space/protons", { every: 5 * 60_000, lazyRef: lazy });
 
   const rows = wind.data?.points ?? [];
-  const pts = (f: (r: (typeof rows)[number]) => number | null | undefined) => rows.map((r) => ({ t: Date.parse(r.time), v: f(r) ?? null }));
   const nowT = now?.getTime();
   const tl = (t: number) => new Date(t).toISOString().slice(11, 16);
   const dl = (t: number) => new Date(t).toUTCString().slice(5, 11);
@@ -62,24 +81,27 @@ export function FieldPanel({ kp, now }: { kp: KpResponse | null; now: Date | nul
         </div>
         {rows.length > 1 ? (
           <div className="grid two">
-            <TimeSeries
+            <WindChart
+              rows={rows}
               height={170}
               ariaLabel="Solar wind speed"
               syncKey="sw"
               thresholds={[{ v: 500, label: "fast" }]}
-              series={[{ key: "v", label: "Speed", unit: "km/s", color: "var(--series-1)", points: pts((r) => r.speed) }]}
+              series={[{ key: "v", label: "Speed", unit: "km/s", color: "var(--series-1)", field: "speed" }]}
               tLabel={tl}
               nowT={nowT}
             />
-            <TimeSeries
+            <WindChart
+              rows={rows}
               height={170}
               ariaLabel="Solar wind density"
               syncKey="sw"
               zero
-              series={[{ key: "n", label: "Density", unit: "p/cm³", color: "var(--series-2)", points: pts((r) => r.density) }]}
+              series={[{ key: "n", label: "Density", unit: "p/cm³", color: "var(--series-2)", field: "density" }]}
               tLabel={tl}
             />
-            <TimeSeries
+            <WindChart
+              rows={rows}
               height={170}
               ariaLabel="Interplanetary magnetic field components"
               syncKey="sw"
@@ -87,19 +109,20 @@ export function FieldPanel({ kp, now }: { kp: KpResponse | null; now: Date | nul
               zero
               thresholds={[{ v: 0, label: "Bz < 0: south — drives aurora", color: "var(--aurora)" }]}
               series={[
-                { key: "bt", label: "Bt", unit: "nT", color: "var(--text-3)", width: 1.2, points: pts((r) => r.bt) },
-                { key: "by", label: "By", unit: "nT", color: "var(--series-3)", width: 1.2, points: pts((r) => r.byGsm) },
-                { key: "bz", label: "Bz", unit: "nT", color: "var(--series-4)", width: 2, points: pts((r) => r.bzGsm) },
+                { key: "bt", label: "Bt", unit: "nT", color: "var(--text-3)", width: 1.2, field: "bt" },
+                { key: "by", label: "By", unit: "nT", color: "var(--series-3)", width: 1.2, field: "byGsm" },
+                { key: "bz", label: "Bz", unit: "nT", color: "var(--series-4)", width: 2, field: "bzGsm" },
               ]}
               format={(v) => v.toFixed(0)}
               tLabel={tl}
             />
-            <TimeSeries
+            <WindChart
+              rows={rows}
               height={170}
               ariaLabel="Newell coupling"
               syncKey="sw"
               zero
-              series={[{ key: "c", label: "Coupling", unit: "kNewell", color: "var(--series-3)", points: pts((r) => r.coupling) }]}
+              series={[{ key: "c", label: "Coupling", unit: "kNewell", color: "var(--series-3)", field: "coupling" }]}
               tLabel={tl}
             />
           </div>
